@@ -53,6 +53,8 @@ try {
     Check (-not [string]::IsNullOrEmpty($exception)) 'Exact production message-limit exception extracted'
     Check ($source.Contains('new IpcExchangeDiagnostic("command", command, action, originalRequestId, null)')) 'Initial command context wired'
     Check ($source.Contains('new IpcExchangeDiagnostic("operation_poll", command, action, pollRequestId, operationId)')) 'Operation poll context wired'
+    Check (([regex]::Matches($source, 'internal static string SendPipeRequest\(')).Count -eq 2) 'Three-argument compatibility overload retained'
+    Check ($source.Contains('return SendPipeRequest(pipeName, request, cancellationToken, null);')) 'Compatibility overload forwards to diagnostic transport'
     Check ($source -match 'WaitForAcceptedOperation\(\s*responseLine,\s*normalizedRoot,\s*identity,\s*cancellationToken,\s*command,\s*action\)') 'Original command and action reach operation polling'
     Check ($source -match 'BuildOperationRequest\(\s*identity.AuthToken,\s*pollRequestId,\s*operationId\)') 'Poll diagnostic uses the actual request ID'
     Check ($source.Contains('uncertain ? "SUPERVISOR_OUTCOME_UNCONFIRMED" : "SUPERVISOR_IPC_TIMEOUT"')) 'Existing failure codes retained'
@@ -194,6 +196,18 @@ public static class IpcDiagnosticsFixture
     $receipt.fixture_sha256 = (Get-FileHash -LiteralPath (Join-Path $run 'fixture.cs') -Algorithm SHA256).Hash.ToLowerInvariant()
     Add-Type -TypeDefinition $compiled -Language CSharp
     Check $true 'Extracted production transport compiles in offline fixture'
+    Add-Type -TypeDefinition @'
+using System;
+using System.Threading;
+public static class MethodGroupCompatibilityFixture
+{
+    private static string SendPipeRequest(string pipeName, string request, CancellationToken cancellationToken) { return null; }
+    private static string SendPipeRequest(string pipeName, string request, CancellationToken cancellationToken, object diagnostic = null) { return null; }
+    public static void Verify() { Func<string, string, CancellationToken, string> callback = SendPipeRequest; }
+}
+'@ -Language CSharp
+    [MethodGroupCompatibilityFixture]::Verify()
+    Check $true 'Three-argument method-group binding compiles'
 
     $safe = [IpcDiagnosticsFixture]::SafeFields()
     $invalid = Parse-Diagnostic $safe[0]

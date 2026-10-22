@@ -2589,6 +2589,17 @@ namespace Rice.AI.Codedb.Editor
             }
         }
 
+        // Keep the original three-argument method-group shape for package
+        // consumers that inject the transport through Func<...>. Optional
+        // parameters do not provide that compatibility on Unity's compiler.
+        internal static string SendPipeRequest(
+            string pipeName,
+            string request,
+            CancellationToken cancellationToken)
+        {
+            return SendPipeRequest(pipeName, request, cancellationToken, null);
+        }
+
         internal static string SendPipeRequest(
             string pipeName,
             string request,
