@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.IO.Pipes;
@@ -1995,14 +1996,17 @@ namespace Rice.AI.Codedb.Editor
                     confirmedProjectMutation,
                     managerActionId);
                 requestDispatched = true;
-                var responseLine = SendPipeRequest(identity.PipeName, request, cancellationToken);
+                var responseLine = SendPipeRequest(identity.PipeName, request, cancellationToken,
+                    new IpcExchangeDiagnostic("command", command, action, originalRequestId, null));
                 if (string.IsNullOrWhiteSpace(responseLine))
                     throw new InvalidOperationException("The project Supervisor closed the command without a response.");
                 responseLine = WaitForAcceptedOperation(
                     responseLine,
                     normalizedRoot,
                     identity,
-                    cancellationToken);
+                    cancellationToken,
+                    command,
+                    action);
 
                 var response = AICodedbStrictJson.ParseObject(responseLine, "CodeDB Supervisor command response");
                 var succeeded = AICodedbStrictJson.GetRequiredBoolean(response, "ok", "CodeDB Supervisor command response");
@@ -2297,7 +2301,9 @@ namespace Rice.AI.Codedb.Editor
             string initialResponseLine,
             string normalizedRoot,
             SupervisorRuntimeIdentity identity,
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken,
+            string command,
+            string action)
         {
             const string label = "CodeDB Supervisor operation response";
             var response = AICodedbStrictJson.ParseObject(initialResponseLine, label);
@@ -2315,13 +2321,15 @@ namespace Rice.AI.Codedb.Editor
             while (true)
             {
                 WaitForOperationPoll(deadline, cancellationToken);
+                var pollRequestId = Guid.NewGuid().ToString("N");
                 var responseLine = SendPipeRequest(
                     identity.PipeName,
                     AICodedbSupervisorProtocol.BuildOperationRequest(
                         identity.AuthToken,
-                        Guid.NewGuid().ToString("N"),
+                        pollRequestId,
                         operationId),
-                    cancellationToken);
+                    cancellationToken,
+                    new IpcExchangeDiagnostic("operation_poll", command, action, pollRequestId, operationId));
                 if (string.IsNullOrWhiteSpace(responseLine))
                     throw new InvalidOperationException("The project Supervisor closed an operation query without a response.");
 
@@ -2506,43 +2514,132 @@ namespace Rice.AI.Codedb.Editor
             return true;
         }
 
+        // Per exchange only: no logging/timers in the per-byte loop. Values are
+        // deliberately restricted so a request body, token or path cannot leak.
+        internal sealed class IpcExchangeDiagnostic
+        {
+            private readonly string _kind;
+            private readonly string _command;
+            private readonly string _action;
+            private readonly string _requestId;
+            private readonly string _operationId;
+            private readonly string _startedAtUtc = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
+            private readonly Stopwatch _clock = Stopwatch.StartNew();
+            private string _stage = "connect";
+            private double _stageStartedMs;
+            private double _connectMs;
+            private double _writeMs;
+            private double _readMs;
+            internal int ReceivedBytes { get; set; }
+
+            internal IpcExchangeDiagnostic(string kind, string command, string action,
+                string requestId, string operationId)
+            {
+                _kind = kind == "command" || kind == "operation_poll" ? kind : "other";
+                _command = SafeCode(command);
+                _action = SafeCode(action);
+                _requestId = SafeId(requestId);
+                _operationId = SafeId(operationId);
+            }
+
+            internal void Enter(string stage)
+            {
+                var now = _clock.Elapsed.TotalMilliseconds;
+                if (_stage == "connect") _connectMs = now - _stageStartedMs;
+                else if (_stage == "write") _writeMs = now - _stageStartedMs;
+                else if (_stage == "read") _readMs = now - _stageStartedMs;
+                _stage = stage;
+                _stageStartedMs = now;
+            }
+
+            internal string FormatTimeout()
+            {
+                var now = _clock.Elapsed.TotalMilliseconds;
+                var current = now - _stageStartedMs;
+                return "[CODEDB_IPC_DIAGNOSTIC] {\"schema_version\":1,\"kind\":\"" + _kind
+                    + "\",\"command\":\"" + _command + "\",\"action\":\"" + _action
+                    + "\",\"request_id\":\"" + _requestId + "\",\"operation_id\":\"" + _operationId
+                    + "\",\"started_at_utc\":\"" + _startedAtUtc + "\",\"stage\":\"" + _stage
+                    + "\",\"elapsed_ms\":" + Milliseconds(now)
+                    + ",\"connect_ms\":" + Milliseconds(_stage == "connect" ? current : _connectMs)
+                    + ",\"write_ms\":" + Milliseconds(_stage == "write" ? current : _writeMs)
+                    + ",\"read_ms\":" + Milliseconds(_stage == "read" ? current : _readMs)
+                    + ",\"received_bytes\":" + ReceivedBytes.ToString(CultureInfo.InvariantCulture) + "}";
+            }
+
+            private static string Milliseconds(double value) => value.ToString("F3", CultureInfo.InvariantCulture);
+
+            private static string SafeCode(string value)
+            {
+                if (string.IsNullOrEmpty(value) || value.Length > 64) return "not_provided";
+                foreach (var character in value)
+                    if (!(character >= 'a' && character <= 'z') && !(character >= 'A' && character <= 'Z')
+                        && !(character >= '0' && character <= '9') && character != '_' && character != '-')
+                        return "omitted";
+                return value;
+            }
+
+            private static string SafeId(string value)
+            {
+                if (string.IsNullOrEmpty(value) || value.Length != 32) return "not_provided";
+                foreach (var character in value)
+                    if (!(character >= '0' && character <= '9') && !(character >= 'a' && character <= 'f'))
+                        return "omitted";
+                return value;
+            }
+        }
+
         internal static string SendPipeRequest(
             string pipeName,
             string request,
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken,
+            IpcExchangeDiagnostic diagnostic = null)
         {
-            using (var pipe = new NamedPipeClientStream(
-                       ".",
-                       pipeName,
-                       PipeDirection.InOut,
-                       PipeOptions.Asynchronous))
+            diagnostic = diagnostic ?? new IpcExchangeDiagnostic("other", null, null, null, null);
+            try
             {
-                // Unity's Windows NamedPipeClientStream reports CanTimeout=false
-                // and throws when ReadTimeout or WriteTimeout is assigned. Keep
-                // the platform-bounded synchronous connect, then bound the
-                // overlapped message exchange explicitly on this worker.
-                cancellationToken.ThrowIfCancellationRequested();
-                pipe.Connect(AICodedbSupervisorProtocol.ConnectionTimeoutMilliseconds);
-                cancellationToken.ThrowIfCancellationRequested();
-                var requestBytes = new UTF8Encoding(false, true).GetBytes(request + "\n");
-                if (requestBytes.Length > AICodedbSupervisorProtocol.MaximumMessageBytes + 1)
-                    throw new InvalidOperationException("The Supervisor request exceeds the IPC message limit.");
+                using (var pipe = new NamedPipeClientStream(
+                           ".",
+                           pipeName,
+                           PipeDirection.InOut,
+                           PipeOptions.Asynchronous))
+                {
+                    // Unity's Windows NamedPipeClientStream reports CanTimeout=false
+                    // and throws when ReadTimeout or WriteTimeout is assigned. Keep
+                    // the platform-bounded synchronous connect, then bound the
+                    // overlapped message exchange explicitly on this worker.
+                    cancellationToken.ThrowIfCancellationRequested();
+                    pipe.Connect(AICodedbSupervisorProtocol.ConnectionTimeoutMilliseconds);
+                    cancellationToken.ThrowIfCancellationRequested();
+                    diagnostic.Enter("write");
+                    var requestBytes = new UTF8Encoding(false, true).GetBytes(request + "\n");
+                    if (requestBytes.Length > AICodedbSupervisorProtocol.MaximumMessageBytes + 1)
+                        throw new InvalidOperationException("The Supervisor request exceeds the IPC message limit.");
 
-                var deadline = DateTime.UtcNow.AddMilliseconds(
-                    AICodedbSupervisorProtocol.ConnectionTimeoutMilliseconds);
-                WaitForPipeIo(
-                    pipe.WriteAsync(requestBytes, 0, requestBytes.Length, CancellationToken.None),
-                    pipe,
-                    deadline,
-                    cancellationToken);
-                return ReadBoundedUtf8Line(pipe, deadline, cancellationToken);
+                    var deadline = DateTime.UtcNow.AddMilliseconds(
+                        AICodedbSupervisorProtocol.ConnectionTimeoutMilliseconds);
+                    WaitForPipeIo(
+                        pipe.WriteAsync(requestBytes, 0, requestBytes.Length, CancellationToken.None),
+                        pipe,
+                        deadline,
+                        cancellationToken);
+                    diagnostic.Enter("read");
+                    var response = ReadBoundedUtf8Line(pipe, deadline, cancellationToken, diagnostic);
+                    diagnostic.Enter("complete");
+                    return response;
+                }
+            }
+            catch (TimeoutException exception)
+            {
+                throw new TimeoutException(exception.Message + " " + diagnostic.FormatTimeout(), exception);
             }
         }
 
         private static string ReadBoundedUtf8Line(
             PipeStream pipe,
             DateTime deadline,
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken,
+            IpcExchangeDiagnostic diagnostic)
         {
             using (var response = new MemoryStream())
             {
@@ -2560,6 +2657,7 @@ namespace Rice.AI.Codedb.Editor
                         reachedEndOfStream = true;
                         break;
                     }
+                    diagnostic.ReceivedBytes += count;
 
                     if (buffer[0] == (byte)'\n' || buffer[0] == (byte)'\r')
                         break;
