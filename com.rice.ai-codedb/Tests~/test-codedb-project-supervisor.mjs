@@ -8,9 +8,128 @@ import fs from "node:fs";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
-import { spawn } from "node:child_process";
+import { spawn, execFileSync } from "node:child_process";
+import { EventEmitter } from "node:events";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+
+// Selected watch-manager child context; product spawn intercepted, consumer functions only.
+if (process.argv[2] === "--watch-manager-context-fixture") {
+  const repo=path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+  const sourceRoot=path.join(repo,"com.rice.ai-codedb");
+const sources={supervisor:path.join(sourceRoot,'Tools~/codedb-project-supervisor.mjs'),
+ common:path.join(sourceRoot,'Payload~/Generations/poc.44/scripts/codedb-project-common.ps1'),
+ watch:path.join(sourceRoot,'Payload~/Generations/poc.44/scripts/manage-codedb-project-watch.ps1')};
+const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
+const source=fs.readFileSync(sources.supervisor,'utf8');
+
+const run=path.resolve(process.argv[3]);
+assert.ok(run.startsWith(path.join(repo,'.artifacts/tests/s42-instance-context')+path.sep));
+for(let p=path.dirname(run);;p=path.dirname(p)){
+ if(fs.existsSync(p))assert.equal(fs.lstatSync(p).isSymbolicLink(),false);
+ if(path.dirname(p)===p)break;
+}
+assert.equal(fs.existsSync(run),false);fs.mkdirSync(run,{recursive:true});
+const project=path.join(run,'project');
+const instance=path.join(project,'AIWork/.runtime/codedb/instances','a'.repeat(32));
+const foreign=path.join(project,'AIWork/.runtime/codedb/instances','b'.repeat(32));
+const leaseRoot=path.join(instance,'watch/lifecycle/editor-leases');
+fs.mkdirSync(leaseRoot,{recursive:true});fs.mkdirSync(foreign,{recursive:true});
+const projectIdentity='sha256:'+hash(project.replaceAll('\\','/').toLowerCase());
+const stamp=new Date().toISOString();
+fs.writeFileSync(path.join(leaseRoot,'fixture-session.json'),JSON.stringify({schema_version:1,managed_by:'com.rice.ai-codedb',
+ session_id:'fixture-session',editor_pid:12345,process_start_ticks:'123456789',project_root:project,project_identity:projectIdentity,
+ created_at_utc:stamp,heartbeat_at_utc:stamp}));
+const extract=name=>{const lines=source.split(/\r?\n/);const start=lines.findIndex(l=>new RegExp(`^(?:async )?function ${name}\\(`).test(l));
+ const end=lines.findIndex((l,i)=>i>start&&/^(?:async )?function |^await main\(/.test(l));assert.ok(start>=0&&end>start,name);return lines.slice(start,end).join('\n');};
+const cases=[];
+for(const [name,inheritedInstance] of [['absent',null],['matching',instance],['foreign',foreign],['wrong-unity',foreign],['no-valid-lease',null]]){
+ let captured;let admissionCount=0,captureCount=0;
+ // Deliberately controlled environment: no host environment secrets enter VM or output.
+ const env={RICE_CODEDB_UNITY_ROOT:name==='wrong-unity'?path.join(run,'unrelated-project'):project,FIXTURE_UNRELATED:'preserve'};
+ if(inheritedInstance)env.RICE_CODEDB_INSTANCE_ROOT=inheritedInstance;
+ const parentBefore={...env};
+ const sandbox={process:{platform:'win32',env},setTimeout,clearTimeout,
+  prepareOperationChildEvidence:async()=>{admissionCount++;},queueChildEvidenceCapture:()=>{captureCount++;},
+  spawn:(command,args,options)=>{
+   assert.equal(command,'powershell.exe');assert.ok(args.includes('Stop'));
+   assert.equal(options.cwd,project);assert.equal(options.windowsHide,true);
+   assert.equal(args[args.indexOf('-ExpectedLifecycleId')+1],'fixture-lifecycle');
+   captured={...options.env};
+   const child=new EventEmitter();child.pid=999;child.stdout=new EventEmitter();child.stderr=new EventEmitter();
+   child.kill=()=>{throw Error('FIXTURE_KILL_FORBIDDEN');};setImmediate(()=>child.emit('close',0,null));return child;
+  }};
+ const api=vm.runInNewContext(extract('runWatchManager')+'\n'+extract('runChild')+'\n({runWatchManager})',sandbox);
+ const result=await api.runWatchManager({root:project,selectedInstance:{instanceRoot:instance},watchManager:'synthetic-watch.ps1'},
+  'Stop',{expected_lifecycle_id:'fixture-lifecycle'},{});
+ assert.equal(result.code,0);assert.equal(admissionCount,1);assert.equal(captureCount,1);
+ assert.equal(captured.RICE_CODEDB_INSTANCE_ROOT,instance);
+ assert.equal(captured.RICE_CODEDB_UNITY_ROOT,project);
+ assert.deepEqual(env,parentBefore,'Parent environment must remain unchanged');
+ assert.equal(captured.FIXTURE_UNRELATED,'preserve');
+ cases.push({name,capturedEnvironment:captured});
+}
+const input=path.join(run,'input.json');
+fs.writeFileSync(input,JSON.stringify({project,selectedInstance:instance,projectIdentity,sources,cases}));
+const probe=String.raw`param([string]$InputFile)
+Set-StrictMode -Version Latest
+$ErrorActionPreference='Stop'
+$fixture=Get-Content -LiteralPath $InputFile -Raw | ConvertFrom-Json
+function Import-FixtureFunction([string]$Source,[string]$Name) {
+ $tokens=$null;$errors=$null
+ $ast=[System.Management.Automation.Language.Parser]::ParseFile($Source,[ref]$tokens,[ref]$errors)
+ if($errors.Count -gt 0){throw 'SOURCE_PARSE_FAILED'}
+ $nodes=@($ast.FindAll({param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $Name},$true))
+ if($nodes.Count -ne 1){throw 'FUNCTION_EXTRACTION_FAILED'}
+ return $nodes[0].Extent.Text
+}
+# Only function definitions are evaluated. A fixture file supplies PSScriptRoot;
+# no original script entry point/imports run.
+$functionFile=Join-Path (Split-Path -Parent $InputFile) 'consumer-functions.ps1'
+$definitions=(Import-FixtureFunction $fixture.sources.common 'Get-ProjectCodedbContext')+[Environment]::NewLine+(Import-FixtureFunction $fixture.sources.watch 'Get-ActiveEditorSessionIds')
+Set-Content -LiteralPath $functionFile -Value $definitions -Encoding UTF8
+. $functionFile
+function ConvertTo-CodedbProjectSlug { param([string]$Value) return 'fixture-project' }
+function Assert-CodedbPathInside { param([string]$Path,[string]$Root,[string]$Label)
+ if(-not $Path.StartsWith($Root+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)){throw 'FIXTURE_PATH_OUTSIDE_ROOT'} }
+function Get-CodedbTextAdapterOutputContract { return [pscustomobject]@{RootRelativePath='adapter/text-index';LogsRelativePath='adapter/text-index/logs';TempRelativePath='adapter/text-index/tmp'} }
+function Get-ProcessStartTicks { param([int]$ProcessId)
+ if($ProcessId -ne 12345){throw 'UNEXPECTED_SYNTHETIC_PID'};return '123456789' }
+$reports=@()
+foreach($case in $fixture.cases){
+ $env:RICE_CODEDB_UNITY_ROOT=$case.capturedEnvironment.RICE_CODEDB_UNITY_ROOT
+ $property=$case.capturedEnvironment.PSObject.Properties['RICE_CODEDB_INSTANCE_ROOT']
+ $env:RICE_CODEDB_INSTANCE_ROOT=if($null -eq $property){$null}else{[string]$property.Value}
+ $context=Get-ProjectCodedbContext
+ $projectIdentity=$fixture.projectIdentity
+ $editorLeaseRoot=Join-Path $context.ProviderRoot 'watch/lifecycle/editor-leases'
+ $derivedLeaseRoot=$editorLeaseRoot
+ if($case.name -eq 'no-valid-lease'){
+  Remove-Item -LiteralPath (Join-Path $editorLeaseRoot 'fixture-session.json')
+  Set-Content -LiteralPath (Join-Path $editorLeaseRoot 'invalid.json') -Value '{"schema_version":99}' -Encoding UTF8
+ }
+ $sessions=@(Get-ActiveEditorSessionIds)
+ $reports += [pscustomobject]@{name=$case.name;selected_instance_used=[string]::Equals($context.ProviderRoot,$fixture.selectedInstance,[StringComparison]::OrdinalIgnoreCase);lease_root_matches=[string]::Equals($derivedLeaseRoot,(Join-Path $fixture.selectedInstance 'watch/lifecycle/editor-leases'),[StringComparison]::OrdinalIgnoreCase);session_count=$sessions.Count}
+}
+$reports | ConvertTo-Json -Depth 4 -Compress
+`;
+const probePath=path.join(run,'consumer-probe.ps1');fs.writeFileSync(probePath,probe);
+const stdout=execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',probePath,'-InputFile',input],
+ {encoding:'utf8',timeout:15000,windowsHide:true,maxBuffer:65536});
+const consumer=JSON.parse(stdout.trim());
+assert.equal(consumer.length,5);
+for(const c of consumer){assert.equal(c.selected_instance_used,true);assert.equal(c.lease_root_matches,true);assert.equal(c.session_count,c.name==='no-valid-lease'?0:1);}
+const report={status:'WATCH_MANAGER_CONTEXT_PASS',evidence:'OFFLINE_FUNCTION_BOUNDARY',
+ production_child_starts:0,consumer_fixture_powershell_invocations:1,live_process_probes:0,ipc_requests:0,
+ selected_instance_only_has_synthetic_lease:true,
+ cases:consumer,
+ sources:Object.fromEntries(Object.entries(sources).map(([name,p])=>[name,{path:path.relative(repo,p).replaceAll('\\','/'),sha256:hash(fs.readFileSync(p))}])),
+ limitations:['Synthetic process-start evidence','Controlled inherited environment, not historical child environment','No live retirement or consumer acceptance established']};
+fs.writeFileSync(path.join(run,'result.json'),JSON.stringify(report,null,2)+'\n');
+console.log(JSON.stringify({result:path.relative(repo,path.join(run,'result.json')).replaceAll('\\','/'),...report},null,2));
+
+process.exit(0);
+}
 
 // Complete synthetic service facts shared by the directly coupled fixtures.
 function queryServiceFixture(root, instanceRoot, generationRoot, generationId, provider, lifecycleId) {

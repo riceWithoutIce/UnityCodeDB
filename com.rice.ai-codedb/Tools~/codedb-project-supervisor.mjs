@@ -2094,7 +2094,11 @@ async function runWatchManager(context, action, request, operation = null) {
     args,
     context.root,
     120000,
-    (child) => queueChildEvidenceCapture(context, operation, command, args, child));
+    (child) => queueChildEvidenceCapture(context, operation, command, args, child),
+    {
+      RICE_CODEDB_UNITY_ROOT: context.root,
+      RICE_CODEDB_INSTANCE_ROOT: context.selectedInstance.instanceRoot
+    });
 }
 
 async function runProjectMaintenance(context, action, operation = null) {
