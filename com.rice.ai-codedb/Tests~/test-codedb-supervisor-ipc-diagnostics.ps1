@@ -178,13 +178,14 @@ public static class IpcDiagnosticsFixture
             return result;
         }
     }
-    public static string[] SafeFields()
+    public static string[] SafeFields(string relativePrivatePath, string privatePath)
     {
         return new[]
         {
-            new IpcExchangeDiagnostic("unknown", "C:/private/token\"\n", "secret value", new string('z', 32), "secret").FormatTimeout(),
+            new IpcExchangeDiagnostic("unknown", relativePrivatePath + "\"\n", "secret value", new string('z', 32), "secret").FormatTimeout(),
             new IpcExchangeDiagnostic("command", new string('x', 65), "", null, null).FormatTimeout(),
-            new IpcExchangeDiagnostic("operation_poll", new string('x', 64), "Probe_1-test", new string('a', 32), new string('b', 32)).FormatTimeout()
+            new IpcExchangeDiagnostic("operation_poll", new string('x', 64), "Probe_1-test", new string('a', 32), new string('b', 32)).FormatTimeout(),
+            new IpcExchangeDiagnostic("unknown", privatePath + "\"\n", "secret value", new string('z', 32), "secret").FormatTimeout()
         };
     }
 }
@@ -209,7 +210,10 @@ public static class MethodGroupCompatibilityFixture
     [MethodGroupCompatibilityFixture]::Verify()
     Check $true 'Three-argument method-group binding compiles'
 
-    $safe = [IpcDiagnosticsFixture]::SafeFields()
+    $privatePath = Join-Path $run 'private/token'
+    $relativePrivatePath = [IO.Path]::GetRelativePath($run, $privatePath)
+    Check ($relativePrivatePath.Length + 2 -le 64) 'Owned relative-path sample reaches malformed-character classification'
+    $safe = [IpcDiagnosticsFixture]::SafeFields($relativePrivatePath, $privatePath)
     $invalid = Parse-Diagnostic $safe[0]
     Check ($invalid.kind -ceq 'other' -and $invalid.command -ceq 'omitted' -and $invalid.action -ceq 'omitted' -and $invalid.request_id -ceq 'omitted' -and $invalid.operation_id -ceq 'not_provided') 'Malformed fields omitted without serializing sensitive input'
     Check (-not ($safe[0] -match 'private|secret|token')) 'Injected path and private strings absent'
@@ -217,6 +221,10 @@ public static class MethodGroupCompatibilityFixture
     Check ($missing.command -ceq 'not_provided' -and $missing.action -ceq 'not_provided') 'Empty and oversized fields bounded'
     $valid = Parse-Diagnostic $safe[2]
     Check ($valid.command.Length -eq 64 -and $valid.action -ceq 'Probe_1-test' -and $valid.request_id -ceq ('a' * 32) -and $valid.operation_id -ceq ('b' * 32)) 'Valid bounded fields and correlation IDs preserved'
+    $absolute = Parse-Diagnostic $safe[3]
+    $expectedAbsoluteCommand = if ($privatePath.Length + 2 -gt 64) { 'not_provided' } else { 'omitted' }
+    Check ($absolute.command -ceq $expectedAbsoluteCommand) 'Owned absolute-path sample retains length-before-character classification'
+    Check (-not $safe[3].Contains($privatePath) -and -not ($safe[3] -match 'private|secret|token')) 'Owned absolute path and private strings absent'
     $observations.Add([ordered]@{ case = 'safe_fields'; diagnostics = @($safe) })
 
     $success = [IpcDiagnosticsFixture]::PipeCase('success', 'command')

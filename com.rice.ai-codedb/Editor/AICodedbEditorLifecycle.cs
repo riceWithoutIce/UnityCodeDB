@@ -636,7 +636,7 @@ namespace Rice.AI.Codedb.Editor
             var epoch = PostProviderReconcile.BeginEpoch(out var forcePostProvider);
             var cacheRevisionAtStart = GetLifecycleCacheRevision();
             force |= forcePostProvider;
-            AICodedbLifecycleEvidence.RecordReconcileStarted();
+            AICodedbLifecycleEvidence.RecordReconcileStarted(_lastProductState);
             // Every reconcile epoch must re-establish the read-only control
             // contract admission before an automatic reconnect can start.
             Interlocked.Exchange(ref _automaticSupervisorStartAllowed, 0);
@@ -705,10 +705,12 @@ namespace Rice.AI.Codedb.Editor
                 // queued maintenance. The next lifecycle signal will enqueue
                 // a fresh epoch instead of reporting a spurious failure.
                 deferredDetail = "The reconcile was cancelled by an Editor lifecycle boundary.";
+                AICodedbLifecycleEvidence.RecordSourceStage("RECONCILE_CANCELLED");
             }
             catch (Exception exception)
             {
                 deferredDetail = "The reconcile failed before a terminal status was published: " + exception.Message;
+                AICodedbLifecycleEvidence.RecordSourceStage("RECONCILE_EXCEPTION");
                 if (!_quitting)
                     Debug.LogWarning($"CodeDB Editor lifecycle reconcile failed: {exception.Message}");
             }
@@ -1101,6 +1103,7 @@ namespace Rice.AI.Codedb.Editor
                 return null;
 
             AICodedbLifecycleEvidence.ResetPostAdmissionEvidence();
+            AICodedbLifecycleEvidence.RecordSourceStage("POST_ADMISSION_RESET");
             AICodedbProductStatus migrationProductStatus;
             AICodedbCommandResult migrationAdmissionResult;
             if (TryResolveControlContractMigrationBlock(
@@ -1336,6 +1339,7 @@ namespace Rice.AI.Codedb.Editor
                 productStatus = WithRemovalPreflight(
                     context, productStatus, currentInstance, canContinue, cancellationToken, true);
             productStatus = RememberLifecycleProductStatus(productStatus, hostResult);
+            AICodedbLifecycleEvidence.RecordSourceStage("INITIAL_PROBE_EVALUATED");
             AICodedbLifecycleEvidence.RecordPostAdmissionProductLayers(productStatus);
             var workerResult = LifecycleReconcileResult.WithState(productStatus.State);
             if (productStatus.State == AICodedbProductState.MissingPrerequisite)
@@ -1388,11 +1392,13 @@ namespace Rice.AI.Codedb.Editor
                     currentInstance.State,
                     productStatus,
                     integrationStatus.CleanupState);
+                AICodedbLifecycleEvidence.RecordSourceStage("CONVERGENCE_PLAN_SELECTED");
                 AICodedbLifecycleEvidence.RecordCurrentInstanceConvergencePlan(convergencePlan);
                 AICodedbLifecycleEvidence.RecordPostAdmissionDisposition(
                     ResolvePostAdmissionConvergenceDisposition(convergencePlan));
                 if (convergencePlan == AICodedbCurrentInstanceConvergencePlan.Retire)
                 {
+                    AICodedbLifecycleEvidence.RecordSourceStage("RETIRE_UPGRADE");
                     var retirementResult = RunSupervisorCommand(
                         context,
                         "materialize",
@@ -1413,6 +1419,7 @@ namespace Rice.AI.Codedb.Editor
                         productStatus = WithRemovalPreflight(
                             context, productStatus, currentInstance, canContinue, cancellationToken, true);
                     productStatus = RememberLifecycleProductStatus(productStatus, readinessResult);
+                    AICodedbLifecycleEvidence.RecordSourceStage("RETIRE_REPROBE_EVALUATED");
                     workerResult.ProductState = productStatus.State;
                     if (productStatus.State == AICodedbProductState.Ready)
                         RefreshEditorLeaseForIntegrationState(context);
@@ -2192,12 +2199,21 @@ namespace Rice.AI.Codedb.Editor
                 // The Bridge grants this only for an empty-runtime bootstrap.
                 // Outage or ambiguous-owner failures never enter this branch.
                 if (string.Equals(action, "Probe", StringComparison.Ordinal))
-                    return AICodedbHostPayloadMaterializer.ReadStatus(context, cancellationToken);
+                {
+                    var fallbackResult = AICodedbHostPayloadMaterializer.ReadStatus(context, cancellationToken);
+                    AICodedbLifecycleEvidence.RecordMaterializerCommandEvidence(command, action, fallbackResult);
+                    return fallbackResult;
+                }
                 if (string.Equals(action, "Upgrade", StringComparison.Ordinal))
-                    return AICodedbHostPayloadMaterializer.RunUpgrade(context, cancellationToken);
+                {
+                    var fallbackResult = AICodedbHostPayloadMaterializer.RunUpgrade(context, cancellationToken);
+                    AICodedbLifecycleEvidence.RecordMaterializerCommandEvidence(command, action, fallbackResult);
+                    return fallbackResult;
+                }
             }
             if (string.Equals(command, "materialize", StringComparison.Ordinal))
                 AICodedbLifecycleEvidence.RecordMaterializerCommand(false);
+            AICodedbLifecycleEvidence.RecordMaterializerCommandEvidence(command, action, commandResult);
             return commandResult;
         }
 

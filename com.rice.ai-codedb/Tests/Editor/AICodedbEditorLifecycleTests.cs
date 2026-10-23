@@ -2860,6 +2860,50 @@ namespace Rice.AI.Codedb.Editor.Tests
         }
 
         [Test]
+        public void LifecycleEvidence_BoundsReconcileEpochAndCommandEvidenceToCurrentPass()
+        {
+            var evidence = new AICodedbLifecycleEvidenceCounter(Thread.CurrentThread.ManagedThreadId);
+            evidence.RecordReconcileStarted(AICodedbProductState.Ready);
+            evidence.RecordPostAdmissionDisposition(
+                AICodedbEditorLifecycle.AICodedbPostAdmissionDisposition.RetirementSelected);
+            evidence.RecordSourceStage("RETIRE_UPGRADE");
+            var command = new AICodedbCommandResult(
+                0,
+                "[COMMAND_RESULT] {\"schema_version\":1,\"managed_by\":\"com.rice.ai-codedb\",\"action\":\"UPGRADE\",\"outcome\":\"CONVERGED\",\"phase\":\"PREFLIGHT\",\"reason_code\":\"INSTANCE_CURRENT\",\"mutated_scopes\":[],\"cleanup_state\":\"PENDING\",\"next_action\":\"No action is required.\",\"exit_code\":0,\"detail\":\"\"}",
+                string.Empty,
+                false);
+            evidence.RecordMaterializerCommandEvidence("materialize", "Upgrade", command);
+            evidence.RecordReconcileCompleted(AICodedbProductState.NeedsAttention);
+
+            var completed = evidence.Capture("reconcile_completed");
+
+            Assert.That(completed.reconcile_epoch, Is.EqualTo(1));
+            Assert.That(completed.reconcile_started_at_utc, Does.EndWith("Z"));
+            Assert.That(completed.reconcile_completed_at_utc, Does.EndWith("Z"));
+            Assert.That(completed.source_stage, Is.EqualTo("RETIRE_UPGRADE"));
+            Assert.That(completed.product_state_before, Is.EqualTo("Ready"));
+            Assert.That(completed.product_state_after, Is.EqualTo("NeedsAttention"));
+            Assert.That(completed.field_validity_epoch, Is.EqualTo("RECONCILE_1"));
+            Assert.That(completed.command_action, Is.EqualTo("UPGRADE"));
+            Assert.That(completed.command_outcome, Is.EqualTo("CONVERGED"));
+            Assert.That(completed.command_phase, Is.EqualTo("PREFLIGHT"));
+            Assert.That(completed.command_reason_code, Is.EqualTo("INSTANCE_CURRENT"));
+            Assert.That(completed.command_cleanup_state, Is.EqualTo("PENDING"));
+            Assert.That(completed.command_identity_disposition, Is.EqualTo("OPERATION_ID_NOT_EXPOSED"));
+
+            evidence.RecordReconcileStarted(AICodedbProductState.NeedsAttention);
+            var nextPass = evidence.Capture("reconcile_started");
+
+            Assert.That(nextPass.reconcile_epoch, Is.EqualTo(2));
+            Assert.That(nextPass.source_stage, Is.EqualTo("RECONCILE_STARTED"));
+            Assert.That(nextPass.product_state_before, Is.EqualTo("NeedsAttention"));
+            Assert.That(nextPass.product_state_after, Is.Empty);
+            Assert.That(nextPass.command_action, Is.Empty);
+            Assert.That(nextPass.command_cleanup_state, Is.Empty);
+            Assert.That(nextPass.post_admission_disposition, Is.EqualTo("NotEvaluated"));
+        }
+
+        [Test]
         public void LifecycleEvidence_CapturesManagerCloseAndQuittingTaskStateWithoutRawData()
         {
             var evidence = new AICodedbLifecycleEvidenceCounter(Thread.CurrentThread.ManagedThreadId);
