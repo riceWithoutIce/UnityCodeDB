@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "authorization": "User approved EXPORT-ATTEMPT-03-PLAN.md once",
+  "status": "PASS",
+  "started_at_utc": "2026-10-23T06:28:43.081243+00:00",
+  "source_commit": "e642737e3ca253e6b591d0a117a43fc6ca675a51",
+  "command": [
+    "powershell.exe",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "com.rice.ai-codedb/Tests~/export-codedb-package.ps1",
+    "-Commit",
+    "e642737e3ca253e6b591d0a117a43fc6ca675a51",
+    "-OutputRoot",
+    ".artifacts/exports/lifecycle-evidence-e642737-desktop-modules-02"
+  ],
+  "output_root": ".artifacts/exports/lifecycle-evidence-e642737-desktop-modules-02",
+  "exporter_invocations": 1,
+  "preflight_receipt": "EXPORT-ATTEMPT-03-PREFLIGHT.json",
+  "child_psmodulepath_sha256": "0fa5f23d39b678624e35c73fb470a4e43a66b38a9e5b8210cf68048d9862d0d2",
+  "pid": 14964,
+  "finished_at_utc": "2026-10-23T06:29:07.021453+00:00",
+  "exit_code": 0,
+  "stdout": "[PRODUCTION_PAYLOAD_ADMISSION] PASS file_count=62 runtime_contract_hash=ebf044f122f8fe878682caf5dee8ba8adb71068ea8bd8d24b5d720cee591acd5\n[NATIVE_BUILD] PASS x64 /MT KERNEL32.DLL source/build/binary bound\n[NATIVE_BUILD] PASS x64 /MT KERNEL32.DLL source/build/binary bound\n[PACKAGE_BYTE_CLOSURE] PASS source_count=62 mismatch_count=0 generation_hash=f7ff1d0777b6d7e4daa846139b22bdf86686e7778234a2a7e8264f6d61694fbb host_current_hash=c5c28d48d7e9bf2e6b2db550d63955e4b21ae2e62a0713003e5faeb48c6070b6 runtime_contract_hash=ebf044f122f8fe878682caf5dee8ba8adb71068ea8bd8d24b5d720cee591acd5\n[PACKAGE_CLOSURE] PASS byte_closure=PASS production_admission=PASS\n[PACKAGE_EXPORT_GATE] PASS package=Commit-staged Package byte_closure=PASS production_admission=PASS\n[PRODUCTION_PAYLOAD_ADMISSION] PASS file_count=62 runtime_contract_hash=ebf044f122f8fe878682caf5dee8ba8adb71068ea8bd8d24b5d720cee591acd5\n[NATIVE_BUILD] PASS x64 /MT KERNEL32.DLL source/build/binary bound\n[NATIVE_BUILD] PASS x64 /MT KERNEL32.DLL source/build/binary bound\n[PACKAGE_BYTE_CLOSURE] PASS source_count=62 mismatch_count=0 generation_hash=f7ff1d0777b6d7e4daa846139b22bdf86686e7778234a2a7e8264f6d61694fbb host_current_hash=c5c28d48d7e9bf2e6b2db550d63955e4b21ae2e62a0713003e5faeb48c6070b6 runtime_contract_hash=ebf044f122f8fe878682caf5dee8ba8adb71068ea8bd8d24b5d720cee591acd5\n[PACKAGE_CLOSURE] PASS byte_closure=PASS production_admission=PASS\n[PACKAGE_EXPORT_GATE] PASS package=Exact ZIP byte_closure=PASS production_admission=PASS\n[PACKAGE_EXPORT] PASS commit=e642737e3ca253e6b591d0a117a43fc6ca675a51 root=com.rice.ai-codedb files=667 bytes=14154570 zip_entries=667 artifact_sha256=82ab329609fe1b6f05ba7fe34a19279fd005b28a3a07c6a20c6d8d8815a18de4\n",
+  "stderr": "",
+  "parent_environment_unchanged": true
+}

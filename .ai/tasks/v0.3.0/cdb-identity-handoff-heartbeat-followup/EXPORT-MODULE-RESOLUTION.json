@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "scope": "READ_ONLY_COMMAND_DISCOVERY_ONLY",
+  "route": "Python -> Windows PowerShell -> Windows PowerShell; no explicit module import or environment mutation; no exporter/product invocation",
+  "observed_at_utc": "2026-10-23T06:22:09.220946+00:00",
+  "exit_code": 0,
+  "stdout": "{\"version\":\"5.1.19041.6456\",\"boundary\":\"validator_child\",\"discovery_errors\":[{\"id\":\"CommandNotFoundException,Microsoft.PowerShell.Commands.GetCommandCommand\",\"message\":\"The term \\u0027Get-FileHash\\u0027 is not recognized as the name of a cmdlet, function, script file, or operable program. Check the spelling of the name, or if a path was included, verify that the path is correct and try again.\"}],\"after\":[{\"path\":\"C:\\\\users\\\\admin\\\\.cache\\\\codex-runtimes\\\\codex-primary-runtime\\\\dependencies\\\\native\\\\powershell\\\\Modules\\\\Microsoft.PowerShell.Utility\\\\Microsoft.PowerShell.Utility.psd1\",\"hash_exported\":false,\"version\":\"7.0.0.0\"}],\"edition\":\"Desktop\",\"before\":[],\"hash_visible\":false}\n",
+  "stderr": ""
+}

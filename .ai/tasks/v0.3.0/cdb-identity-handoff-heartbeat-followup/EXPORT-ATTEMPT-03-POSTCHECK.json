@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "status": "PASS",
+  "observed_at_utc": "2026-10-23T06:29:39.040375+00:00",
+  "checks": {
+    "staged_extracted_all_files_equal": true,
+    "four_candidate_files_match": true,
+    "primary_index_unchanged": true,
+    "protected_dirty_files_unchanged": true,
+    "exporter_unchanged": true,
+    "validator_unchanged": true
+  },
+  "four_file_hashes": [
+    {
+      "path": "com.rice.ai-codedb/Editor/AICodedbLifecycleEvidence.cs",
+      "expected_sha256": "b1f7d03121cce11887b88a9bda2b387921db9f9525f66116ac5ad2a5b39a0e36",
+      "worktree_sha256": "b1f7d03121cce11887b88a9bda2b387921db9f9525f66116ac5ad2a5b39a0e36",
+      "staged_sha256": "b1f7d03121cce11887b88a9bda2b387921db9f9525f66116ac5ad2a5b39a0e36",
+      "extracted_sha256": "b1f7d03121cce11887b88a9bda2b387921db9f9525f66116ac5ad2a5b39a0e36"
+    },
+    {
+      "path": "com.rice.ai-codedb/Editor/AICodedbEditorLifecycle.cs",
+      "expected_sha256": "edbbfe00aae56dbf19290c1fab528617ac16858801204fd1be9c055586d0c720",
+      "worktree_sha256": "edbbfe00aae56dbf19290c1fab528617ac16858801204fd1be9c055586d0c720",
+      "staged_sha256": "edbbfe00aae56dbf19290c1fab528617ac16858801204fd1be9c055586d0c720",
+      "extracted_sha256": "edbbfe00aae56dbf19290c1fab528617ac16858801204fd1be9c055586d0c720"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests/Editor/AICodedbEditorLifecycleTests.cs",
+      "expected_sha256": "35a8d9aa33ace4354e4818b51c7d71025e10aa5b5acf32964a596db9ff3c2bc1",
+      "worktree_sha256": "35a8d9aa33ace4354e4818b51c7d71025e10aa5b5acf32964a596db9ff3c2bc1",
+      "staged_sha256": "35a8d9aa33ace4354e4818b51c7d71025e10aa5b5acf32964a596db9ff3c2bc1",
+      "extracted_sha256": "35a8d9aa33ace4354e4818b51c7d71025e10aa5b5acf32964a596db9ff3c2bc1"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests~/test-codedb-supervisor-ipc-diagnostics.ps1",
+      "expected_sha256": "ba386c74116a29458169b9a9dab1592a0788ed999ead831ba9b2e2160ec9020a",
+      "worktree_sha256": "ba386c74116a29458169b9a9dab1592a0788ed999ead831ba9b2e2160ec9020a",
+      "staged_sha256": "ba386c74116a29458169b9a9dab1592a0788ed999ead831ba9b2e2160ec9020a",
+      "extracted_sha256": "ba386c74116a29458169b9a9dab1592a0788ed999ead831ba9b2e2160ec9020a"
+    }
+  ],
+  "file_count": 667,
+  "total_bytes": 14154570,
+  "zip_sha256": "82ab329609fe1b6f05ba7fe34a19279fd005b28a3a07c6a20c6d8d8815a18de4",
+  "zip_bytes": 3470328,
+  "inventory_path": ".artifacts/exports/lifecycle-evidence-e642737-desktop-modules-02/PACKAGE-INVENTORY.json",
+  "inventory_sha256": "3ca1944d9065ec5ee6c7206d877dd87add9879fff73bcdf5e4af55c54bfb84d1",
+  "execution_receipt_sha256": "ba057b042d73ec1930ed95fe6c835edf3dd42066b5629db420ce4a3c1f5c71b5",
+  "preflight_receipt_sha256": "96eeb687196fe2a6542ebc664e0d6d379b2034f48de33f55a30292657d33cb9c",
+  "primary_index_sha256": "74aaa666f53eb641db7452e149c0f1cc2823f3da725962a00193ab910f87fef2",
+  "additional_focused_tests": "NOT_RUN",
+  "consumer_reference_switch": "NOT_RUN",
+  "unity_mcp_operations": "NOT_RUN"
+}

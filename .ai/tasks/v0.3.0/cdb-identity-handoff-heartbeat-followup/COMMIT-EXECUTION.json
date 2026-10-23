@@ -1,0 +1,416 @@
+{
+  "schema_version": 1,
+  "status": "EXACT_COMMIT_PASS",
+  "started_at_utc": "2026-10-23T06:17:21.419438+00:00",
+  "authorization": "User explicitly approved COMMIT-EXPORT-REQUEST.md with 批准",
+  "commands": [
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "--show-toplevel"
+      ],
+      "exit_code": 0,
+      "stdout": "G:/RiceProgram/UnityCodeDB/.worktrees/cdb-identity-handoff-heartbeat-followup\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit_code": 0,
+      "stdout": "61dcd26383c42766763eca2b885b159725b2f7dc\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--name-only"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "git",
+        "branch",
+        "--list",
+        "codex/lifecycle-evidence-diagnostics"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "--path-format=absolute",
+        "--git-common-dir"
+      ],
+      "exit_code": 0,
+      "stdout": "G:/RiceProgram/UnityCodeDB/.git\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "git",
+        "diff",
+        "--name-only",
+        "-z"
+      ],
+      "exit_code": 0,
+      "stdout": "UnityValidationProject/ProjectSettings/ProjectSettings.asset\u0000com.rice.ai-codedb/Editor/AICodedbEditorLifecycle.cs\u0000com.rice.ai-codedb/Editor/AICodedbLifecycleEvidence.cs\u0000com.rice.ai-codedb/Payload~/Generations/poc.42/generation-manifest.json\u0000com.rice.ai-codedb/Payload~/Generations/poc.42/scripts/codedb-project-common.ps1\u0000com.rice.ai-codedb/Payload~/Generations/poc.43/scripts/codedb-project-common.ps1\u0000com.rice.ai-codedb/Payload~/Generations/poc.44/scripts/codedb-project-common.ps1\u0000com.rice.ai-codedb/Tests/Editor/AICodedbEditorLifecycleTests.cs\u0000com.rice.ai-codedb/Tests~/test-codedb-supervisor-ipc-diagnostics.ps1\u0000",
+      "stderr": "warning: in the working copy of 'com.rice.ai-codedb/Payload~/Generations/poc.42/generation-manifest.json', CRLF will be replaced by LF the next time Git touches it\nwarning: in the working copy of 'com.rice.ai-codedb/Payload~/Generations/poc.42/scripts/codedb-project-common.ps1', CRLF will be replaced by LF the next time Git touches it\nwarning: in the working copy of 'com.rice.ai-codedb/Payload~/Generations/poc.43/scripts/codedb-project-common.ps1', CRLF will be replaced by LF the next time Git touches it\nwarning: in the working copy of 'com.rice.ai-codedb/Payload~/Generations/poc.44/scripts/codedb-project-common.ps1', CRLF will be replaced by LF the next time Git touches it\n"
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        "61dcd26383c42766763eca2b885b159725b2f7dc:com.rice.ai-codedb/Tests~/export-codedb-package.ps1"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_summary": {
+        "characters": 6225,
+        "retained": "Not repeated; source hashes and Git blob IDs bind these bytes"
+      }
+    },
+    {
+      "argv": [
+        "git",
+        "switch",
+        "-c",
+        "codex/lifecycle-evidence-diagnostics",
+        "61dcd26383c42766763eca2b885b159725b2f7dc"
+      ],
+      "exit_code": 0,
+      "stdout": "M\tUnityValidationProject/ProjectSettings/ProjectSettings.asset\nM\tcom.rice.ai-codedb/Editor/AICodedbEditorLifecycle.cs\nM\tcom.rice.ai-codedb/Editor/AICodedbLifecycleEvidence.cs\nM\tcom.rice.ai-codedb/Payload~/Generations/poc.42/generation-manifest.json\nM\tcom.rice.ai-codedb/Payload~/Generations/poc.42/scripts/codedb-project-common.ps1\nM\tcom.rice.ai-codedb/Payload~/Generations/poc.43/scripts/codedb-project-common.ps1\nM\tcom.rice.ai-codedb/Payload~/Generations/poc.44/scripts/codedb-project-common.ps1\nM\tcom.rice.ai-codedb/Tests/Editor/AICodedbEditorLifecycleTests.cs\nM\tcom.rice.ai-codedb/Tests~/test-codedb-supervisor-ipc-diagnostics.ps1\n",
+      "stderr": "Switched to a new branch 'codex/lifecycle-evidence-diagnostics'\n"
+    },
+    {
+      "argv": [
+        "git",
+        "hash-object",
+        "-w",
+        "--no-filters",
+        "--",
+        "com.rice.ai-codedb/Editor/AICodedbLifecycleEvidence.cs"
+      ],
+      "exit_code": 0,
+      "stdout": "7bcdec66b86ecfbffffbdb52af0933bad4901dbe\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "git",
+        "update-index",
+        "--add",
+        "--cacheinfo",
+        "100644,7bcdec66b86ecfbffffbdb52af0933bad4901dbe,com.rice.ai-codedb/Editor/AICodedbLifecycleEvidence.cs"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "git",
+        "hash-object",
+        "-w",
+        "--no-filters",
+        "--",
+        "com.rice.ai-codedb/Editor/AICodedbEditorLifecycle.cs"
+      ],
+      "exit_code": 0,
+      "stdout": "4e7d0e2cde0b2ac4302ac4c97682e96ac593ed75\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "git",
+        "update-index",
+        "--add",
+        "--cacheinfo",
+        "100644,4e7d0e2cde0b2ac4302ac4c97682e96ac593ed75,com.rice.ai-codedb/Editor/AICodedbEditorLifecycle.cs"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "git",
+        "hash-object",
+        "-w",
+        "--no-filters",
+        "--",
+        "com.rice.ai-codedb/Tests/Editor/AICodedbEditorLifecycleTests.cs"
+      ],
+      "exit_code": 0,
+      "stdout": "a0ef6f6c7fbe79f7d349b74275ff48019659d74d\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "git",
+        "update-index",
+        "--add",
+        "--cacheinfo",
+        "100644,a0ef6f6c7fbe79f7d349b74275ff48019659d74d,com.rice.ai-codedb/Tests/Editor/AICodedbEditorLifecycleTests.cs"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "git",
+        "hash-object",
+        "-w",
+        "--no-filters",
+        "--",
+        "com.rice.ai-codedb/Tests~/test-codedb-supervisor-ipc-diagnostics.ps1"
+      ],
+      "exit_code": 0,
+      "stdout": "2f373254605e52dd41f2fa4ec096e4518d92d1e3\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "git",
+        "update-index",
+        "--add",
+        "--cacheinfo",
+        "100644,2f373254605e52dd41f2fa4ec096e4518d92d1e3,com.rice.ai-codedb/Tests~/test-codedb-supervisor-ipc-diagnostics.ps1"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--name-only",
+        "-z"
+      ],
+      "exit_code": 0,
+      "stdout": "com.rice.ai-codedb/Editor/AICodedbEditorLifecycle.cs\u0000com.rice.ai-codedb/Editor/AICodedbLifecycleEvidence.cs\u0000com.rice.ai-codedb/Tests/Editor/AICodedbEditorLifecycleTests.cs\u0000com.rice.ai-codedb/Tests~/test-codedb-supervisor-ipc-diagnostics.ps1\u0000",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--check"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "git",
+        "write-tree"
+      ],
+      "exit_code": 0,
+      "stdout": "2996504cb712470e62f6f60573dec9867c1ebe7a\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "git",
+        "commit",
+        "-m",
+        "Record bounded reconcile diagnostic evidence"
+      ],
+      "exit_code": 0,
+      "stdout": "[codex/lifecycle-evidence-diagnostics e642737] Record bounded reconcile diagnostic evidence\n 4 files changed, 207 insertions(+), 12 deletions(-)\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit_code": 0,
+      "stdout": "e642737e3ca253e6b591d0a117a43fc6ca675a51\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "git",
+        "rev-list",
+        "--parents",
+        "-n",
+        "1",
+        "e642737e3ca253e6b591d0a117a43fc6ca675a51"
+      ],
+      "exit_code": 0,
+      "stdout": "e642737e3ca253e6b591d0a117a43fc6ca675a51 61dcd26383c42766763eca2b885b159725b2f7dc\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "e642737e3ca253e6b591d0a117a43fc6ca675a51^{tree}"
+      ],
+      "exit_code": 0,
+      "stdout": "2996504cb712470e62f6f60573dec9867c1ebe7a\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "git",
+        "diff-tree",
+        "--no-commit-id",
+        "--name-only",
+        "-r",
+        "-z",
+        "e642737e3ca253e6b591d0a117a43fc6ca675a51"
+      ],
+      "exit_code": 0,
+      "stdout": "com.rice.ai-codedb/Editor/AICodedbEditorLifecycle.cs\u0000com.rice.ai-codedb/Editor/AICodedbLifecycleEvidence.cs\u0000com.rice.ai-codedb/Tests/Editor/AICodedbEditorLifecycleTests.cs\u0000com.rice.ai-codedb/Tests~/test-codedb-supervisor-ipc-diagnostics.ps1\u0000",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        "e642737e3ca253e6b591d0a117a43fc6ca675a51:com.rice.ai-codedb/Editor/AICodedbLifecycleEvidence.cs"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_summary": {
+        "characters": 56413,
+        "retained": "Not repeated; source hashes and Git blob IDs bind these bytes"
+      }
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        "e642737e3ca253e6b591d0a117a43fc6ca675a51:com.rice.ai-codedb/Editor/AICodedbEditorLifecycle.cs"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_summary": {
+        "characters": 256537,
+        "retained": "Not repeated; source hashes and Git blob IDs bind these bytes"
+      }
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        "e642737e3ca253e6b591d0a117a43fc6ca675a51:com.rice.ai-codedb/Tests/Editor/AICodedbEditorLifecycleTests.cs"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_summary": {
+        "characters": 381833,
+        "retained": "Not repeated; source hashes and Git blob IDs bind these bytes"
+      }
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        "e642737e3ca253e6b591d0a117a43fc6ca675a51:com.rice.ai-codedb/Tests~/test-codedb-supervisor-ipc-diagnostics.ps1"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_summary": {
+        "characters": 18424,
+        "retained": "Not repeated; source hashes and Git blob IDs bind these bytes"
+      }
+    },
+    {
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--name-only"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "candidate": {
+    "schema_version": 1,
+    "status": "PREPARED_NOT_COMMITTED",
+    "base_commit": "61dcd26383c42766763eca2b885b159725b2f7dc",
+    "proposed_branch": "codex/lifecycle-evidence-diagnostics",
+    "expected_tree": "2996504cb712470e62f6f60573dec9867c1ebe7a",
+    "files": [
+      {
+        "path": "com.rice.ai-codedb/Editor/AICodedbLifecycleEvidence.cs",
+        "sha256": "b1f7d03121cce11887b88a9bda2b387921db9f9525f66116ac5ad2a5b39a0e36",
+        "git_blob": "7bcdec66b86ecfbffffbdb52af0933bad4901dbe",
+        "mode": "100644"
+      },
+      {
+        "path": "com.rice.ai-codedb/Editor/AICodedbEditorLifecycle.cs",
+        "sha256": "edbbfe00aae56dbf19290c1fab528617ac16858801204fd1be9c055586d0c720",
+        "git_blob": "4e7d0e2cde0b2ac4302ac4c97682e96ac593ed75",
+        "mode": "100644"
+      },
+      {
+        "path": "com.rice.ai-codedb/Tests/Editor/AICodedbEditorLifecycleTests.cs",
+        "sha256": "35a8d9aa33ace4354e4818b51c7d71025e10aa5b5acf32964a596db9ff3c2bc1",
+        "git_blob": "a0ef6f6c7fbe79f7d349b74275ff48019659d74d",
+        "mode": "100644"
+      },
+      {
+        "path": "com.rice.ai-codedb/Tests~/test-codedb-supervisor-ipc-diagnostics.ps1",
+        "sha256": "ba386c74116a29458169b9a9dab1592a0788ed999ead831ba9b2e2160ec9020a",
+        "git_blob": "2f373254605e52dd41f2fa4ec096e4518d92d1e3",
+        "mode": "100644"
+      }
+    ],
+    "git_objects_written": false
+  },
+  "primary_index_sha256_before": "74aaa666f53eb641db7452e149c0f1cc2823f3da725962a00193ab910f87fef2",
+  "preserved_unrelated_files": [
+    {
+      "path": "UnityValidationProject/ProjectSettings/ProjectSettings.asset",
+      "sha256": "9b1debf0b71ede99cbef5291d8aa9f5f3dac0a68c519ef60e2d70cf1638015e7"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.42/generation-manifest.json",
+      "sha256": "2273266950bcd2867416821472285e217b64acdaae2fcf397712e8ab8defe026"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.42/scripts/codedb-project-common.ps1",
+      "sha256": "21208a16e7f65007200995f3fc81e6b8a8695199e72eaa6fa06d1b77ba71e311"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.43/scripts/codedb-project-common.ps1",
+      "sha256": "21208a16e7f65007200995f3fc81e6b8a8695199e72eaa6fa06d1b77ba71e311"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.44/scripts/codedb-project-common.ps1",
+      "sha256": "21208a16e7f65007200995f3fc81e6b8a8695199e72eaa6fa06d1b77ba71e311"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests/Editor/AICodedbHostPayloadMaterializerPreflightHandoffTests.cs.meta",
+      "sha256": "9fc7d589467032f93fec5e96df85e558be603fb25ecc056895c5191b5406d00b"
+    }
+  ],
+  "exporter_sha256": "c0e4da862e6b3f4e6276dc9ce017d7223ce0ea8cd2a68ce8b8aa90b44c91668f",
+  "indexed_tree": "2996504cb712470e62f6f60573dec9867c1ebe7a",
+  "commit": "e642737e3ca253e6b591d0a117a43fc6ca675a51",
+  "primary_index_sha256_after": "74aaa666f53eb641db7452e149c0f1cc2823f3da725962a00193ab910f87fef2",
+  "completed_at_utc": "2026-10-23T06:17:22.758107+00:00"
+}

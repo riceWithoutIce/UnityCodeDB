@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "authorization": "User said ok continue for exact-artifact PathProvenanceOnly then one IPC check",
+  "status": "PASS",
+  "started_at_utc": "2026-10-23T06:31:56.512921+00:00",
+  "command": [
+    "C:\\Users\\admin\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\native\\powershell\\pwsh.exe",
+    "-NoProfile",
+    "-File",
+    "G:\\RiceProgram\\UnityCodeDB\\.worktrees\\cdb-identity-handoff-heartbeat-followup\\.artifacts\\exports\\lifecycle-evidence-e642737-desktop-modules-02\\review\\com.rice.ai-codedb\\Tests~\\test-codedb-supervisor-ipc-diagnostics.ps1"
+  ],
+  "package_path": ".artifacts/exports/lifecycle-evidence-e642737-desktop-modules-02/review/com.rice.ai-codedb",
+  "harness_sha256": "ba386c74116a29458169b9a9dab1592a0788ed999ead831ba9b2e2160ec9020a",
+  "bridge_sha256": "b2fe1c6564ea0bf5f386eaf40e1ca6ace7643f925203ff520ffb202500a2bfe5",
+  "runtime_sha256": "362a356ce7f0940ec74f73a8fc2c990a2cc24a38a11c90bbd8eca947110ad139",
+  "zip_sha256": "82ab329609fe1b6f05ba7fe34a19279fd005b28a3a07c6a20c6d8d8815a18de4",
+  "invocations": 1,
+  "pid": 58104,
+  "finished_at_utc": "2026-10-23T06:32:02.977006+00:00",
+  "exit_code": 0,
+  "stdout": "PASS: 91 focused checks; receipt G:\\RiceProgram\\UnityCodeDB\\.worktrees\\cdb-identity-handoff-heartbeat-followup\\.artifacts\\exports\\lifecycle-evidence-e642737-desktop-modules-02\\review\\.artifacts\\tests\\s42-ipc-diagnostics\\3ca8fbce23da426d949024223eefe7e8\\receipt.json\n",
+  "stderr": "",
+  "new_receipt_count": 1,
+  "harness_receipt_path": ".artifacts/exports/lifecycle-evidence-e642737-desktop-modules-02/review/.artifacts/tests/s42-ipc-diagnostics/3ca8fbce23da426d949024223eefe7e8/receipt.json",
+  "harness_receipt_sha256": "885dbec2c5c6238fbc5e0d18c3143d7e3d8bd21a94a51497c2577654b9f75f12",
+  "focused_check_count": 91,
+  "harness_outcome": "PASS"
+}

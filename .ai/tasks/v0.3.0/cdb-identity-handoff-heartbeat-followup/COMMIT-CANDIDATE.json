@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "status": "PREPARED_NOT_COMMITTED",
+  "base_commit": "61dcd26383c42766763eca2b885b159725b2f7dc",
+  "proposed_branch": "codex/lifecycle-evidence-diagnostics",
+  "expected_tree": "2996504cb712470e62f6f60573dec9867c1ebe7a",
+  "files": [
+    {
+      "path": "com.rice.ai-codedb/Editor/AICodedbLifecycleEvidence.cs",
+      "sha256": "b1f7d03121cce11887b88a9bda2b387921db9f9525f66116ac5ad2a5b39a0e36",
+      "git_blob": "7bcdec66b86ecfbffffbdb52af0933bad4901dbe",
+      "mode": "100644"
+    },
+    {
+      "path": "com.rice.ai-codedb/Editor/AICodedbEditorLifecycle.cs",
+      "sha256": "edbbfe00aae56dbf19290c1fab528617ac16858801204fd1be9c055586d0c720",
+      "git_blob": "4e7d0e2cde0b2ac4302ac4c97682e96ac593ed75",
+      "mode": "100644"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests/Editor/AICodedbEditorLifecycleTests.cs",
+      "sha256": "35a8d9aa33ace4354e4818b51c7d71025e10aa5b5acf32964a596db9ff3c2bc1",
+      "git_blob": "a0ef6f6c7fbe79f7d349b74275ff48019659d74d",
+      "mode": "100644"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests~/test-codedb-supervisor-ipc-diagnostics.ps1",
+      "sha256": "ba386c74116a29458169b9a9dab1592a0788ed999ead831ba9b2e2160ec9020a",
+      "git_blob": "2f373254605e52dd41f2fa4ec096e4518d92d1e3",
+      "mode": "100644"
+    }
+  ],
+  "git_objects_written": false
+}

@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "status": "PREPARED_NOT_RUN",
+  "observed_at_utc": "2026-10-23T07:06:16.393674+00:00",
+  "script_path": ".ai/tasks/v0.3.0/cdb-identity-handoff-heartbeat-followup/observe-transition-once.mjs",
+  "script_sha256": "88689b4370ef81aa160f6af94ba8ae40a99f275350ff34722706ee854b1c44ad",
+  "historical_observer_sha256": "16994e75130ce3c16c5ab1fca89f2b28c5c6ecb5ea4b267efb228500a9ae97e0",
+  "syntax_check": "node --check; no syntax errors observed",
+  "four_product_files_unchanged": true,
+  "protected_dirty_bytes_unchanged": true,
+  "primary_index_unchanged": true,
+  "historical_observer_unchanged": true,
+  "operational_observer_invocations": 0,
+  "mcp_calls": 0,
+  "product_services": "NOT_RUN",
+  "runtime_behavior": "NOT_VERIFIED"
+}

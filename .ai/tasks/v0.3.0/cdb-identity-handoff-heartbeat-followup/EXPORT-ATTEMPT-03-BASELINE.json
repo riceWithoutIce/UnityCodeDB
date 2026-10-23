@@ -1,0 +1,21 @@
+{
+  "source_commit": "e642737e3ca253e6b591d0a117a43fc6ca675a51",
+  "source_hashes": {
+    "com.rice.ai-codedb/Editor/AICodedbLifecycleEvidence.cs": "b1f7d03121cce11887b88a9bda2b387921db9f9525f66116ac5ad2a5b39a0e36",
+    "com.rice.ai-codedb/Editor/AICodedbEditorLifecycle.cs": "edbbfe00aae56dbf19290c1fab528617ac16858801204fd1be9c055586d0c720",
+    "com.rice.ai-codedb/Tests/Editor/AICodedbEditorLifecycleTests.cs": "35a8d9aa33ace4354e4818b51c7d71025e10aa5b5acf32964a596db9ff3c2bc1",
+    "com.rice.ai-codedb/Tests~/test-codedb-supervisor-ipc-diagnostics.ps1": "ba386c74116a29458169b9a9dab1592a0788ed999ead831ba9b2e2160ec9020a"
+  },
+  "protected_hashes": {
+    "UnityValidationProject/ProjectSettings/ProjectSettings.asset": "9b1debf0b71ede99cbef5291d8aa9f5f3dac0a68c519ef60e2d70cf1638015e7",
+    "com.rice.ai-codedb/Payload~/Generations/poc.42/generation-manifest.json": "2273266950bcd2867416821472285e217b64acdaae2fcf397712e8ab8defe026",
+    "com.rice.ai-codedb/Payload~/Generations/poc.42/scripts/codedb-project-common.ps1": "21208a16e7f65007200995f3fc81e6b8a8695199e72eaa6fa06d1b77ba71e311",
+    "com.rice.ai-codedb/Payload~/Generations/poc.43/scripts/codedb-project-common.ps1": "21208a16e7f65007200995f3fc81e6b8a8695199e72eaa6fa06d1b77ba71e311",
+    "com.rice.ai-codedb/Payload~/Generations/poc.44/scripts/codedb-project-common.ps1": "21208a16e7f65007200995f3fc81e6b8a8695199e72eaa6fa06d1b77ba71e311",
+    "com.rice.ai-codedb/Tests/Editor/AICodedbHostPayloadMaterializerPreflightHandoffTests.cs.meta": "9fc7d589467032f93fec5e96df85e558be603fb25ecc056895c5191b5406d00b"
+  },
+  "primary_index_path": "G:\\RiceProgram\\UnityCodeDB\\.git\\index",
+  "primary_index_sha256": "74aaa666f53eb641db7452e149c0f1cc2823f3da725962a00193ab910f87fef2",
+  "exporter_sha256": "c0e4da862e6b3f4e6276dc9ce017d7223ce0ea8cd2a68ce8b8aa90b44c91668f",
+  "validator_sha256": "162d4a4c1c9fa0aaa144d74c12f877a8952e1fc26657a08a41ab32adb1d3ca38"
+}

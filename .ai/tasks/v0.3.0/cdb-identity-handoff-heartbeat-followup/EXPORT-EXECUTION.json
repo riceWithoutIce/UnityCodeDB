@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "status": "EXPORT_FAILED_STOPPED",
+  "commit": "e642737e3ca253e6b591d0a117a43fc6ca675a51",
+  "output_root": ".artifacts/exports/lifecycle-evidence-e642737",
+  "started_at_utc": "2026-10-23T06:17:43.373169+00:00",
+  "argv": [
+    "powershell.exe",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "com.rice.ai-codedb/Tests~/export-codedb-package.ps1",
+    "-Commit",
+    "e642737e3ca253e6b591d0a117a43fc6ca675a51",
+    "-OutputRoot",
+    ".artifacts/exports/lifecycle-evidence-e642737"
+  ],
+  "exit_code": 1,
+  "stdout": "[PRODUCTION_PAYLOAD_ADMISSION] PASS file_count=62 runtime_contract_hash=ebf044f122f8fe878682caf5dee8ba8adb71068ea8bd8d24b5d720cee591acd5\r\n",
+  "stderr": "Get-Sha256 : The term 'Get-FileHash' is not recognized as the name of a cmdlet, function, script file, or operable prog\r\nram. Check the spelling of the name, or if a path was included, verify that the path is correct and try again.\r\nAt G:\\RiceProgram\\UnityCodeDB\\.worktrees\\cdb-identity-handoff-heartbeat-followup\\.artifacts\\exports\\lifecycle-evidence-\r\ne642737\\package\\com.rice.ai-codedb\\Tests~\\test-codedb-package-release-closure.ps1:390 char:15\r\n+     $actual = Get-Sha256 -Path $sourcePath\r\n+               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~\r\n    + CategoryInfo          : ObjectNotFound: (Get-FileHash:String) [Get-Sha256], CommandNotFoundException\r\n    + FullyQualifiedErrorId : CommandNotFoundException,Get-Sha256\r\n \r\nCommit-staged Package closure validation failed with exit code 1.\r\nAt G:\\RiceProgram\\UnityCodeDB\\.worktrees\\cdb-identity-handoff-heartbeat-followup\\com.rice.ai-codedb\\Tests~\\export-coded\r\nb-package.ps1:28 char:32\r\n+ ... DE -ne 0) { throw \"$Label closure validation failed with exit code $L ...\r\n+                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\r\n    + CategoryInfo          : OperationStopped: (Commit-staged P...th exit code 1.:String) [], RuntimeException\r\n    + FullyQualifiedErrorId : Commit-staged Package closure validation failed with exit code 1.\r\n \r\n",
+  "completed_at_utc": "2026-10-23T06:17:49.126760+00:00"
+}

@@ -1,0 +1,3343 @@
+{
+  "schema_version": 1,
+  "commit": "89ebc1f97a4789838295a9a3697dc5997f0b8728",
+  "file_count": 667,
+  "total_bytes": 14174712.0,
+  "files": [
+    {
+      "path": ".gitattributes",
+      "length": 309,
+      "sha256": "fc9d118fa35e46a40cf9dbb726cf18c11ffcae7fe12acd69002de631919b4cd7"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "length": 24117,
+      "sha256": "bc536e085bd26922045e272dcb99ac8656f15c53c4e4845517f53dbecd096b57"
+    },
+    {
+      "path": "CHANGELOG.md.meta",
+      "length": 155,
+      "sha256": "966fd4b5a8000816b50d0d1306988c87d3b9c54f15b52c61fe05bbac5a354b68"
+    },
+    {
+      "path": "Documentation~/development-workflow.md",
+      "length": 7482,
+      "sha256": "2e282754d43e681dbce0ba05d6502ccc31d7f8e6b308680ff83026e0560b917b"
+    },
+    {
+      "path": "Documentation~/images/codedb-icon.svg",
+      "length": 2830,
+      "sha256": "fa1d3f76a111ce3ee6f5a92be6a22c568bd4bc54d5f3113e28d38ea62aca1a36"
+    },
+    {
+      "path": "Documentation~/images/meme.png",
+      "length": 70468,
+      "sha256": "83de814d63466c54b9274fd1a8950cd1d845b432a2b08a56e4934079055464e1"
+    },
+    {
+      "path": "Documentation~/index.md",
+      "length": 16112,
+      "sha256": "5e701f4668e92cff74e53cb49325d2b05caa2068ffe71a08490258a3d980633a"
+    },
+    {
+      "path": "Documentation~/manager-receipt-storage-layout.md",
+      "length": 12910,
+      "sha256": "59f3747ec6183a6b7d97c2509384dd8961e199a019bd8abe4f4d44e062ce4881"
+    },
+    {
+      "path": "Documentation~/provider-installation-contract.md",
+      "length": 11697,
+      "sha256": "2abb0abfd5925da5e14177f69d405b4cca886ba0a3187391e6e588a19aaa121e"
+    },
+    {
+      "path": "Documentation~/test-workspace-contract.md",
+      "length": 8887,
+      "sha256": "1e90b2256263dca8187cf63d09a7874416052eff1604a8c10270048ba12d3f77"
+    },
+    {
+      "path": "Documentation~/v0.2.0-roadmap.md",
+      "length": 6243,
+      "sha256": "a4415cba080a36d4ba634bcb61ab7289ac9308fdf229d4832e643acc862ac52f"
+    },
+    {
+      "path": "Documentation~/v0.2.1-roadmap.md",
+      "length": 13614,
+      "sha256": "6ef3a17ba944ac5668f0f48700e581ad3d610fc1ebd66fd657ba9ab2bc01ddde"
+    },
+    {
+      "path": "Documentation~/v0.2.2-roadmap.md",
+      "length": 7613,
+      "sha256": "aab81d46d789e171d695c3e61f7dbf784d6ee0df94075d3d0da118a14b005977"
+    },
+    {
+      "path": "Documentation~/v0.2.3-roadmap.md",
+      "length": 18129,
+      "sha256": "03d088a3c3e223acfca5d162aadcf2f5d6f7da207d993c18c15a0fe5142c3554"
+    },
+    {
+      "path": "Documentation~/v0.2.5-roadmap.md",
+      "length": 58528,
+      "sha256": "21e951ac3382a4c06e1ab35f4b22a9fb1bf2452d6335034005adc4878835e3e1"
+    },
+    {
+      "path": "Documentation~/v0.3.0-known-issues.md",
+      "length": 4729,
+      "sha256": "ecdebb1d0e7f2b9a69d8405017adcec474fcc5668301129cb92352e2a9fd08bd"
+    },
+    {
+      "path": "Documentation~/v0.3.0-p0-codedb-responsibility-contract.md",
+      "length": 15871,
+      "sha256": "681421bd4b756632d1031283f5b494422e0668343d607493b95015ffb80c9f0d"
+    },
+    {
+      "path": "Documentation~/v0.3.0-p0-codex-client-discovery.md",
+      "length": 11468,
+      "sha256": "73c4542dc20bc6878f17eb57be7f86de16e4e5c2bc89d73070da23252f7ec44c"
+    },
+    {
+      "path": "Documentation~/v0.3.0-p0-control-contract-migration.md",
+      "length": 13778,
+      "sha256": "244f2e7396199e03cd63dd0fe57c06ba082a87b0db554de5c3a8aac91d0de878"
+    },
+    {
+      "path": "Documentation~/v0.3.0-p0-host-action-execution.md",
+      "length": 55157,
+      "sha256": "63e6e2b3f92c5dd14ad498d218fa8e13df840b1bdb11c1e36df8a53765efa615"
+    },
+    {
+      "path": "Documentation~/v0.3.0-p0-project-integration-reinstall-contract.md",
+      "length": 32406,
+      "sha256": "3b09c957860533b3fd82141f564a32f9147123637843755aa748f824fba93b7e"
+    },
+    {
+      "path": "Documentation~/v0.3.0-p0-supervisor-runtime-recovery.md",
+      "length": 9354,
+      "sha256": "dbc8bc5ad853fe4f144aca5f1f72b73a12adbfb40f2994ceb5d24d2aa4db5f76"
+    },
+    {
+      "path": "Documentation~/v0.3.0-p1-supervisor-commands.md",
+      "length": 6721,
+      "sha256": "abbc83884557f0e6532349e0b084901eb325ffa340d7125abc7573a5ed175e8e"
+    },
+    {
+      "path": "Documentation~/v0.3.0-p1-supervisor-lifecycle.md",
+      "length": 2924,
+      "sha256": "09e97b6f037022f1435835a3043dc00e50eb9faebdc07a880df248986070b95a"
+    },
+    {
+      "path": "Documentation~/v0.3.0-p1-supervisor-queue.md",
+      "length": 3672,
+      "sha256": "c8b4e225644eadf89bb47a5a042c590e24707f74aae7d892b704ef7875354c65"
+    },
+    {
+      "path": "Documentation~/v0.3.0-roadmap.md",
+      "length": 63422,
+      "sha256": "faa84c37c6ba985a1f66a0e94cf03d854779b309ab41dce2e4d62cf753856159"
+    },
+    {
+      "path": "Documentation~/workflow/coordination.md",
+      "length": 19051,
+      "sha256": "f8da85a78d3b62d3678c8dc8c8bf9dbff6e82d3fc74a36fad3f9ee3165c07296"
+    },
+    {
+      "path": "Documentation~/workflow/package-gates.md",
+      "length": 13059,
+      "sha256": "0b8821bc5c61a7ffac0572c059b4167101cd80e752409c6cf9455ae20cd48992"
+    },
+    {
+      "path": "Documentation~/workflow/safe-execution.md",
+      "length": 36124,
+      "sha256": "20678e3955e08349b8889c0716cc47bdddf262514fec84e476e2538e24817d6a"
+    },
+    {
+      "path": "Documentation~/workflow/task-records.md",
+      "length": 4952,
+      "sha256": "016816a195db9bf5b5509de07705a0377956ca61a2a35840025b5dfd2008a5f1"
+    },
+    {
+      "path": "Documentation~/workflow/validation-and-acceptance.md",
+      "length": 13677,
+      "sha256": "7ecdd1bf5695a8db207762c7c97327b5e018fb8bc02859e989df722938ae3ea2"
+    },
+    {
+      "path": "Editor.meta",
+      "length": 169,
+      "sha256": "7ce22d61df655b9cf910479b20a10c9d36bbde52e05d51142a086a5c2e29fc11"
+    },
+    {
+      "path": "Editor/AICodedbActionGridView.cs",
+      "length": 4016,
+      "sha256": "bab1f8272df68dc9d83dbcc6757888aa562b59e2441233e9c1514b3b40349fad"
+    },
+    {
+      "path": "Editor/AICodedbActionGridView.cs.meta",
+      "length": 240,
+      "sha256": "c92f584ebe8e506544c038ffb34c1e88e7f9c87153e98954c8c4f56a5fd38041"
+    },
+    {
+      "path": "Editor/AICodedbActions.cs",
+      "length": 41564,
+      "sha256": "024f405b11a3c482d7d0cfd3f424e855a060469cd3653165116c9dc21bd14600"
+    },
+    {
+      "path": "Editor/AICodedbActions.cs.meta",
+      "length": 240,
+      "sha256": "e26fb99addac533dda985ec4d77b17a2220299f78aaf9d39c48d0d1e610c76a8"
+    },
+    {
+      "path": "Editor/AICodedbActivityPanel.cs",
+      "length": 35031,
+      "sha256": "b37597ba78caaa823b94933a14a385389e20747db03ba05cb1754f67a215ee17"
+    },
+    {
+      "path": "Editor/AICodedbActivityPanel.cs.meta",
+      "length": 240,
+      "sha256": "2c130772e56efd5917f38abd0e668bfe938e1bd7fb3ac2cd6934577597139902"
+    },
+    {
+      "path": "Editor/AICodedbActivitySummaryBuilder.cs",
+      "length": 17787,
+      "sha256": "8ca7a17b3efd014d05d415c60d951a99b772b2f94c216a99ea339d8e20b976a8"
+    },
+    {
+      "path": "Editor/AICodedbActivitySummaryBuilder.cs.meta",
+      "length": 240,
+      "sha256": "6efd9146216462c3180bd395458e6e454b8a4ad70d7340e27f1a147fd5c33d0e"
+    },
+    {
+      "path": "Editor/AICodedbBrandAssets.cs",
+      "length": 3289,
+      "sha256": "53f478e9d36237ff5c64cf24819f6a2b09bccb28429415c811cb175e9ff79a4d"
+    },
+    {
+      "path": "Editor/AICodedbBrandAssets.cs.meta",
+      "length": 240,
+      "sha256": "54d4210f1a62e83a9f71243ff3c6d918cb9692c9cce9255c52f8b42fad0d4961"
+    },
+    {
+      "path": "Editor/AICodedbControlContract.cs",
+      "length": 126832,
+      "sha256": "d554dc37ce80d9336de58e60efd01c1f12d4ce95c48fc348ec5d2f2cdef46d01"
+    },
+    {
+      "path": "Editor/AICodedbControlContract.cs.meta",
+      "length": 240,
+      "sha256": "56257ff7543af6ff08b1eed0638318228f03eed2efdce68ab10ee2e43919295e"
+    },
+    {
+      "path": "Editor/AICodedbDetailRowView.cs",
+      "length": 4783,
+      "sha256": "3e9f33c012b279059ee9b2b4963aa3f372f1f0c031eb89448ba123cbc75fcf7a"
+    },
+    {
+      "path": "Editor/AICodedbDetailRowView.cs.meta",
+      "length": 240,
+      "sha256": "98b71db2d4f196b2ebcea467ae28bb672ea074935c710fb76abe7aca7465868c"
+    },
+    {
+      "path": "Editor/AICodedbEditorLifecycle.cs",
+      "length": 258550,
+      "sha256": "6ed53946ec982dd7bb82a13395327ca27c58566f191e9d7f4c985d50ca40f91a"
+    },
+    {
+      "path": "Editor/AICodedbEditorLifecycle.cs.meta",
+      "length": 240,
+      "sha256": "2536d807991eac5234278dedba8d5e2a6048af42eb44408b48e83e80b5147718"
+    },
+    {
+      "path": "Editor/AICodedbHostGenerationStore.cs",
+      "length": 57381,
+      "sha256": "c337c2882f9ea271c337cc181c8943b683b5cbd51ac80a39ba58b501d45de1df"
+    },
+    {
+      "path": "Editor/AICodedbHostGenerationStore.cs.meta",
+      "length": 240,
+      "sha256": "1e81a8a638ce04d4692a2d374980309c741b8abd61dc91d9b47ce8d639abf7f9"
+    },
+    {
+      "path": "Editor/AICodedbHostPayloadMaterializer.cs",
+      "length": 76487,
+      "sha256": "395ea102eca638bbaa572b67d984d85364cfbf660eefe9fc021dadb9a38e9402"
+    },
+    {
+      "path": "Editor/AICodedbHostPayloadMaterializer.cs.meta",
+      "length": 240,
+      "sha256": "8746ccbd59e59d3576835d321d2b53a44b8a0bb55b7cdc513965a9c147f6ed0e"
+    },
+    {
+      "path": "Editor/AICodedbInstallAdmission.cs",
+      "length": 3900,
+      "sha256": "c6cc6823ba589a675f7072643f662d70b3823019dea57442b28ed583b07650c0"
+    },
+    {
+      "path": "Editor/AICodedbInstallAdmission.cs.meta",
+      "length": 60,
+      "sha256": "05d0b3f0ed5c532c2fa2b6523f6ca06eb53dce60ac2ebb765fdc04f7ae67f62b"
+    },
+    {
+      "path": "Editor/AICodedbLifecycleEvidence.cs",
+      "length": 56413,
+      "sha256": "b1f7d03121cce11887b88a9bda2b387921db9f9525f66116ac5ad2a5b39a0e36"
+    },
+    {
+      "path": "Editor/AICodedbLifecycleEvidence.cs.meta",
+      "length": 240,
+      "sha256": "f2d1de41ed00fb04eab994d6300646f5f48df639575587cdfabb90f68d7d1934"
+    },
+    {
+      "path": "Editor/AICodedbManagerActionJournal.cs",
+      "length": 115236,
+      "sha256": "0987f76cc98f5250e3018d77c88184775fb9a6cae1c91eb858e16a6f2e48bfed"
+    },
+    {
+      "path": "Editor/AICodedbManagerActionJournal.cs.meta",
+      "length": 240,
+      "sha256": "8c103c05fe126892c7cd008d96ea7d1cf0552169254cf3a26520d2334684b6c4"
+    },
+    {
+      "path": "Editor/AICodedbManagerLayout.cs",
+      "length": 4533,
+      "sha256": "fbf32cac49d91fea51a4ff557a71cfdf9f39acc36a2377e7d730a6637836e3eb"
+    },
+    {
+      "path": "Editor/AICodedbManagerLayout.cs.meta",
+      "length": 240,
+      "sha256": "c3d1300818facec0e2fc6c3430a3e1026911d8b1273e0e8807e0a34e7e9a315a"
+    },
+    {
+      "path": "Editor/AICodedbManagerStyles.cs",
+      "length": 6728,
+      "sha256": "3eee6231d4005b709a3f4bffee5d91f25de3a886b9181f19218dd38f87c11401"
+    },
+    {
+      "path": "Editor/AICodedbManagerStyles.cs.meta",
+      "length": 240,
+      "sha256": "d4aacf2c81ee913f1b761f720fee3a8acb34522c3d578c7ec15f0a3701fd75e8"
+    },
+    {
+      "path": "Editor/AICodedbManagerWindow.cs",
+      "length": 195597,
+      "sha256": "f62d589a32c32e31baab29c463a099a5ea002fc42859fbc716d48bf9aecf7dcc"
+    },
+    {
+      "path": "Editor/AICodedbManagerWindow.cs.meta",
+      "length": 240,
+      "sha256": "ffce719f04979863f277141e519bef015b08ae3f06c0c2f14332d66470d96bc1"
+    },
+    {
+      "path": "Editor/AICodedbMenuItems.cs",
+      "length": 1870,
+      "sha256": "d0826d5f4052259c213e50ffaccdcfa87d4c96645e759d09804be9236c8c5bd7"
+    },
+    {
+      "path": "Editor/AICodedbMenuItems.cs.meta",
+      "length": 240,
+      "sha256": "68f668eaed5bb6a482b05e6c8e44d7d4a5e53b0edecf0f1ab7200864342feab9"
+    },
+    {
+      "path": "Editor/AICodedbPackageRuntimeContract.cs",
+      "length": 26417,
+      "sha256": "1f233834e3efbf6bfd836edf3932d497d8341097b2a6e0a81e6dec5faaf50193"
+    },
+    {
+      "path": "Editor/AICodedbPackageRuntimeContract.cs.meta",
+      "length": 84,
+      "sha256": "101d97c069b619eec22e7e42f1e27c4fb08eafe81e2d9187f9a0f942031696a0"
+    },
+    {
+      "path": "Editor/AICodedbPaths.cs",
+      "length": 32892,
+      "sha256": "db15186a3a61f066d10ba1c023b6ada633ebef11cd760d4c84a6440e8fc40ac2"
+    },
+    {
+      "path": "Editor/AICodedbPaths.cs.meta",
+      "length": 240,
+      "sha256": "fd0a353873c4485f612a234f2ca5b2f7125891c908674a13d4df5d749ad16436"
+    },
+    {
+      "path": "Editor/AICodedbProcessRunner.cs",
+      "length": 122114,
+      "sha256": "56fe365a01da3a9b526f494080055c4d42e5b8f809849f1868d42eb4185fd32f"
+    },
+    {
+      "path": "Editor/AICodedbProcessRunner.cs.meta",
+      "length": 240,
+      "sha256": "428778e70eb585eee5e72b2776efe8483aa4610efd3f9349a833e1589d888390"
+    },
+    {
+      "path": "Editor/AICodedbProjectIntegrationState.cs",
+      "length": 46650,
+      "sha256": "8bb36b2ee0befc26dc4b716ee6d2712770d91d59771cf144034776d5c730c734"
+    },
+    {
+      "path": "Editor/AICodedbProjectIntegrationState.cs.meta",
+      "length": 60,
+      "sha256": "c77face052c0f5da12c8936413426257645df7c5575c90c62904ca21919f1610"
+    },
+    {
+      "path": "Editor/AICodedbProjectSettings.cs",
+      "length": 9689,
+      "sha256": "e3cabe229781db0156eddce731e876085cdd1cc10327bdca21951fd2d78b105d"
+    },
+    {
+      "path": "Editor/AICodedbProjectSettings.cs.meta",
+      "length": 240,
+      "sha256": "e772d0d2ff9a6c019d2d072e53a7cb6924dad94a843e9d76f12ec2b722ece8ba"
+    },
+    {
+      "path": "Editor/AICodedbSectionView.cs",
+      "length": 8661,
+      "sha256": "04fcc1404d052ab6d3ca758a18551790ef9548387d5e3d0c1b6858b526ca77bd"
+    },
+    {
+      "path": "Editor/AICodedbSectionView.cs.meta",
+      "length": 240,
+      "sha256": "87604c9665074b9d2b8a98b62f6cad13db8901b5aca03f17bd17edeb08a2b909"
+    },
+    {
+      "path": "Editor/AICodedbStatusSnapshot.cs",
+      "length": 60190,
+      "sha256": "95daed4a1b773f225c57046bbab37eaf531fdbe0304e75a73726c052b784df20"
+    },
+    {
+      "path": "Editor/AICodedbStatusSnapshot.cs.meta",
+      "length": 240,
+      "sha256": "bd18c55a30f25afd7e0056e987ee0574cae5ea0cbb2fa49f9c8f414b488c33a1"
+    },
+    {
+      "path": "Editor/AICodedbStatusTileView.cs",
+      "length": 1645,
+      "sha256": "d8bda0feb2be345f30a28f5f03c8730744d1debd0a2ed91171c2423e173a2040"
+    },
+    {
+      "path": "Editor/AICodedbStatusTileView.cs.meta",
+      "length": 240,
+      "sha256": "88f0463231ad607a021c18b16aebc7c419262d607b107a52691f141f22649585"
+    },
+    {
+      "path": "Editor/AICodedbStrictJson.cs",
+      "length": 20543,
+      "sha256": "ae607244e11097b890e7071ed5b0472b207a5a22e6ce7af40b076908fe48bd05"
+    },
+    {
+      "path": "Editor/AICodedbStrictJson.cs.meta",
+      "length": 84,
+      "sha256": "5c75825fa45dfa44683cb5e2fa9fc14e4bcb53a2d0c1ddc3b57cb4f972b44bdf"
+    },
+    {
+      "path": "Editor/AICodedbSupervisorBridge.cs",
+      "length": 151747,
+      "sha256": "b2fe1c6564ea0bf5f386eaf40e1ca6ace7643f925203ff520ffb202500a2bfe5"
+    },
+    {
+      "path": "Editor/AICodedbSupervisorBridge.cs.meta",
+      "length": 102,
+      "sha256": "14785189a5fbca1aee73bc26b3ddf9ada945ec70a9399fd2d779ed20757f3888"
+    },
+    {
+      "path": "Editor/AICodedbSupervisorLauncher.cs",
+      "length": 8709,
+      "sha256": "b494006ea5a7fc72e9d57bf08c2922051e98a92de617109efb80392711078f7b"
+    },
+    {
+      "path": "Editor/AICodedbSupervisorLauncher.cs.meta",
+      "length": 102,
+      "sha256": "0209bf5602edd949d78a6a3436a07acd1f3d68e7d6521f8d703911fd07c96033"
+    },
+    {
+      "path": "Editor/AICodedbSupervisorRequestQueue.cs",
+      "length": 9519,
+      "sha256": "4cd25b2756a44a3b4ee52858f967fb93766bfbcd6b54c5f80305586e26c9ecbd"
+    },
+    {
+      "path": "Editor/AICodedbSupervisorRequestQueue.cs.meta",
+      "length": 60,
+      "sha256": "94b86f6dba277bba669831e2a4ba743cb1bc63f10d3889940e97156d4d51d193"
+    },
+    {
+      "path": "Editor/AICodedbSupervisorTerminalEvidence.cs",
+      "length": 13563,
+      "sha256": "77a637488be230f6d5e8a835af7a99ddbe27a9793df791488b2bab6710f1a04c"
+    },
+    {
+      "path": "Editor/AICodedbSupervisorTerminalEvidence.cs.meta",
+      "length": 60,
+      "sha256": "a4686b83390970cb47b411a813b0f13a34cfc729eddb6efe9c3cb230aef23c22"
+    },
+    {
+      "path": "Editor/AICodedbWatcherStatusBuilder.cs",
+      "length": 12465,
+      "sha256": "6aa271a0e4d1d8a9f9fca4c10b713cb2d399b22a9db204e8b5c3aee7e151d770"
+    },
+    {
+      "path": "Editor/AICodedbWatcherStatusBuilder.cs.meta",
+      "length": 240,
+      "sha256": "a8c13141e4d11f92d90e4ad117360b8c8560fc48ba794c8c44bf63bf4acc0433"
+    },
+    {
+      "path": "Editor/AssemblyInfo.cs",
+      "length": 161,
+      "sha256": "d7b4a5c41b17706e560365a99121ecb9893ddce8441d5ab8a56cad2cb9e5ed38"
+    },
+    {
+      "path": "Editor/AssemblyInfo.cs.meta",
+      "length": 240,
+      "sha256": "bf7ce042119b9453cee2251a42667d52803556fb71ba9997e39a9ae073c48e17"
+    },
+    {
+      "path": "Editor/Icons.meta",
+      "length": 169,
+      "sha256": "d0ac6bf7c8181a117de6ca1a26f7e74ecd2d7f956cad0067845906a06b30b713"
+    },
+    {
+      "path": "Editor/Icons/CodedbIcon.png",
+      "length": 1173,
+      "sha256": "225e20bd97707138d43e929d8e1919725a8ab66384bd6ca8f6e8ef354addda05"
+    },
+    {
+      "path": "Editor/Icons/CodedbIcon.png.meta",
+      "length": 2255,
+      "sha256": "a7aeacc83bff1951baf11bd42c94fce9ce1529edfa21e1633708a0562597f00e"
+    },
+    {
+      "path": "Editor/Icons/CodedbTabIcon.png",
+      "length": 2249,
+      "sha256": "947b5a0067165ed571b0a7687e971fa15b976e1c49350ba0203c5e60d0499ad6"
+    },
+    {
+      "path": "Editor/Icons/CodedbTabIcon.png.meta",
+      "length": 2255,
+      "sha256": "70ac4a654e01dcc048b2f78a7a3d1d6963fe5f5bd301d80bffa23067581c7923"
+    },
+    {
+      "path": "Editor/Rice.AICodedb.Editor.asmdef",
+      "length": 397,
+      "sha256": "7941d697f81f41a082472f37d6023ade58e5cad0f29cedb34016a1f60267d6f7"
+    },
+    {
+      "path": "Editor/Rice.AICodedb.Editor.asmdef.meta",
+      "length": 163,
+      "sha256": "9489f9485838d3af6e31648e85ecf4c329ad3b4380ddf0651acfa937bc515d41"
+    },
+    {
+      "path": "LICENSE.md",
+      "length": 1075,
+      "sha256": "9e28b1caec4332dd6919761f3c38a6a457fc0eca409341ef6acdf63f4ae710e3"
+    },
+    {
+      "path": "LICENSE.md.meta",
+      "length": 155,
+      "sha256": "d2ef3213e155e3f093ac7573878e60db4a41e77c26a50564e86f22aebcd33b0f"
+    },
+    {
+      "path": "package.json",
+      "length": 723,
+      "sha256": "fcb67de746dd681b4194ac2003a867a7be69079d9027fe81a4743b475352402a"
+    },
+    {
+      "path": "package.json.meta",
+      "length": 160,
+      "sha256": "a871e61e54a61b0a5f229111766c20b29990f0a9ba4b1e639606f37b72bfc03c"
+    },
+    {
+      "path": "Payload~/AIWork/codedb/codedb-mcp.runtime.example.toml",
+      "length": 1534,
+      "sha256": "2e5a9a5a61a234dceb7b651d3d2d297fc68f418865b616cda35d8f99df5d183b"
+    },
+    {
+      "path": "Payload~/AIWork/codedb/codedbignore.example",
+      "length": 255,
+      "sha256": "e5fcd177542bd42bea58549bc9726fff43975f8d950353e420663abf69770265"
+    },
+    {
+      "path": "Payload~/AIWork/codedb/coordinator/codedb-watch-coordinator.mjs",
+      "length": 86463,
+      "sha256": "9402115ffbc916d7f320ba523969fd84e33c0fce18e1be26de0c3a9cb7fd5d5d"
+    },
+    {
+      "path": "Payload~/AIWork/codedb/native/win-x64/build-manifest.json",
+      "length": 1196,
+      "sha256": "bf3aea66660562dfa25ac0441ed5117efabdb80ddc0330281517cb93910588b5"
+    },
+    {
+      "path": "Payload~/AIWork/codedb/native/win-x64/codedb-daemon-launch.exe",
+      "length": 154624,
+      "sha256": "6d1ec230841951f2c80e8b8a0ffd3a385a4abff394690cc69e367a102f3544a3"
+    },
+    {
+      "path": "Payload~/AIWork/codedb/scripts/build-codedb-project-text-adapter.ps1",
+      "length": 15594,
+      "sha256": "9baad71471cdef2999000fb8c487a9b253e6db85eaa5caba263acfda7c1afb15"
+    },
+    {
+      "path": "Payload~/AIWork/codedb/scripts/check-codedb-project-freshness.ps1",
+      "length": 15374,
+      "sha256": "9439f0dc19c7123a0eb77b046204f7007aa70dd0e739f176abe9166efb9f8319"
+    },
+    {
+      "path": "Payload~/AIWork/codedb/scripts/clear-codedb-project-index.ps1",
+      "length": 1845,
+      "sha256": "7c9a5cb5053f9d915387adb0099818424b6e66d3cf81117700481ae615e18895"
+    },
+    {
+      "path": "Payload~/AIWork/codedb/scripts/codedb-project-common.ps1",
+      "length": 23758,
+      "sha256": "98a3559db2b62944bb24a6fbbb2052f85a8b991b622e0e8b2d9cc004a24dc5b4"
+    },
+    {
+      "path": "Payload~/AIWork/codedb/scripts/emit-codedb-mcp-registration-draft.ps1",
+      "length": 3371,
+      "sha256": "5487c0c70dee13cc1a9080d492bf8e8b64cce1aeefc54389e694e735f6572267"
+    },
+    {
+      "path": "Payload~/AIWork/codedb/scripts/manage-codedb-project-watch.ps1",
+      "length": 18075,
+      "sha256": "607cda3e42dc06107383f4ce4cc8faea95e1636af9c830658cfff0ebf1df4df7"
+    },
+    {
+      "path": "Payload~/AIWork/codedb/scripts/prepare-codedb-project-runtime.ps1",
+      "length": 2084,
+      "sha256": "8d78f0a95bb02acfa17dce5a24b8115355e31d175749596712af0c3c5baecd4b"
+    },
+    {
+      "path": "Payload~/AIWork/codedb/scripts/prepare-codedb-project-watch-config.ps1",
+      "length": 4802,
+      "sha256": "9c8842604f8c6f08c7ba7472b89200c65a722577956d4b4f05735937812202bf"
+    },
+    {
+      "path": "Payload~/AIWork/codedb/scripts/probe-codedb-project-index.ps1",
+      "length": 22739,
+      "sha256": "fa11c21247a031cbbef0f0278663e218cf7c7aa4bdc00171279b880a1d8996ac"
+    },
+    {
+      "path": "Payload~/AIWork/codedb/scripts/probe-codedb-project-text-adapter.ps1",
+      "length": 13414,
+      "sha256": "122a09545c19596f7ae0597d80273d32545400f0f1bd4c43cc2e08a7fb502b6e"
+    },
+    {
+      "path": "Payload~/AIWork/codedb/scripts/refresh-codedb-project-if-stale.ps1",
+      "length": 2748,
+      "sha256": "59227ae1bb7bd0e9746941cf79ec410a04e9c70438394a718cbe38f963a2e466"
+    },
+    {
+      "path": "Payload~/AIWork/codedb/scripts/refresh-codedb-project.ps1",
+      "length": 2906,
+      "sha256": "867f60230873ed62a38a5afb514bbae17f4c5f9d6376fb1ce57beabea1fd7b84"
+    },
+    {
+      "path": "Payload~/AIWork/codedb/scripts/run-codedb-project-text-adapter-worker.ps1",
+      "length": 2889,
+      "sha256": "e47fba2fa4704d96f9fb9ea7a081d224cb1c5335906743de52fcb76bc1c6b170"
+    },
+    {
+      "path": "Payload~/AIWork/codedb/scripts/show-codedb-project-provider-guidance.ps1",
+      "length": 1732,
+      "sha256": "50635b8b02ea206f099e82b4ea95074b0401f33cd68d945650d70b96e9a956a5"
+    },
+    {
+      "path": "Payload~/AIWork/codedb/scripts/validate-codedb-mcp-project-config.ps1",
+      "length": 8343,
+      "sha256": "3f35eab01964d3347797eac38c05851a126a045dba6354b55df87e26fcca45fe"
+    },
+    {
+      "path": "Payload~/AIWork/codedb/scripts/verify-codedb-project.ps1",
+      "length": 3549,
+      "sha256": "58525fda55dc4209bd491e061669a055a3246f4707acc571cc56870f58975fe5"
+    },
+    {
+      "path": "Payload~/AIWork/codedb/shared/codedb-daemon-launch.mjs",
+      "length": 2716,
+      "sha256": "9d606df32b90136944cfc446778c1e3d391a96efabfb735a8207fa592b6fe118"
+    },
+    {
+      "path": "Payload~/AIWork/codedb/shared/codedb-host-use-gate.mjs",
+      "length": 4053,
+      "sha256": "c5d74b434c5a2140fa798511051c51fe4d5de3af36c8133219bdb8773c50efdb"
+    },
+    {
+      "path": "Payload~/AIWork/codedb/shared/codedb-instance-manifest-contract.mjs",
+      "length": 4602,
+      "sha256": "de2366310169830738ceef4cba4d24e2b54da72f6a8a11ec8c564b4dc298d07f"
+    },
+    {
+      "path": "Payload~/AIWork/codedb/shared/codedb-instance-manifest-contract.ps1",
+      "length": 4121,
+      "sha256": "1475c473e5fba702841caf1d8973c6e9af0bd3330d5dabee46c8189adfa94eb2"
+    },
+    {
+      "path": "Payload~/AIWork/codedb/shared/codedb-machine-provider-contract.ps1",
+      "length": 18517,
+      "sha256": "ebcaf8792a5f759ed9639c7250d1d411362ec4a90a32dcbf506020b10fd872be"
+    },
+    {
+      "path": "Payload~/AIWork/codedb/shared/codedb-mcp-registration-contract.ps1",
+      "length": 2306,
+      "sha256": "24e93f8ad95f9a5662c1e4cda7c1330288fbda2705c6a81e739bb1406b607644"
+    },
+    {
+      "path": "Payload~/AIWork/codedb/shared/codedb-strict-json.ps1",
+      "length": 10084,
+      "sha256": "cf30671af81fdf06be2a45be2749e35667032324c40005e59ab516aa853e42a4"
+    },
+    {
+      "path": "Payload~/AIWork/codedb/shared/codedb-text-adapter-output-contract.ps1",
+      "length": 967,
+      "sha256": "af7b59e570fb9382e59859bfe0922fe09131fc0060ae153d5ec41315b5da600e"
+    },
+    {
+      "path": "Payload~/AIWork/codedb/wrapper/codedb-project-wrapper.mjs",
+      "length": 18016,
+      "sha256": "a54bbd3abaa2007597757b568877be8f86b1334e27c54fd186a3b1f3c853bb8e"
+    },
+    {
+      "path": "Payload~/Generations/poc.25/codedb-mcp.runtime.example.toml",
+      "length": 1533,
+      "sha256": "1c9d8d2062ba1a8f5e29b2447d44c2d84f0fe9a8008f24163d41bb33f12678eb"
+    },
+    {
+      "path": "Payload~/Generations/poc.25/codedbignore.example",
+      "length": 255,
+      "sha256": "e5fcd177542bd42bea58549bc9726fff43975f8d950353e420663abf69770265"
+    },
+    {
+      "path": "Payload~/Generations/poc.25/coordinator/codedb-watch-coordinator.mjs",
+      "length": 91429,
+      "sha256": "cabc9d0d09f78230763ac079563f7bb28efb0699af553dd50bfd788e3674f014"
+    },
+    {
+      "path": "Payload~/Generations/poc.25/generation-manifest.json",
+      "length": 3306,
+      "sha256": "629de37b82e98cc50e1e7b4d04eb35009081503f7486ebdc61e0e8815a741e7a"
+    },
+    {
+      "path": "Payload~/Generations/poc.25/scripts/build-codedb-project-text-adapter.ps1",
+      "length": 15594,
+      "sha256": "9baad71471cdef2999000fb8c487a9b253e6db85eaa5caba263acfda7c1afb15"
+    },
+    {
+      "path": "Payload~/Generations/poc.25/scripts/check-codedb-project-freshness.ps1",
+      "length": 15374,
+      "sha256": "9439f0dc19c7123a0eb77b046204f7007aa70dd0e739f176abe9166efb9f8319"
+    },
+    {
+      "path": "Payload~/Generations/poc.25/scripts/clear-codedb-project-index.ps1",
+      "length": 1853,
+      "sha256": "6a5e331001583e6d055e5c47d0ea84be4e504e95a7effd9472ef24eb0a15f54d"
+    },
+    {
+      "path": "Payload~/Generations/poc.25/scripts/codedb-project-common.ps1",
+      "length": 25256,
+      "sha256": "bca5a2281ca999976f417abae4be19932b0f3e17aa3ceba05df506519159413d"
+    },
+    {
+      "path": "Payload~/Generations/poc.25/scripts/emit-codedb-mcp-registration-draft.ps1",
+      "length": 3063,
+      "sha256": "892f72ec6692c8a8ec38b30fe64b2126020db710410f8ef8d462a1e3ee8d440d"
+    },
+    {
+      "path": "Payload~/Generations/poc.25/scripts/manage-codedb-project-watch.ps1",
+      "length": 41470,
+      "sha256": "c08cafa85c9e438ecb6603344a8dba2bb54c0e1d10041044aab0a173ac0cc737"
+    },
+    {
+      "path": "Payload~/Generations/poc.25/scripts/prepare-codedb-project-runtime.ps1",
+      "length": 2084,
+      "sha256": "8d78f0a95bb02acfa17dce5a24b8115355e31d175749596712af0c3c5baecd4b"
+    },
+    {
+      "path": "Payload~/Generations/poc.25/scripts/prepare-codedb-project-watch-config.ps1",
+      "length": 4802,
+      "sha256": "9c8842604f8c6f08c7ba7472b89200c65a722577956d4b4f05735937812202bf"
+    },
+    {
+      "path": "Payload~/Generations/poc.25/scripts/probe-codedb-project-index.ps1",
+      "length": 23666,
+      "sha256": "38649507e303235102101eca73b7927b1cb04a6d77107b17c4a9f57ce1df0a61"
+    },
+    {
+      "path": "Payload~/Generations/poc.25/scripts/probe-codedb-project-text-adapter.ps1",
+      "length": 14381,
+      "sha256": "d80b439a7a41d52670f0d9c0224a7f65ace3cb374ae4d0785f878a1dc83ea492"
+    },
+    {
+      "path": "Payload~/Generations/poc.25/scripts/refresh-codedb-project-if-stale.ps1",
+      "length": 2748,
+      "sha256": "59227ae1bb7bd0e9746941cf79ec410a04e9c70438394a718cbe38f963a2e466"
+    },
+    {
+      "path": "Payload~/Generations/poc.25/scripts/refresh-codedb-project.ps1",
+      "length": 2914,
+      "sha256": "767b54a3cfb3773b1b3fa5ed9d4c4b6a807c615fa063ec7312742b77114dbdee"
+    },
+    {
+      "path": "Payload~/Generations/poc.25/scripts/run-codedb-project-text-adapter-worker.ps1",
+      "length": 2889,
+      "sha256": "e47fba2fa4704d96f9fb9ea7a081d224cb1c5335906743de52fcb76bc1c6b170"
+    },
+    {
+      "path": "Payload~/Generations/poc.25/scripts/show-codedb-project-provider-guidance.ps1",
+      "length": 1737,
+      "sha256": "e806b3a0316c750bbd7b2ebcdbe087dad22633c660455a209ad66225fb60b7ca"
+    },
+    {
+      "path": "Payload~/Generations/poc.25/scripts/validate-codedb-mcp-project-config.ps1",
+      "length": 7951,
+      "sha256": "4aafd8f7730c95928152d4500f5d5e9a9df5a277118184f2b3cc508ccc480ff9"
+    },
+    {
+      "path": "Payload~/Generations/poc.25/scripts/verify-codedb-project.ps1",
+      "length": 4736,
+      "sha256": "e5537ace441bc066bfe4c8c4d922b63ff694f3415d798897a6f73838f5c1062a"
+    },
+    {
+      "path": "Payload~/Generations/poc.25/shared/codedb-host-use-gate.mjs",
+      "length": 5742,
+      "sha256": "fa8cc9590f98706fff8d2baa2867a189ff233bb3d322d5cfc2215f6a4d6b2220"
+    },
+    {
+      "path": "Payload~/Generations/poc.26/codedb-mcp.runtime.example.toml",
+      "length": 1533,
+      "sha256": "1c9d8d2062ba1a8f5e29b2447d44c2d84f0fe9a8008f24163d41bb33f12678eb"
+    },
+    {
+      "path": "Payload~/Generations/poc.26/codedbignore.example",
+      "length": 255,
+      "sha256": "e5fcd177542bd42bea58549bc9726fff43975f8d950353e420663abf69770265"
+    },
+    {
+      "path": "Payload~/Generations/poc.26/coordinator/codedb-watch-coordinator.mjs",
+      "length": 92197,
+      "sha256": "3c7fd03fbd01ec6f8f3a3e51ad7406cfc9727f03027f658feebcc8835ba6d751"
+    },
+    {
+      "path": "Payload~/Generations/poc.26/generation-manifest.json",
+      "length": 3306,
+      "sha256": "85d8058c0186916f7e0f65b4776af526fb1b5bf5dc1ba3e5532b4061a7bef7fd"
+    },
+    {
+      "path": "Payload~/Generations/poc.26/scripts/build-codedb-project-text-adapter.ps1",
+      "length": 15594,
+      "sha256": "9baad71471cdef2999000fb8c487a9b253e6db85eaa5caba263acfda7c1afb15"
+    },
+    {
+      "path": "Payload~/Generations/poc.26/scripts/check-codedb-project-freshness.ps1",
+      "length": 15374,
+      "sha256": "9439f0dc19c7123a0eb77b046204f7007aa70dd0e739f176abe9166efb9f8319"
+    },
+    {
+      "path": "Payload~/Generations/poc.26/scripts/clear-codedb-project-index.ps1",
+      "length": 1853,
+      "sha256": "6a5e331001583e6d055e5c47d0ea84be4e504e95a7effd9472ef24eb0a15f54d"
+    },
+    {
+      "path": "Payload~/Generations/poc.26/scripts/codedb-project-common.ps1",
+      "length": 25256,
+      "sha256": "bca5a2281ca999976f417abae4be19932b0f3e17aa3ceba05df506519159413d"
+    },
+    {
+      "path": "Payload~/Generations/poc.26/scripts/emit-codedb-mcp-registration-draft.ps1",
+      "length": 3063,
+      "sha256": "892f72ec6692c8a8ec38b30fe64b2126020db710410f8ef8d462a1e3ee8d440d"
+    },
+    {
+      "path": "Payload~/Generations/poc.26/scripts/manage-codedb-project-watch.ps1",
+      "length": 41470,
+      "sha256": "c08cafa85c9e438ecb6603344a8dba2bb54c0e1d10041044aab0a173ac0cc737"
+    },
+    {
+      "path": "Payload~/Generations/poc.26/scripts/prepare-codedb-project-runtime.ps1",
+      "length": 2084,
+      "sha256": "8d78f0a95bb02acfa17dce5a24b8115355e31d175749596712af0c3c5baecd4b"
+    },
+    {
+      "path": "Payload~/Generations/poc.26/scripts/prepare-codedb-project-watch-config.ps1",
+      "length": 4802,
+      "sha256": "9c8842604f8c6f08c7ba7472b89200c65a722577956d4b4f05735937812202bf"
+    },
+    {
+      "path": "Payload~/Generations/poc.26/scripts/probe-codedb-project-index.ps1",
+      "length": 23666,
+      "sha256": "38649507e303235102101eca73b7927b1cb04a6d77107b17c4a9f57ce1df0a61"
+    },
+    {
+      "path": "Payload~/Generations/poc.26/scripts/probe-codedb-project-text-adapter.ps1",
+      "length": 14381,
+      "sha256": "d80b439a7a41d52670f0d9c0224a7f65ace3cb374ae4d0785f878a1dc83ea492"
+    },
+    {
+      "path": "Payload~/Generations/poc.26/scripts/refresh-codedb-project-if-stale.ps1",
+      "length": 2748,
+      "sha256": "59227ae1bb7bd0e9746941cf79ec410a04e9c70438394a718cbe38f963a2e466"
+    },
+    {
+      "path": "Payload~/Generations/poc.26/scripts/refresh-codedb-project.ps1",
+      "length": 2914,
+      "sha256": "767b54a3cfb3773b1b3fa5ed9d4c4b6a807c615fa063ec7312742b77114dbdee"
+    },
+    {
+      "path": "Payload~/Generations/poc.26/scripts/run-codedb-project-text-adapter-worker.ps1",
+      "length": 2889,
+      "sha256": "e47fba2fa4704d96f9fb9ea7a081d224cb1c5335906743de52fcb76bc1c6b170"
+    },
+    {
+      "path": "Payload~/Generations/poc.26/scripts/show-codedb-project-provider-guidance.ps1",
+      "length": 1737,
+      "sha256": "e806b3a0316c750bbd7b2ebcdbe087dad22633c660455a209ad66225fb60b7ca"
+    },
+    {
+      "path": "Payload~/Generations/poc.26/scripts/validate-codedb-mcp-project-config.ps1",
+      "length": 7951,
+      "sha256": "4aafd8f7730c95928152d4500f5d5e9a9df5a277118184f2b3cc508ccc480ff9"
+    },
+    {
+      "path": "Payload~/Generations/poc.26/scripts/verify-codedb-project.ps1",
+      "length": 4736,
+      "sha256": "e5537ace441bc066bfe4c8c4d922b63ff694f3415d798897a6f73838f5c1062a"
+    },
+    {
+      "path": "Payload~/Generations/poc.26/shared/codedb-host-use-gate.mjs",
+      "length": 5742,
+      "sha256": "376808493b8160247ba8749e57441a7e9656b9a74ae149195d4a0f4c334ab61e"
+    },
+    {
+      "path": "Payload~/Generations/poc.27/codedb-mcp.runtime.example.toml",
+      "length": 1533,
+      "sha256": "1c9d8d2062ba1a8f5e29b2447d44c2d84f0fe9a8008f24163d41bb33f12678eb"
+    },
+    {
+      "path": "Payload~/Generations/poc.27/codedbignore.example",
+      "length": 255,
+      "sha256": "e5fcd177542bd42bea58549bc9726fff43975f8d950353e420663abf69770265"
+    },
+    {
+      "path": "Payload~/Generations/poc.27/coordinator/codedb-watch-coordinator.mjs",
+      "length": 92187,
+      "sha256": "d46b0047fe95f5ff3b48d0aae2fe422a0295ed2d4ade7eaef1c48a89fa01f73a"
+    },
+    {
+      "path": "Payload~/Generations/poc.27/generation-manifest.json",
+      "length": 3296,
+      "sha256": "1e05c1b07498ce6fe389acd162657efea39090c5a507376e212aca0c7d17315b"
+    },
+    {
+      "path": "Payload~/Generations/poc.27/scripts/build-codedb-project-text-adapter.ps1",
+      "length": 15594,
+      "sha256": "9baad71471cdef2999000fb8c487a9b253e6db85eaa5caba263acfda7c1afb15"
+    },
+    {
+      "path": "Payload~/Generations/poc.27/scripts/check-codedb-project-freshness.ps1",
+      "length": 15374,
+      "sha256": "9439f0dc19c7123a0eb77b046204f7007aa70dd0e739f176abe9166efb9f8319"
+    },
+    {
+      "path": "Payload~/Generations/poc.27/scripts/clear-codedb-project-index.ps1",
+      "length": 1853,
+      "sha256": "6a5e331001583e6d055e5c47d0ea84be4e504e95a7effd9472ef24eb0a15f54d"
+    },
+    {
+      "path": "Payload~/Generations/poc.27/scripts/codedb-project-common.ps1",
+      "length": 25256,
+      "sha256": "bca5a2281ca999976f417abae4be19932b0f3e17aa3ceba05df506519159413d"
+    },
+    {
+      "path": "Payload~/Generations/poc.27/scripts/emit-codedb-mcp-registration-draft.ps1",
+      "length": 3063,
+      "sha256": "892f72ec6692c8a8ec38b30fe64b2126020db710410f8ef8d462a1e3ee8d440d"
+    },
+    {
+      "path": "Payload~/Generations/poc.27/scripts/manage-codedb-project-watch.ps1",
+      "length": 41470,
+      "sha256": "c08cafa85c9e438ecb6603344a8dba2bb54c0e1d10041044aab0a173ac0cc737"
+    },
+    {
+      "path": "Payload~/Generations/poc.27/scripts/prepare-codedb-project-runtime.ps1",
+      "length": 2084,
+      "sha256": "8d78f0a95bb02acfa17dce5a24b8115355e31d175749596712af0c3c5baecd4b"
+    },
+    {
+      "path": "Payload~/Generations/poc.27/scripts/prepare-codedb-project-watch-config.ps1",
+      "length": 4802,
+      "sha256": "9c8842604f8c6f08c7ba7472b89200c65a722577956d4b4f05735937812202bf"
+    },
+    {
+      "path": "Payload~/Generations/poc.27/scripts/probe-codedb-project-index.ps1",
+      "length": 23666,
+      "sha256": "38649507e303235102101eca73b7927b1cb04a6d77107b17c4a9f57ce1df0a61"
+    },
+    {
+      "path": "Payload~/Generations/poc.27/scripts/probe-codedb-project-text-adapter.ps1",
+      "length": 14381,
+      "sha256": "d80b439a7a41d52670f0d9c0224a7f65ace3cb374ae4d0785f878a1dc83ea492"
+    },
+    {
+      "path": "Payload~/Generations/poc.27/scripts/refresh-codedb-project-if-stale.ps1",
+      "length": 2748,
+      "sha256": "59227ae1bb7bd0e9746941cf79ec410a04e9c70438394a718cbe38f963a2e466"
+    },
+    {
+      "path": "Payload~/Generations/poc.27/scripts/refresh-codedb-project.ps1",
+      "length": 2914,
+      "sha256": "767b54a3cfb3773b1b3fa5ed9d4c4b6a807c615fa063ec7312742b77114dbdee"
+    },
+    {
+      "path": "Payload~/Generations/poc.27/scripts/run-codedb-project-text-adapter-worker.ps1",
+      "length": 2889,
+      "sha256": "e47fba2fa4704d96f9fb9ea7a081d224cb1c5335906743de52fcb76bc1c6b170"
+    },
+    {
+      "path": "Payload~/Generations/poc.27/scripts/show-codedb-project-provider-guidance.ps1",
+      "length": 1737,
+      "sha256": "e806b3a0316c750bbd7b2ebcdbe087dad22633c660455a209ad66225fb60b7ca"
+    },
+    {
+      "path": "Payload~/Generations/poc.27/scripts/validate-codedb-mcp-project-config.ps1",
+      "length": 7951,
+      "sha256": "4aafd8f7730c95928152d4500f5d5e9a9df5a277118184f2b3cc508ccc480ff9"
+    },
+    {
+      "path": "Payload~/Generations/poc.27/scripts/verify-codedb-project.ps1",
+      "length": 4736,
+      "sha256": "e5537ace441bc066bfe4c8c4d922b63ff694f3415d798897a6f73838f5c1062a"
+    },
+    {
+      "path": "Payload~/Generations/poc.27/shared/codedb-host-use-gate.mjs",
+      "length": 5742,
+      "sha256": "f42746b69c46a01764a81385d215e72c8cf4bfaf512ef4c7fe83b46c4ca630c4"
+    },
+    {
+      "path": "Payload~/Generations/poc.28/codedb-mcp.runtime.example.toml",
+      "length": 1533,
+      "sha256": "1c9d8d2062ba1a8f5e29b2447d44c2d84f0fe9a8008f24163d41bb33f12678eb"
+    },
+    {
+      "path": "Payload~/Generations/poc.28/codedbignore.example",
+      "length": 255,
+      "sha256": "e5fcd177542bd42bea58549bc9726fff43975f8d950353e420663abf69770265"
+    },
+    {
+      "path": "Payload~/Generations/poc.28/coordinator/codedb-watch-coordinator.mjs",
+      "length": 92187,
+      "sha256": "d46b0047fe95f5ff3b48d0aae2fe422a0295ed2d4ade7eaef1c48a89fa01f73a"
+    },
+    {
+      "path": "Payload~/Generations/poc.28/generation-manifest.json",
+      "length": 3306,
+      "sha256": "6cff7398290ff92cf8fec3f0897f2a67842b5ab3c67555f8c6faef891e933114"
+    },
+    {
+      "path": "Payload~/Generations/poc.28/scripts/build-codedb-project-text-adapter.ps1",
+      "length": 15594,
+      "sha256": "9baad71471cdef2999000fb8c487a9b253e6db85eaa5caba263acfda7c1afb15"
+    },
+    {
+      "path": "Payload~/Generations/poc.28/scripts/check-codedb-project-freshness.ps1",
+      "length": 15374,
+      "sha256": "9439f0dc19c7123a0eb77b046204f7007aa70dd0e739f176abe9166efb9f8319"
+    },
+    {
+      "path": "Payload~/Generations/poc.28/scripts/clear-codedb-project-index.ps1",
+      "length": 1853,
+      "sha256": "6a5e331001583e6d055e5c47d0ea84be4e504e95a7effd9472ef24eb0a15f54d"
+    },
+    {
+      "path": "Payload~/Generations/poc.28/scripts/codedb-project-common.ps1",
+      "length": 25256,
+      "sha256": "bca5a2281ca999976f417abae4be19932b0f3e17aa3ceba05df506519159413d"
+    },
+    {
+      "path": "Payload~/Generations/poc.28/scripts/emit-codedb-mcp-registration-draft.ps1",
+      "length": 3063,
+      "sha256": "892f72ec6692c8a8ec38b30fe64b2126020db710410f8ef8d462a1e3ee8d440d"
+    },
+    {
+      "path": "Payload~/Generations/poc.28/scripts/manage-codedb-project-watch.ps1",
+      "length": 41470,
+      "sha256": "c08cafa85c9e438ecb6603344a8dba2bb54c0e1d10041044aab0a173ac0cc737"
+    },
+    {
+      "path": "Payload~/Generations/poc.28/scripts/prepare-codedb-project-runtime.ps1",
+      "length": 2084,
+      "sha256": "8d78f0a95bb02acfa17dce5a24b8115355e31d175749596712af0c3c5baecd4b"
+    },
+    {
+      "path": "Payload~/Generations/poc.28/scripts/prepare-codedb-project-watch-config.ps1",
+      "length": 4802,
+      "sha256": "9c8842604f8c6f08c7ba7472b89200c65a722577956d4b4f05735937812202bf"
+    },
+    {
+      "path": "Payload~/Generations/poc.28/scripts/probe-codedb-project-index.ps1",
+      "length": 23666,
+      "sha256": "38649507e303235102101eca73b7927b1cb04a6d77107b17c4a9f57ce1df0a61"
+    },
+    {
+      "path": "Payload~/Generations/poc.28/scripts/probe-codedb-project-text-adapter.ps1",
+      "length": 14381,
+      "sha256": "d80b439a7a41d52670f0d9c0224a7f65ace3cb374ae4d0785f878a1dc83ea492"
+    },
+    {
+      "path": "Payload~/Generations/poc.28/scripts/refresh-codedb-project-if-stale.ps1",
+      "length": 2748,
+      "sha256": "59227ae1bb7bd0e9746941cf79ec410a04e9c70438394a718cbe38f963a2e466"
+    },
+    {
+      "path": "Payload~/Generations/poc.28/scripts/refresh-codedb-project.ps1",
+      "length": 2914,
+      "sha256": "767b54a3cfb3773b1b3fa5ed9d4c4b6a807c615fa063ec7312742b77114dbdee"
+    },
+    {
+      "path": "Payload~/Generations/poc.28/scripts/run-codedb-project-text-adapter-worker.ps1",
+      "length": 2889,
+      "sha256": "e47fba2fa4704d96f9fb9ea7a081d224cb1c5335906743de52fcb76bc1c6b170"
+    },
+    {
+      "path": "Payload~/Generations/poc.28/scripts/show-codedb-project-provider-guidance.ps1",
+      "length": 1737,
+      "sha256": "e806b3a0316c750bbd7b2ebcdbe087dad22633c660455a209ad66225fb60b7ca"
+    },
+    {
+      "path": "Payload~/Generations/poc.28/scripts/validate-codedb-mcp-project-config.ps1",
+      "length": 7951,
+      "sha256": "4aafd8f7730c95928152d4500f5d5e9a9df5a277118184f2b3cc508ccc480ff9"
+    },
+    {
+      "path": "Payload~/Generations/poc.28/scripts/verify-codedb-project.ps1",
+      "length": 4736,
+      "sha256": "e5537ace441bc066bfe4c8c4d922b63ff694f3415d798897a6f73838f5c1062a"
+    },
+    {
+      "path": "Payload~/Generations/poc.28/shared/codedb-host-use-gate.mjs",
+      "length": 5742,
+      "sha256": "f42746b69c46a01764a81385d215e72c8cf4bfaf512ef4c7fe83b46c4ca630c4"
+    },
+    {
+      "path": "Payload~/Generations/poc.29/codedb-mcp.runtime.example.toml",
+      "length": 1533,
+      "sha256": "1c9d8d2062ba1a8f5e29b2447d44c2d84f0fe9a8008f24163d41bb33f12678eb"
+    },
+    {
+      "path": "Payload~/Generations/poc.29/codedbignore.example",
+      "length": 255,
+      "sha256": "e5fcd177542bd42bea58549bc9726fff43975f8d950353e420663abf69770265"
+    },
+    {
+      "path": "Payload~/Generations/poc.29/coordinator/codedb-watch-coordinator.mjs",
+      "length": 92187,
+      "sha256": "d46b0047fe95f5ff3b48d0aae2fe422a0295ed2d4ade7eaef1c48a89fa01f73a"
+    },
+    {
+      "path": "Payload~/Generations/poc.29/generation-manifest.json",
+      "length": 3306,
+      "sha256": "9a2c67d34a9bee4f0cab57eebbf20d066b952ed837d5c73be64ce668b0a661b3"
+    },
+    {
+      "path": "Payload~/Generations/poc.29/scripts/build-codedb-project-text-adapter.ps1",
+      "length": 15594,
+      "sha256": "9baad71471cdef2999000fb8c487a9b253e6db85eaa5caba263acfda7c1afb15"
+    },
+    {
+      "path": "Payload~/Generations/poc.29/scripts/check-codedb-project-freshness.ps1",
+      "length": 15374,
+      "sha256": "9439f0dc19c7123a0eb77b046204f7007aa70dd0e739f176abe9166efb9f8319"
+    },
+    {
+      "path": "Payload~/Generations/poc.29/scripts/clear-codedb-project-index.ps1",
+      "length": 1853,
+      "sha256": "6a5e331001583e6d055e5c47d0ea84be4e504e95a7effd9472ef24eb0a15f54d"
+    },
+    {
+      "path": "Payload~/Generations/poc.29/scripts/codedb-project-common.ps1",
+      "length": 25256,
+      "sha256": "bca5a2281ca999976f417abae4be19932b0f3e17aa3ceba05df506519159413d"
+    },
+    {
+      "path": "Payload~/Generations/poc.29/scripts/emit-codedb-mcp-registration-draft.ps1",
+      "length": 3063,
+      "sha256": "892f72ec6692c8a8ec38b30fe64b2126020db710410f8ef8d462a1e3ee8d440d"
+    },
+    {
+      "path": "Payload~/Generations/poc.29/scripts/manage-codedb-project-watch.ps1",
+      "length": 41470,
+      "sha256": "c08cafa85c9e438ecb6603344a8dba2bb54c0e1d10041044aab0a173ac0cc737"
+    },
+    {
+      "path": "Payload~/Generations/poc.29/scripts/prepare-codedb-project-runtime.ps1",
+      "length": 2084,
+      "sha256": "8d78f0a95bb02acfa17dce5a24b8115355e31d175749596712af0c3c5baecd4b"
+    },
+    {
+      "path": "Payload~/Generations/poc.29/scripts/prepare-codedb-project-watch-config.ps1",
+      "length": 4802,
+      "sha256": "9c8842604f8c6f08c7ba7472b89200c65a722577956d4b4f05735937812202bf"
+    },
+    {
+      "path": "Payload~/Generations/poc.29/scripts/probe-codedb-project-index.ps1",
+      "length": 23666,
+      "sha256": "38649507e303235102101eca73b7927b1cb04a6d77107b17c4a9f57ce1df0a61"
+    },
+    {
+      "path": "Payload~/Generations/poc.29/scripts/probe-codedb-project-text-adapter.ps1",
+      "length": 14381,
+      "sha256": "d80b439a7a41d52670f0d9c0224a7f65ace3cb374ae4d0785f878a1dc83ea492"
+    },
+    {
+      "path": "Payload~/Generations/poc.29/scripts/refresh-codedb-project-if-stale.ps1",
+      "length": 2748,
+      "sha256": "59227ae1bb7bd0e9746941cf79ec410a04e9c70438394a718cbe38f963a2e466"
+    },
+    {
+      "path": "Payload~/Generations/poc.29/scripts/refresh-codedb-project.ps1",
+      "length": 2914,
+      "sha256": "767b54a3cfb3773b1b3fa5ed9d4c4b6a807c615fa063ec7312742b77114dbdee"
+    },
+    {
+      "path": "Payload~/Generations/poc.29/scripts/run-codedb-project-text-adapter-worker.ps1",
+      "length": 2889,
+      "sha256": "e47fba2fa4704d96f9fb9ea7a081d224cb1c5335906743de52fcb76bc1c6b170"
+    },
+    {
+      "path": "Payload~/Generations/poc.29/scripts/show-codedb-project-provider-guidance.ps1",
+      "length": 1737,
+      "sha256": "e806b3a0316c750bbd7b2ebcdbe087dad22633c660455a209ad66225fb60b7ca"
+    },
+    {
+      "path": "Payload~/Generations/poc.29/scripts/validate-codedb-mcp-project-config.ps1",
+      "length": 7951,
+      "sha256": "4aafd8f7730c95928152d4500f5d5e9a9df5a277118184f2b3cc508ccc480ff9"
+    },
+    {
+      "path": "Payload~/Generations/poc.29/scripts/verify-codedb-project.ps1",
+      "length": 4736,
+      "sha256": "e5537ace441bc066bfe4c8c4d922b63ff694f3415d798897a6f73838f5c1062a"
+    },
+    {
+      "path": "Payload~/Generations/poc.29/shared/codedb-host-use-gate.mjs",
+      "length": 5742,
+      "sha256": "f42746b69c46a01764a81385d215e72c8cf4bfaf512ef4c7fe83b46c4ca630c4"
+    },
+    {
+      "path": "Payload~/Generations/poc.30/codedb-mcp.runtime.example.toml",
+      "length": 1534,
+      "sha256": "2e5a9a5a61a234dceb7b651d3d2d297fc68f418865b616cda35d8f99df5d183b"
+    },
+    {
+      "path": "Payload~/Generations/poc.30/codedbignore.example",
+      "length": 255,
+      "sha256": "e5fcd177542bd42bea58549bc9726fff43975f8d950353e420663abf69770265"
+    },
+    {
+      "path": "Payload~/Generations/poc.30/coordinator/codedb-watch-coordinator.mjs",
+      "length": 92187,
+      "sha256": "d46b0047fe95f5ff3b48d0aae2fe422a0295ed2d4ade7eaef1c48a89fa01f73a"
+    },
+    {
+      "path": "Payload~/Generations/poc.30/generation-manifest.json",
+      "length": 3306,
+      "sha256": "cf7d20273a921fb6adfd77cfdccdd5e943f0d4b25c43f01dc09a6996bb03414b"
+    },
+    {
+      "path": "Payload~/Generations/poc.30/scripts/build-codedb-project-text-adapter.ps1",
+      "length": 15594,
+      "sha256": "9baad71471cdef2999000fb8c487a9b253e6db85eaa5caba263acfda7c1afb15"
+    },
+    {
+      "path": "Payload~/Generations/poc.30/scripts/check-codedb-project-freshness.ps1",
+      "length": 15374,
+      "sha256": "9439f0dc19c7123a0eb77b046204f7007aa70dd0e739f176abe9166efb9f8319"
+    },
+    {
+      "path": "Payload~/Generations/poc.30/scripts/clear-codedb-project-index.ps1",
+      "length": 1853,
+      "sha256": "6a5e331001583e6d055e5c47d0ea84be4e504e95a7effd9472ef24eb0a15f54d"
+    },
+    {
+      "path": "Payload~/Generations/poc.30/scripts/codedb-project-common.ps1",
+      "length": 25603,
+      "sha256": "c6a2403eef48bb531389735a2a3c2be0feac9a27b26946b0b8da90e5f1c2b6d5"
+    },
+    {
+      "path": "Payload~/Generations/poc.30/scripts/emit-codedb-mcp-registration-draft.ps1",
+      "length": 3063,
+      "sha256": "892f72ec6692c8a8ec38b30fe64b2126020db710410f8ef8d462a1e3ee8d440d"
+    },
+    {
+      "path": "Payload~/Generations/poc.30/scripts/manage-codedb-project-watch.ps1",
+      "length": 41775,
+      "sha256": "2dd95cf67c0cf30a6c9e9333dcd739e49549ca3ba32e99a5ca95c0d8cc8c67eb"
+    },
+    {
+      "path": "Payload~/Generations/poc.30/scripts/prepare-codedb-project-runtime.ps1",
+      "length": 2084,
+      "sha256": "8d78f0a95bb02acfa17dce5a24b8115355e31d175749596712af0c3c5baecd4b"
+    },
+    {
+      "path": "Payload~/Generations/poc.30/scripts/prepare-codedb-project-watch-config.ps1",
+      "length": 4802,
+      "sha256": "9c8842604f8c6f08c7ba7472b89200c65a722577956d4b4f05735937812202bf"
+    },
+    {
+      "path": "Payload~/Generations/poc.30/scripts/probe-codedb-project-index.ps1",
+      "length": 22739,
+      "sha256": "fa11c21247a031cbbef0f0278663e218cf7c7aa4bdc00171279b880a1d8996ac"
+    },
+    {
+      "path": "Payload~/Generations/poc.30/scripts/probe-codedb-project-text-adapter.ps1",
+      "length": 13414,
+      "sha256": "122a09545c19596f7ae0597d80273d32545400f0f1bd4c43cc2e08a7fb502b6e"
+    },
+    {
+      "path": "Payload~/Generations/poc.30/scripts/refresh-codedb-project-if-stale.ps1",
+      "length": 2748,
+      "sha256": "59227ae1bb7bd0e9746941cf79ec410a04e9c70438394a718cbe38f963a2e466"
+    },
+    {
+      "path": "Payload~/Generations/poc.30/scripts/refresh-codedb-project.ps1",
+      "length": 2914,
+      "sha256": "767b54a3cfb3773b1b3fa5ed9d4c4b6a807c615fa063ec7312742b77114dbdee"
+    },
+    {
+      "path": "Payload~/Generations/poc.30/scripts/run-codedb-project-text-adapter-worker.ps1",
+      "length": 2889,
+      "sha256": "e47fba2fa4704d96f9fb9ea7a081d224cb1c5335906743de52fcb76bc1c6b170"
+    },
+    {
+      "path": "Payload~/Generations/poc.30/scripts/show-codedb-project-provider-guidance.ps1",
+      "length": 1737,
+      "sha256": "e806b3a0316c750bbd7b2ebcdbe087dad22633c660455a209ad66225fb60b7ca"
+    },
+    {
+      "path": "Payload~/Generations/poc.30/scripts/validate-codedb-mcp-project-config.ps1",
+      "length": 7951,
+      "sha256": "4aafd8f7730c95928152d4500f5d5e9a9df5a277118184f2b3cc508ccc480ff9"
+    },
+    {
+      "path": "Payload~/Generations/poc.30/scripts/verify-codedb-project.ps1",
+      "length": 3560,
+      "sha256": "65c721ff8ed04b7420c994b24404779dc55d5cb3a246fd03935664c2b33293b6"
+    },
+    {
+      "path": "Payload~/Generations/poc.30/shared/codedb-host-use-gate.mjs",
+      "length": 5742,
+      "sha256": "c563bdb1232bebe69f2db2bf4fcfac9cfa97197f7ddc890544badd3e6e1819c5"
+    },
+    {
+      "path": "Payload~/Generations/poc.31/codedb-mcp.runtime.example.toml",
+      "length": 1534,
+      "sha256": "2e5a9a5a61a234dceb7b651d3d2d297fc68f418865b616cda35d8f99df5d183b"
+    },
+    {
+      "path": "Payload~/Generations/poc.31/codedbignore.example",
+      "length": 255,
+      "sha256": "e5fcd177542bd42bea58549bc9726fff43975f8d950353e420663abf69770265"
+    },
+    {
+      "path": "Payload~/Generations/poc.31/coordinator/codedb-watch-coordinator.mjs",
+      "length": 92187,
+      "sha256": "d46b0047fe95f5ff3b48d0aae2fe422a0295ed2d4ade7eaef1c48a89fa01f73a"
+    },
+    {
+      "path": "Payload~/Generations/poc.31/generation-manifest.json",
+      "length": 3463,
+      "sha256": "458d05988ea33e2ca6f8cf1ec017c38c713f7042ca6228faf85081974ffff968"
+    },
+    {
+      "path": "Payload~/Generations/poc.31/scripts/build-codedb-project-text-adapter.ps1",
+      "length": 15594,
+      "sha256": "9baad71471cdef2999000fb8c487a9b253e6db85eaa5caba263acfda7c1afb15"
+    },
+    {
+      "path": "Payload~/Generations/poc.31/scripts/check-codedb-project-freshness.ps1",
+      "length": 15374,
+      "sha256": "9439f0dc19c7123a0eb77b046204f7007aa70dd0e739f176abe9166efb9f8319"
+    },
+    {
+      "path": "Payload~/Generations/poc.31/scripts/clear-codedb-project-index.ps1",
+      "length": 1845,
+      "sha256": "7c9a5cb5053f9d915387adb0099818424b6e66d3cf81117700481ae615e18895"
+    },
+    {
+      "path": "Payload~/Generations/poc.31/scripts/codedb-project-common.ps1",
+      "length": 25832,
+      "sha256": "aa0dfc873e8ad705da2b66be3f45f8ff99d1350878dc02a988caf31e75d28d5a"
+    },
+    {
+      "path": "Payload~/Generations/poc.31/scripts/emit-codedb-mcp-registration-draft.ps1",
+      "length": 3082,
+      "sha256": "f13c65249433a596c3427d93373f142ab8a83642f6e0565e7d5ec47271ba4198"
+    },
+    {
+      "path": "Payload~/Generations/poc.31/scripts/manage-codedb-project-watch.ps1",
+      "length": 41775,
+      "sha256": "2dd95cf67c0cf30a6c9e9333dcd739e49549ca3ba32e99a5ca95c0d8cc8c67eb"
+    },
+    {
+      "path": "Payload~/Generations/poc.31/scripts/prepare-codedb-project-runtime.ps1",
+      "length": 2084,
+      "sha256": "8d78f0a95bb02acfa17dce5a24b8115355e31d175749596712af0c3c5baecd4b"
+    },
+    {
+      "path": "Payload~/Generations/poc.31/scripts/prepare-codedb-project-watch-config.ps1",
+      "length": 4802,
+      "sha256": "9c8842604f8c6f08c7ba7472b89200c65a722577956d4b4f05735937812202bf"
+    },
+    {
+      "path": "Payload~/Generations/poc.31/scripts/probe-codedb-project-index.ps1",
+      "length": 22739,
+      "sha256": "fa11c21247a031cbbef0f0278663e218cf7c7aa4bdc00171279b880a1d8996ac"
+    },
+    {
+      "path": "Payload~/Generations/poc.31/scripts/probe-codedb-project-text-adapter.ps1",
+      "length": 13414,
+      "sha256": "122a09545c19596f7ae0597d80273d32545400f0f1bd4c43cc2e08a7fb502b6e"
+    },
+    {
+      "path": "Payload~/Generations/poc.31/scripts/refresh-codedb-project-if-stale.ps1",
+      "length": 2748,
+      "sha256": "59227ae1bb7bd0e9746941cf79ec410a04e9c70438394a718cbe38f963a2e466"
+    },
+    {
+      "path": "Payload~/Generations/poc.31/scripts/refresh-codedb-project.ps1",
+      "length": 2906,
+      "sha256": "867f60230873ed62a38a5afb514bbae17f4c5f9d6376fb1ce57beabea1fd7b84"
+    },
+    {
+      "path": "Payload~/Generations/poc.31/scripts/run-codedb-project-text-adapter-worker.ps1",
+      "length": 2889,
+      "sha256": "e47fba2fa4704d96f9fb9ea7a081d224cb1c5335906743de52fcb76bc1c6b170"
+    },
+    {
+      "path": "Payload~/Generations/poc.31/scripts/show-codedb-project-provider-guidance.ps1",
+      "length": 1679,
+      "sha256": "a9a354dcb43797d9782468354a4e23198a044391b166bf7a4b1a628662875e95"
+    },
+    {
+      "path": "Payload~/Generations/poc.31/scripts/validate-codedb-mcp-project-config.ps1",
+      "length": 7932,
+      "sha256": "d02322765472e183287d3b4545737d3877b31228ca5ecb8b69df85651d220fb8"
+    },
+    {
+      "path": "Payload~/Generations/poc.31/scripts/verify-codedb-project.ps1",
+      "length": 3549,
+      "sha256": "58525fda55dc4209bd491e061669a055a3246f4707acc571cc56870f58975fe5"
+    },
+    {
+      "path": "Payload~/Generations/poc.31/shared/codedb-host-use-gate.mjs",
+      "length": 5742,
+      "sha256": "12984a4b7a30131944f15c6073a8ae8a62b7b8e9fa053d63fa55f7ec7925ade4"
+    },
+    {
+      "path": "Payload~/Generations/poc.31/shared/codedb-machine-provider-contract.ps1",
+      "length": 22915,
+      "sha256": "630fcc8e9ba303179cbf33a2108c3a318c4b173488da0773a5323f1084237638"
+    },
+    {
+      "path": "Payload~/Generations/poc.32/codedb-mcp.runtime.example.toml",
+      "length": 1534,
+      "sha256": "2e5a9a5a61a234dceb7b651d3d2d297fc68f418865b616cda35d8f99df5d183b"
+    },
+    {
+      "path": "Payload~/Generations/poc.32/codedbignore.example",
+      "length": 255,
+      "sha256": "e5fcd177542bd42bea58549bc9726fff43975f8d950353e420663abf69770265"
+    },
+    {
+      "path": "Payload~/Generations/poc.32/coordinator/codedb-watch-coordinator.mjs",
+      "length": 92187,
+      "sha256": "d46b0047fe95f5ff3b48d0aae2fe422a0295ed2d4ade7eaef1c48a89fa01f73a"
+    },
+    {
+      "path": "Payload~/Generations/poc.32/generation-manifest.json",
+      "length": 3619,
+      "sha256": "f5b00f4da9b16cc54b8c59f9948bd159787dae9a11412c665fd69cf5de691bcb"
+    },
+    {
+      "path": "Payload~/Generations/poc.32/scripts/build-codedb-project-text-adapter.ps1",
+      "length": 15594,
+      "sha256": "9baad71471cdef2999000fb8c487a9b253e6db85eaa5caba263acfda7c1afb15"
+    },
+    {
+      "path": "Payload~/Generations/poc.32/scripts/check-codedb-project-freshness.ps1",
+      "length": 15374,
+      "sha256": "9439f0dc19c7123a0eb77b046204f7007aa70dd0e739f176abe9166efb9f8319"
+    },
+    {
+      "path": "Payload~/Generations/poc.32/scripts/clear-codedb-project-index.ps1",
+      "length": 1845,
+      "sha256": "7c9a5cb5053f9d915387adb0099818424b6e66d3cf81117700481ae615e18895"
+    },
+    {
+      "path": "Payload~/Generations/poc.32/scripts/codedb-project-common.ps1",
+      "length": 36643,
+      "sha256": "77d9e34e55316f38694d8ddde862748b44a908fe4da1eecde162f82cf7849ccd"
+    },
+    {
+      "path": "Payload~/Generations/poc.32/scripts/emit-codedb-mcp-registration-draft.ps1",
+      "length": 3082,
+      "sha256": "f13c65249433a596c3427d93373f142ab8a83642f6e0565e7d5ec47271ba4198"
+    },
+    {
+      "path": "Payload~/Generations/poc.32/scripts/manage-codedb-project-watch.ps1",
+      "length": 41775,
+      "sha256": "2dd95cf67c0cf30a6c9e9333dcd739e49549ca3ba32e99a5ca95c0d8cc8c67eb"
+    },
+    {
+      "path": "Payload~/Generations/poc.32/scripts/prepare-codedb-project-runtime.ps1",
+      "length": 2084,
+      "sha256": "8d78f0a95bb02acfa17dce5a24b8115355e31d175749596712af0c3c5baecd4b"
+    },
+    {
+      "path": "Payload~/Generations/poc.32/scripts/prepare-codedb-project-watch-config.ps1",
+      "length": 4802,
+      "sha256": "9c8842604f8c6f08c7ba7472b89200c65a722577956d4b4f05735937812202bf"
+    },
+    {
+      "path": "Payload~/Generations/poc.32/scripts/probe-codedb-project-index.ps1",
+      "length": 22739,
+      "sha256": "fa11c21247a031cbbef0f0278663e218cf7c7aa4bdc00171279b880a1d8996ac"
+    },
+    {
+      "path": "Payload~/Generations/poc.32/scripts/probe-codedb-project-text-adapter.ps1",
+      "length": 13414,
+      "sha256": "122a09545c19596f7ae0597d80273d32545400f0f1bd4c43cc2e08a7fb502b6e"
+    },
+    {
+      "path": "Payload~/Generations/poc.32/scripts/refresh-codedb-project-if-stale.ps1",
+      "length": 2748,
+      "sha256": "59227ae1bb7bd0e9746941cf79ec410a04e9c70438394a718cbe38f963a2e466"
+    },
+    {
+      "path": "Payload~/Generations/poc.32/scripts/refresh-codedb-project.ps1",
+      "length": 2906,
+      "sha256": "867f60230873ed62a38a5afb514bbae17f4c5f9d6376fb1ce57beabea1fd7b84"
+    },
+    {
+      "path": "Payload~/Generations/poc.32/scripts/run-codedb-project-text-adapter-worker.ps1",
+      "length": 2889,
+      "sha256": "e47fba2fa4704d96f9fb9ea7a081d224cb1c5335906743de52fcb76bc1c6b170"
+    },
+    {
+      "path": "Payload~/Generations/poc.32/scripts/show-codedb-project-provider-guidance.ps1",
+      "length": 1679,
+      "sha256": "a9a354dcb43797d9782468354a4e23198a044391b166bf7a4b1a628662875e95"
+    },
+    {
+      "path": "Payload~/Generations/poc.32/scripts/validate-codedb-mcp-project-config.ps1",
+      "length": 7932,
+      "sha256": "d02322765472e183287d3b4545737d3877b31228ca5ecb8b69df85651d220fb8"
+    },
+    {
+      "path": "Payload~/Generations/poc.32/scripts/verify-codedb-project.ps1",
+      "length": 3549,
+      "sha256": "58525fda55dc4209bd491e061669a055a3246f4707acc571cc56870f58975fe5"
+    },
+    {
+      "path": "Payload~/Generations/poc.32/shared/codedb-host-use-gate.mjs",
+      "length": 5742,
+      "sha256": "0e2419b3c898e23b05533896f457c3decddd60973bc4108081087cb3ebb55031"
+    },
+    {
+      "path": "Payload~/Generations/poc.32/shared/codedb-machine-provider-contract.ps1",
+      "length": 22915,
+      "sha256": "630fcc8e9ba303179cbf33a2108c3a318c4b173488da0773a5323f1084237638"
+    },
+    {
+      "path": "Payload~/Generations/poc.32/wrapper/codedb-project-instance-worker.mjs",
+      "length": 82251,
+      "sha256": "ea82869923eed7418127af64075a8e547575decc287d7c30d5249094e77b803a"
+    },
+    {
+      "path": "Payload~/Generations/poc.33/codedb-mcp.runtime.example.toml",
+      "length": 1534,
+      "sha256": "2e5a9a5a61a234dceb7b651d3d2d297fc68f418865b616cda35d8f99df5d183b"
+    },
+    {
+      "path": "Payload~/Generations/poc.33/codedbignore.example",
+      "length": 255,
+      "sha256": "e5fcd177542bd42bea58549bc9726fff43975f8d950353e420663abf69770265"
+    },
+    {
+      "path": "Payload~/Generations/poc.33/coordinator/codedb-watch-coordinator.mjs",
+      "length": 92187,
+      "sha256": "d46b0047fe95f5ff3b48d0aae2fe422a0295ed2d4ade7eaef1c48a89fa01f73a"
+    },
+    {
+      "path": "Payload~/Generations/poc.33/generation-manifest.json",
+      "length": 5019,
+      "sha256": "816a43d8f491510927adff4e7abc565ebf367b02fd1a76686c2963425691e4b9"
+    },
+    {
+      "path": "Payload~/Generations/poc.33/scripts/build-codedb-project-text-adapter.ps1",
+      "length": 15594,
+      "sha256": "9baad71471cdef2999000fb8c487a9b253e6db85eaa5caba263acfda7c1afb15"
+    },
+    {
+      "path": "Payload~/Generations/poc.33/scripts/check-codedb-project-freshness.ps1",
+      "length": 15374,
+      "sha256": "9439f0dc19c7123a0eb77b046204f7007aa70dd0e739f176abe9166efb9f8319"
+    },
+    {
+      "path": "Payload~/Generations/poc.33/scripts/clear-codedb-project-index.ps1",
+      "length": 1845,
+      "sha256": "7c9a5cb5053f9d915387adb0099818424b6e66d3cf81117700481ae615e18895"
+    },
+    {
+      "path": "Payload~/Generations/poc.33/scripts/codedb-project-common.ps1",
+      "length": 36643,
+      "sha256": "fae9820b51052074bac233eb5300f3e782e7c6e27d69b21740f3f64138166b12"
+    },
+    {
+      "path": "Payload~/Generations/poc.33/scripts/emit-codedb-mcp-registration-draft.ps1",
+      "length": 3082,
+      "sha256": "f13c65249433a596c3427d93373f142ab8a83642f6e0565e7d5ec47271ba4198"
+    },
+    {
+      "path": "Payload~/Generations/poc.33/scripts/manage-codedb-project-watch.ps1",
+      "length": 41775,
+      "sha256": "2dd95cf67c0cf30a6c9e9333dcd739e49549ca3ba32e99a5ca95c0d8cc8c67eb"
+    },
+    {
+      "path": "Payload~/Generations/poc.33/scripts/prepare-codedb-project-runtime.ps1",
+      "length": 2084,
+      "sha256": "8d78f0a95bb02acfa17dce5a24b8115355e31d175749596712af0c3c5baecd4b"
+    },
+    {
+      "path": "Payload~/Generations/poc.33/scripts/prepare-codedb-project-watch-config.ps1",
+      "length": 4802,
+      "sha256": "9c8842604f8c6f08c7ba7472b89200c65a722577956d4b4f05735937812202bf"
+    },
+    {
+      "path": "Payload~/Generations/poc.33/scripts/probe-codedb-project-index.ps1",
+      "length": 22739,
+      "sha256": "fa11c21247a031cbbef0f0278663e218cf7c7aa4bdc00171279b880a1d8996ac"
+    },
+    {
+      "path": "Payload~/Generations/poc.33/scripts/probe-codedb-project-text-adapter.ps1",
+      "length": 13414,
+      "sha256": "122a09545c19596f7ae0597d80273d32545400f0f1bd4c43cc2e08a7fb502b6e"
+    },
+    {
+      "path": "Payload~/Generations/poc.33/scripts/refresh-codedb-project-if-stale.ps1",
+      "length": 2748,
+      "sha256": "59227ae1bb7bd0e9746941cf79ec410a04e9c70438394a718cbe38f963a2e466"
+    },
+    {
+      "path": "Payload~/Generations/poc.33/scripts/refresh-codedb-project.ps1",
+      "length": 2906,
+      "sha256": "867f60230873ed62a38a5afb514bbae17f4c5f9d6376fb1ce57beabea1fd7b84"
+    },
+    {
+      "path": "Payload~/Generations/poc.33/scripts/run-codedb-project-text-adapter-worker.ps1",
+      "length": 2889,
+      "sha256": "e47fba2fa4704d96f9fb9ea7a081d224cb1c5335906743de52fcb76bc1c6b170"
+    },
+    {
+      "path": "Payload~/Generations/poc.33/scripts/show-codedb-project-provider-guidance.ps1",
+      "length": 1703,
+      "sha256": "db69c1ac0e752265e622d7933deb5383b9e1fcbcad558dfdf3623531091e7855"
+    },
+    {
+      "path": "Payload~/Generations/poc.33/scripts/validate-codedb-mcp-project-config.ps1",
+      "length": 7932,
+      "sha256": "d02322765472e183287d3b4545737d3877b31228ca5ecb8b69df85651d220fb8"
+    },
+    {
+      "path": "Payload~/Generations/poc.33/scripts/verify-codedb-project.ps1",
+      "length": 3549,
+      "sha256": "58525fda55dc4209bd491e061669a055a3246f4707acc571cc56870f58975fe5"
+    },
+    {
+      "path": "Payload~/Generations/poc.33/shared/codedb-host-use-gate.mjs",
+      "length": 5742,
+      "sha256": "0570b7683882d494665eb4ede6397f6819326b92ac9f235751aac8d15ebb15d5"
+    },
+    {
+      "path": "Payload~/Generations/poc.33/shared/codedb-machine-provider-contract.ps1",
+      "length": 22963,
+      "sha256": "e037e847b166ee6593fad9e729911f4ce943793cd048a44cb3d298976431ac8a"
+    },
+    {
+      "path": "Payload~/Generations/poc.33/wrapper/codedb-project-instance-worker.mjs",
+      "length": 82275,
+      "sha256": "54b22853d63330ac7140e201d2db3fa908e79d349315cc7adbd66ef073d87811"
+    },
+    {
+      "path": "Payload~/Generations/poc.34/codedb-mcp.runtime.example.toml",
+      "length": 1534,
+      "sha256": "2e5a9a5a61a234dceb7b651d3d2d297fc68f418865b616cda35d8f99df5d183b"
+    },
+    {
+      "path": "Payload~/Generations/poc.34/codedbignore.example",
+      "length": 255,
+      "sha256": "e5fcd177542bd42bea58549bc9726fff43975f8d950353e420663abf69770265"
+    },
+    {
+      "path": "Payload~/Generations/poc.34/coordinator/codedb-watch-coordinator.mjs",
+      "length": 92187,
+      "sha256": "d46b0047fe95f5ff3b48d0aae2fe422a0295ed2d4ade7eaef1c48a89fa01f73a"
+    },
+    {
+      "path": "Payload~/Generations/poc.34/generation-manifest.json",
+      "length": 3619,
+      "sha256": "265ab443207282d0b33b4231e472b310ab83f11d87ca3b6d2667a52bb9077b80"
+    },
+    {
+      "path": "Payload~/Generations/poc.34/scripts/build-codedb-project-text-adapter.ps1",
+      "length": 15594,
+      "sha256": "9baad71471cdef2999000fb8c487a9b253e6db85eaa5caba263acfda7c1afb15"
+    },
+    {
+      "path": "Payload~/Generations/poc.34/scripts/check-codedb-project-freshness.ps1",
+      "length": 15374,
+      "sha256": "9439f0dc19c7123a0eb77b046204f7007aa70dd0e739f176abe9166efb9f8319"
+    },
+    {
+      "path": "Payload~/Generations/poc.34/scripts/clear-codedb-project-index.ps1",
+      "length": 1845,
+      "sha256": "7c9a5cb5053f9d915387adb0099818424b6e66d3cf81117700481ae615e18895"
+    },
+    {
+      "path": "Payload~/Generations/poc.34/scripts/codedb-project-common.ps1",
+      "length": 36643,
+      "sha256": "84494e02b646bc5353d6073e8bb3bf05f065c9d3fac9034325abac263f03d7a3"
+    },
+    {
+      "path": "Payload~/Generations/poc.34/scripts/emit-codedb-mcp-registration-draft.ps1",
+      "length": 3082,
+      "sha256": "f13c65249433a596c3427d93373f142ab8a83642f6e0565e7d5ec47271ba4198"
+    },
+    {
+      "path": "Payload~/Generations/poc.34/scripts/manage-codedb-project-watch.ps1",
+      "length": 41775,
+      "sha256": "2dd95cf67c0cf30a6c9e9333dcd739e49549ca3ba32e99a5ca95c0d8cc8c67eb"
+    },
+    {
+      "path": "Payload~/Generations/poc.34/scripts/prepare-codedb-project-runtime.ps1",
+      "length": 2084,
+      "sha256": "8d78f0a95bb02acfa17dce5a24b8115355e31d175749596712af0c3c5baecd4b"
+    },
+    {
+      "path": "Payload~/Generations/poc.34/scripts/prepare-codedb-project-watch-config.ps1",
+      "length": 4802,
+      "sha256": "9c8842604f8c6f08c7ba7472b89200c65a722577956d4b4f05735937812202bf"
+    },
+    {
+      "path": "Payload~/Generations/poc.34/scripts/probe-codedb-project-index.ps1",
+      "length": 22739,
+      "sha256": "fa11c21247a031cbbef0f0278663e218cf7c7aa4bdc00171279b880a1d8996ac"
+    },
+    {
+      "path": "Payload~/Generations/poc.34/scripts/probe-codedb-project-text-adapter.ps1",
+      "length": 13414,
+      "sha256": "122a09545c19596f7ae0597d80273d32545400f0f1bd4c43cc2e08a7fb502b6e"
+    },
+    {
+      "path": "Payload~/Generations/poc.34/scripts/refresh-codedb-project-if-stale.ps1",
+      "length": 2748,
+      "sha256": "59227ae1bb7bd0e9746941cf79ec410a04e9c70438394a718cbe38f963a2e466"
+    },
+    {
+      "path": "Payload~/Generations/poc.34/scripts/refresh-codedb-project.ps1",
+      "length": 2906,
+      "sha256": "867f60230873ed62a38a5afb514bbae17f4c5f9d6376fb1ce57beabea1fd7b84"
+    },
+    {
+      "path": "Payload~/Generations/poc.34/scripts/run-codedb-project-text-adapter-worker.ps1",
+      "length": 2889,
+      "sha256": "e47fba2fa4704d96f9fb9ea7a081d224cb1c5335906743de52fcb76bc1c6b170"
+    },
+    {
+      "path": "Payload~/Generations/poc.34/scripts/show-codedb-project-provider-guidance.ps1",
+      "length": 1703,
+      "sha256": "db69c1ac0e752265e622d7933deb5383b9e1fcbcad558dfdf3623531091e7855"
+    },
+    {
+      "path": "Payload~/Generations/poc.34/scripts/validate-codedb-mcp-project-config.ps1",
+      "length": 7932,
+      "sha256": "d02322765472e183287d3b4545737d3877b31228ca5ecb8b69df85651d220fb8"
+    },
+    {
+      "path": "Payload~/Generations/poc.34/scripts/verify-codedb-project.ps1",
+      "length": 3549,
+      "sha256": "58525fda55dc4209bd491e061669a055a3246f4707acc571cc56870f58975fe5"
+    },
+    {
+      "path": "Payload~/Generations/poc.34/shared/codedb-host-use-gate.mjs",
+      "length": 5742,
+      "sha256": "910ba9750c5c29850bd6d8c401d74a96c6c25bf4f037fe4054a6916c3828f19e"
+    },
+    {
+      "path": "Payload~/Generations/poc.34/shared/codedb-machine-provider-contract.ps1",
+      "length": 22963,
+      "sha256": "e037e847b166ee6593fad9e729911f4ce943793cd048a44cb3d298976431ac8a"
+    },
+    {
+      "path": "Payload~/Generations/poc.34/wrapper/codedb-project-instance-worker.mjs",
+      "length": 82695,
+      "sha256": "3b5695acec21d64eb0cbe6cf20cc9f7533d194ce55bb6df2bc81d8cd3b3fa1e9"
+    },
+    {
+      "path": "Payload~/Generations/poc.35/codedb-mcp.runtime.example.toml",
+      "length": 1534,
+      "sha256": "2e5a9a5a61a234dceb7b651d3d2d297fc68f418865b616cda35d8f99df5d183b"
+    },
+    {
+      "path": "Payload~/Generations/poc.35/codedbignore.example",
+      "length": 255,
+      "sha256": "e5fcd177542bd42bea58549bc9726fff43975f8d950353e420663abf69770265"
+    },
+    {
+      "path": "Payload~/Generations/poc.35/coordinator/codedb-watch-coordinator.mjs",
+      "length": 92187,
+      "sha256": "d46b0047fe95f5ff3b48d0aae2fe422a0295ed2d4ade7eaef1c48a89fa01f73a"
+    },
+    {
+      "path": "Payload~/Generations/poc.35/generation-manifest.json",
+      "length": 3619,
+      "sha256": "481b7f20ad804797f0617e159c74d189246f923f955f306b39bcbb3c16d2e006"
+    },
+    {
+      "path": "Payload~/Generations/poc.35/scripts/build-codedb-project-text-adapter.ps1",
+      "length": 15594,
+      "sha256": "9baad71471cdef2999000fb8c487a9b253e6db85eaa5caba263acfda7c1afb15"
+    },
+    {
+      "path": "Payload~/Generations/poc.35/scripts/check-codedb-project-freshness.ps1",
+      "length": 15374,
+      "sha256": "9439f0dc19c7123a0eb77b046204f7007aa70dd0e739f176abe9166efb9f8319"
+    },
+    {
+      "path": "Payload~/Generations/poc.35/scripts/clear-codedb-project-index.ps1",
+      "length": 1845,
+      "sha256": "7c9a5cb5053f9d915387adb0099818424b6e66d3cf81117700481ae615e18895"
+    },
+    {
+      "path": "Payload~/Generations/poc.35/scripts/codedb-project-common.ps1",
+      "length": 36594,
+      "sha256": "bd18f481b3c80a9e3aa8413aabe681983111f507c838891b653a4532ac3914f2"
+    },
+    {
+      "path": "Payload~/Generations/poc.35/scripts/emit-codedb-mcp-registration-draft.ps1",
+      "length": 3082,
+      "sha256": "f13c65249433a596c3427d93373f142ab8a83642f6e0565e7d5ec47271ba4198"
+    },
+    {
+      "path": "Payload~/Generations/poc.35/scripts/manage-codedb-project-watch.ps1",
+      "length": 41775,
+      "sha256": "2dd95cf67c0cf30a6c9e9333dcd739e49549ca3ba32e99a5ca95c0d8cc8c67eb"
+    },
+    {
+      "path": "Payload~/Generations/poc.35/scripts/prepare-codedb-project-runtime.ps1",
+      "length": 2084,
+      "sha256": "8d78f0a95bb02acfa17dce5a24b8115355e31d175749596712af0c3c5baecd4b"
+    },
+    {
+      "path": "Payload~/Generations/poc.35/scripts/prepare-codedb-project-watch-config.ps1",
+      "length": 4802,
+      "sha256": "9c8842604f8c6f08c7ba7472b89200c65a722577956d4b4f05735937812202bf"
+    },
+    {
+      "path": "Payload~/Generations/poc.35/scripts/probe-codedb-project-index.ps1",
+      "length": 22739,
+      "sha256": "fa11c21247a031cbbef0f0278663e218cf7c7aa4bdc00171279b880a1d8996ac"
+    },
+    {
+      "path": "Payload~/Generations/poc.35/scripts/probe-codedb-project-text-adapter.ps1",
+      "length": 13414,
+      "sha256": "122a09545c19596f7ae0597d80273d32545400f0f1bd4c43cc2e08a7fb502b6e"
+    },
+    {
+      "path": "Payload~/Generations/poc.35/scripts/refresh-codedb-project-if-stale.ps1",
+      "length": 2748,
+      "sha256": "59227ae1bb7bd0e9746941cf79ec410a04e9c70438394a718cbe38f963a2e466"
+    },
+    {
+      "path": "Payload~/Generations/poc.35/scripts/refresh-codedb-project.ps1",
+      "length": 2906,
+      "sha256": "867f60230873ed62a38a5afb514bbae17f4c5f9d6376fb1ce57beabea1fd7b84"
+    },
+    {
+      "path": "Payload~/Generations/poc.35/scripts/run-codedb-project-text-adapter-worker.ps1",
+      "length": 2889,
+      "sha256": "e47fba2fa4704d96f9fb9ea7a081d224cb1c5335906743de52fcb76bc1c6b170"
+    },
+    {
+      "path": "Payload~/Generations/poc.35/scripts/show-codedb-project-provider-guidance.ps1",
+      "length": 1732,
+      "sha256": "50635b8b02ea206f099e82b4ea95074b0401f33cd68d945650d70b96e9a956a5"
+    },
+    {
+      "path": "Payload~/Generations/poc.35/scripts/validate-codedb-mcp-project-config.ps1",
+      "length": 7932,
+      "sha256": "d02322765472e183287d3b4545737d3877b31228ca5ecb8b69df85651d220fb8"
+    },
+    {
+      "path": "Payload~/Generations/poc.35/scripts/verify-codedb-project.ps1",
+      "length": 3549,
+      "sha256": "58525fda55dc4209bd491e061669a055a3246f4707acc571cc56870f58975fe5"
+    },
+    {
+      "path": "Payload~/Generations/poc.35/shared/codedb-host-use-gate.mjs",
+      "length": 5742,
+      "sha256": "8241f08173fa89974ac9d6f48f9d95364fe480827c1ab817de986c8c1cb32a64"
+    },
+    {
+      "path": "Payload~/Generations/poc.35/shared/codedb-machine-provider-contract.ps1",
+      "length": 18517,
+      "sha256": "ebcaf8792a5f759ed9639c7250d1d411362ec4a90a32dcbf506020b10fd872be"
+    },
+    {
+      "path": "Payload~/Generations/poc.35/wrapper/codedb-project-instance-worker.mjs",
+      "length": 82552,
+      "sha256": "e2b8585f1793d1e566f9d5d6c8c087c79ea88bca3f6fa78b92a5f4994be4d39f"
+    },
+    {
+      "path": "Payload~/Generations/poc.36/codedb-mcp.runtime.example.toml",
+      "length": 1534,
+      "sha256": "2e5a9a5a61a234dceb7b651d3d2d297fc68f418865b616cda35d8f99df5d183b"
+    },
+    {
+      "path": "Payload~/Generations/poc.36/codedbignore.example",
+      "length": 255,
+      "sha256": "e5fcd177542bd42bea58549bc9726fff43975f8d950353e420663abf69770265"
+    },
+    {
+      "path": "Payload~/Generations/poc.36/coordinator/codedb-watch-coordinator.mjs",
+      "length": 92187,
+      "sha256": "d46b0047fe95f5ff3b48d0aae2fe422a0295ed2d4ade7eaef1c48a89fa01f73a"
+    },
+    {
+      "path": "Payload~/Generations/poc.36/generation-manifest.json",
+      "length": 3619,
+      "sha256": "1b639f3311d14e1588e39733160d215912cc174cc638a986b281186f38dc9e22"
+    },
+    {
+      "path": "Payload~/Generations/poc.36/scripts/build-codedb-project-text-adapter.ps1",
+      "length": 15594,
+      "sha256": "9baad71471cdef2999000fb8c487a9b253e6db85eaa5caba263acfda7c1afb15"
+    },
+    {
+      "path": "Payload~/Generations/poc.36/scripts/check-codedb-project-freshness.ps1",
+      "length": 15374,
+      "sha256": "9439f0dc19c7123a0eb77b046204f7007aa70dd0e739f176abe9166efb9f8319"
+    },
+    {
+      "path": "Payload~/Generations/poc.36/scripts/clear-codedb-project-index.ps1",
+      "length": 1845,
+      "sha256": "7c9a5cb5053f9d915387adb0099818424b6e66d3cf81117700481ae615e18895"
+    },
+    {
+      "path": "Payload~/Generations/poc.36/scripts/codedb-project-common.ps1",
+      "length": 36594,
+      "sha256": "580225019a393fe30675452d33a9f3bba264cafa1893df3bf5fc5f30cd026417"
+    },
+    {
+      "path": "Payload~/Generations/poc.36/scripts/emit-codedb-mcp-registration-draft.ps1",
+      "length": 3082,
+      "sha256": "f13c65249433a596c3427d93373f142ab8a83642f6e0565e7d5ec47271ba4198"
+    },
+    {
+      "path": "Payload~/Generations/poc.36/scripts/manage-codedb-project-watch.ps1",
+      "length": 41775,
+      "sha256": "2dd95cf67c0cf30a6c9e9333dcd739e49549ca3ba32e99a5ca95c0d8cc8c67eb"
+    },
+    {
+      "path": "Payload~/Generations/poc.36/scripts/prepare-codedb-project-runtime.ps1",
+      "length": 2084,
+      "sha256": "8d78f0a95bb02acfa17dce5a24b8115355e31d175749596712af0c3c5baecd4b"
+    },
+    {
+      "path": "Payload~/Generations/poc.36/scripts/prepare-codedb-project-watch-config.ps1",
+      "length": 4802,
+      "sha256": "9c8842604f8c6f08c7ba7472b89200c65a722577956d4b4f05735937812202bf"
+    },
+    {
+      "path": "Payload~/Generations/poc.36/scripts/probe-codedb-project-index.ps1",
+      "length": 22739,
+      "sha256": "fa11c21247a031cbbef0f0278663e218cf7c7aa4bdc00171279b880a1d8996ac"
+    },
+    {
+      "path": "Payload~/Generations/poc.36/scripts/probe-codedb-project-text-adapter.ps1",
+      "length": 13414,
+      "sha256": "122a09545c19596f7ae0597d80273d32545400f0f1bd4c43cc2e08a7fb502b6e"
+    },
+    {
+      "path": "Payload~/Generations/poc.36/scripts/refresh-codedb-project-if-stale.ps1",
+      "length": 2748,
+      "sha256": "59227ae1bb7bd0e9746941cf79ec410a04e9c70438394a718cbe38f963a2e466"
+    },
+    {
+      "path": "Payload~/Generations/poc.36/scripts/refresh-codedb-project.ps1",
+      "length": 2906,
+      "sha256": "867f60230873ed62a38a5afb514bbae17f4c5f9d6376fb1ce57beabea1fd7b84"
+    },
+    {
+      "path": "Payload~/Generations/poc.36/scripts/run-codedb-project-text-adapter-worker.ps1",
+      "length": 2889,
+      "sha256": "e47fba2fa4704d96f9fb9ea7a081d224cb1c5335906743de52fcb76bc1c6b170"
+    },
+    {
+      "path": "Payload~/Generations/poc.36/scripts/show-codedb-project-provider-guidance.ps1",
+      "length": 1732,
+      "sha256": "50635b8b02ea206f099e82b4ea95074b0401f33cd68d945650d70b96e9a956a5"
+    },
+    {
+      "path": "Payload~/Generations/poc.36/scripts/validate-codedb-mcp-project-config.ps1",
+      "length": 7932,
+      "sha256": "d02322765472e183287d3b4545737d3877b31228ca5ecb8b69df85651d220fb8"
+    },
+    {
+      "path": "Payload~/Generations/poc.36/scripts/verify-codedb-project.ps1",
+      "length": 3549,
+      "sha256": "58525fda55dc4209bd491e061669a055a3246f4707acc571cc56870f58975fe5"
+    },
+    {
+      "path": "Payload~/Generations/poc.36/shared/codedb-host-use-gate.mjs",
+      "length": 5742,
+      "sha256": "e0109910eb1e216ddf389109eb3d7db9b6034da77966856e7504c28293d012a6"
+    },
+    {
+      "path": "Payload~/Generations/poc.36/shared/codedb-machine-provider-contract.ps1",
+      "length": 18517,
+      "sha256": "ebcaf8792a5f759ed9639c7250d1d411362ec4a90a32dcbf506020b10fd872be"
+    },
+    {
+      "path": "Payload~/Generations/poc.36/wrapper/codedb-project-instance-worker.mjs",
+      "length": 82552,
+      "sha256": "3f21b067018b1048057b54bbac91442efa21ae1cb4e8f8f51757c39b60f9673b"
+    },
+    {
+      "path": "Payload~/Generations/poc.37/codedb-mcp.runtime.example.toml",
+      "length": 1534,
+      "sha256": "2e5a9a5a61a234dceb7b651d3d2d297fc68f418865b616cda35d8f99df5d183b"
+    },
+    {
+      "path": "Payload~/Generations/poc.37/codedbignore.example",
+      "length": 255,
+      "sha256": "e5fcd177542bd42bea58549bc9726fff43975f8d950353e420663abf69770265"
+    },
+    {
+      "path": "Payload~/Generations/poc.37/coordinator/codedb-watch-coordinator.mjs",
+      "length": 92187,
+      "sha256": "d46b0047fe95f5ff3b48d0aae2fe422a0295ed2d4ade7eaef1c48a89fa01f73a"
+    },
+    {
+      "path": "Payload~/Generations/poc.37/generation-manifest.json",
+      "length": 3619,
+      "sha256": "cb0d06c32c6065a67ecb8a0d612e5fc148a80f516ac459ccdf1aa7176ada4fab"
+    },
+    {
+      "path": "Payload~/Generations/poc.37/scripts/build-codedb-project-text-adapter.ps1",
+      "length": 15594,
+      "sha256": "9baad71471cdef2999000fb8c487a9b253e6db85eaa5caba263acfda7c1afb15"
+    },
+    {
+      "path": "Payload~/Generations/poc.37/scripts/check-codedb-project-freshness.ps1",
+      "length": 15374,
+      "sha256": "9439f0dc19c7123a0eb77b046204f7007aa70dd0e739f176abe9166efb9f8319"
+    },
+    {
+      "path": "Payload~/Generations/poc.37/scripts/clear-codedb-project-index.ps1",
+      "length": 1845,
+      "sha256": "7c9a5cb5053f9d915387adb0099818424b6e66d3cf81117700481ae615e18895"
+    },
+    {
+      "path": "Payload~/Generations/poc.37/scripts/codedb-project-common.ps1",
+      "length": 36594,
+      "sha256": "b19b4914de6ddf1269893290b72ad76355815e310805497d25f0562eabece3d5"
+    },
+    {
+      "path": "Payload~/Generations/poc.37/scripts/emit-codedb-mcp-registration-draft.ps1",
+      "length": 3082,
+      "sha256": "f13c65249433a596c3427d93373f142ab8a83642f6e0565e7d5ec47271ba4198"
+    },
+    {
+      "path": "Payload~/Generations/poc.37/scripts/manage-codedb-project-watch.ps1",
+      "length": 41775,
+      "sha256": "2dd95cf67c0cf30a6c9e9333dcd739e49549ca3ba32e99a5ca95c0d8cc8c67eb"
+    },
+    {
+      "path": "Payload~/Generations/poc.37/scripts/prepare-codedb-project-runtime.ps1",
+      "length": 2084,
+      "sha256": "8d78f0a95bb02acfa17dce5a24b8115355e31d175749596712af0c3c5baecd4b"
+    },
+    {
+      "path": "Payload~/Generations/poc.37/scripts/prepare-codedb-project-watch-config.ps1",
+      "length": 4802,
+      "sha256": "9c8842604f8c6f08c7ba7472b89200c65a722577956d4b4f05735937812202bf"
+    },
+    {
+      "path": "Payload~/Generations/poc.37/scripts/probe-codedb-project-index.ps1",
+      "length": 22739,
+      "sha256": "fa11c21247a031cbbef0f0278663e218cf7c7aa4bdc00171279b880a1d8996ac"
+    },
+    {
+      "path": "Payload~/Generations/poc.37/scripts/probe-codedb-project-text-adapter.ps1",
+      "length": 13414,
+      "sha256": "122a09545c19596f7ae0597d80273d32545400f0f1bd4c43cc2e08a7fb502b6e"
+    },
+    {
+      "path": "Payload~/Generations/poc.37/scripts/refresh-codedb-project-if-stale.ps1",
+      "length": 2748,
+      "sha256": "59227ae1bb7bd0e9746941cf79ec410a04e9c70438394a718cbe38f963a2e466"
+    },
+    {
+      "path": "Payload~/Generations/poc.37/scripts/refresh-codedb-project.ps1",
+      "length": 2906,
+      "sha256": "867f60230873ed62a38a5afb514bbae17f4c5f9d6376fb1ce57beabea1fd7b84"
+    },
+    {
+      "path": "Payload~/Generations/poc.37/scripts/run-codedb-project-text-adapter-worker.ps1",
+      "length": 2889,
+      "sha256": "e47fba2fa4704d96f9fb9ea7a081d224cb1c5335906743de52fcb76bc1c6b170"
+    },
+    {
+      "path": "Payload~/Generations/poc.37/scripts/show-codedb-project-provider-guidance.ps1",
+      "length": 1732,
+      "sha256": "50635b8b02ea206f099e82b4ea95074b0401f33cd68d945650d70b96e9a956a5"
+    },
+    {
+      "path": "Payload~/Generations/poc.37/scripts/validate-codedb-mcp-project-config.ps1",
+      "length": 7932,
+      "sha256": "d02322765472e183287d3b4545737d3877b31228ca5ecb8b69df85651d220fb8"
+    },
+    {
+      "path": "Payload~/Generations/poc.37/scripts/verify-codedb-project.ps1",
+      "length": 3549,
+      "sha256": "58525fda55dc4209bd491e061669a055a3246f4707acc571cc56870f58975fe5"
+    },
+    {
+      "path": "Payload~/Generations/poc.37/shared/codedb-host-use-gate.mjs",
+      "length": 5742,
+      "sha256": "ecf6ce66038cc45602b865ef13eb66227fd4bf88b8d1bf8a41894b181e383225"
+    },
+    {
+      "path": "Payload~/Generations/poc.37/shared/codedb-machine-provider-contract.ps1",
+      "length": 18517,
+      "sha256": "ebcaf8792a5f759ed9639c7250d1d411362ec4a90a32dcbf506020b10fd872be"
+    },
+    {
+      "path": "Payload~/Generations/poc.37/wrapper/codedb-project-instance-worker.mjs",
+      "length": 82552,
+      "sha256": "b111c29d70928018244df5f9832cf8328f9b7d1568f5d9493466d6539db2666e"
+    },
+    {
+      "path": "Payload~/Generations/poc.38/codedb-mcp.runtime.example.toml",
+      "length": 1534,
+      "sha256": "2e5a9a5a61a234dceb7b651d3d2d297fc68f418865b616cda35d8f99df5d183b"
+    },
+    {
+      "path": "Payload~/Generations/poc.38/codedbignore.example",
+      "length": 255,
+      "sha256": "e5fcd177542bd42bea58549bc9726fff43975f8d950353e420663abf69770265"
+    },
+    {
+      "path": "Payload~/Generations/poc.38/coordinator/codedb-watch-coordinator.mjs",
+      "length": 92187,
+      "sha256": "d46b0047fe95f5ff3b48d0aae2fe422a0295ed2d4ade7eaef1c48a89fa01f73a"
+    },
+    {
+      "path": "Payload~/Generations/poc.38/generation-manifest.json",
+      "length": 3619,
+      "sha256": "b176c13aeb19d183e388290c6617567e19b61ade9b467dca7160310d00424638"
+    },
+    {
+      "path": "Payload~/Generations/poc.38/scripts/build-codedb-project-text-adapter.ps1",
+      "length": 15594,
+      "sha256": "9baad71471cdef2999000fb8c487a9b253e6db85eaa5caba263acfda7c1afb15"
+    },
+    {
+      "path": "Payload~/Generations/poc.38/scripts/check-codedb-project-freshness.ps1",
+      "length": 15374,
+      "sha256": "9439f0dc19c7123a0eb77b046204f7007aa70dd0e739f176abe9166efb9f8319"
+    },
+    {
+      "path": "Payload~/Generations/poc.38/scripts/clear-codedb-project-index.ps1",
+      "length": 1845,
+      "sha256": "7c9a5cb5053f9d915387adb0099818424b6e66d3cf81117700481ae615e18895"
+    },
+    {
+      "path": "Payload~/Generations/poc.38/scripts/codedb-project-common.ps1",
+      "length": 36594,
+      "sha256": "1eaa3c0fe1e0ccd1b935d2cfe4e71ebd711831ff02d82d263091b47bfd668843"
+    },
+    {
+      "path": "Payload~/Generations/poc.38/scripts/emit-codedb-mcp-registration-draft.ps1",
+      "length": 3082,
+      "sha256": "f13c65249433a596c3427d93373f142ab8a83642f6e0565e7d5ec47271ba4198"
+    },
+    {
+      "path": "Payload~/Generations/poc.38/scripts/manage-codedb-project-watch.ps1",
+      "length": 41775,
+      "sha256": "2dd95cf67c0cf30a6c9e9333dcd739e49549ca3ba32e99a5ca95c0d8cc8c67eb"
+    },
+    {
+      "path": "Payload~/Generations/poc.38/scripts/prepare-codedb-project-runtime.ps1",
+      "length": 2084,
+      "sha256": "8d78f0a95bb02acfa17dce5a24b8115355e31d175749596712af0c3c5baecd4b"
+    },
+    {
+      "path": "Payload~/Generations/poc.38/scripts/prepare-codedb-project-watch-config.ps1",
+      "length": 4802,
+      "sha256": "9c8842604f8c6f08c7ba7472b89200c65a722577956d4b4f05735937812202bf"
+    },
+    {
+      "path": "Payload~/Generations/poc.38/scripts/probe-codedb-project-index.ps1",
+      "length": 22739,
+      "sha256": "fa11c21247a031cbbef0f0278663e218cf7c7aa4bdc00171279b880a1d8996ac"
+    },
+    {
+      "path": "Payload~/Generations/poc.38/scripts/probe-codedb-project-text-adapter.ps1",
+      "length": 13414,
+      "sha256": "122a09545c19596f7ae0597d80273d32545400f0f1bd4c43cc2e08a7fb502b6e"
+    },
+    {
+      "path": "Payload~/Generations/poc.38/scripts/refresh-codedb-project-if-stale.ps1",
+      "length": 2748,
+      "sha256": "59227ae1bb7bd0e9746941cf79ec410a04e9c70438394a718cbe38f963a2e466"
+    },
+    {
+      "path": "Payload~/Generations/poc.38/scripts/refresh-codedb-project.ps1",
+      "length": 2906,
+      "sha256": "867f60230873ed62a38a5afb514bbae17f4c5f9d6376fb1ce57beabea1fd7b84"
+    },
+    {
+      "path": "Payload~/Generations/poc.38/scripts/run-codedb-project-text-adapter-worker.ps1",
+      "length": 2889,
+      "sha256": "e47fba2fa4704d96f9fb9ea7a081d224cb1c5335906743de52fcb76bc1c6b170"
+    },
+    {
+      "path": "Payload~/Generations/poc.38/scripts/show-codedb-project-provider-guidance.ps1",
+      "length": 1732,
+      "sha256": "50635b8b02ea206f099e82b4ea95074b0401f33cd68d945650d70b96e9a956a5"
+    },
+    {
+      "path": "Payload~/Generations/poc.38/scripts/validate-codedb-mcp-project-config.ps1",
+      "length": 7932,
+      "sha256": "d02322765472e183287d3b4545737d3877b31228ca5ecb8b69df85651d220fb8"
+    },
+    {
+      "path": "Payload~/Generations/poc.38/scripts/verify-codedb-project.ps1",
+      "length": 3549,
+      "sha256": "58525fda55dc4209bd491e061669a055a3246f4707acc571cc56870f58975fe5"
+    },
+    {
+      "path": "Payload~/Generations/poc.38/shared/codedb-host-use-gate.mjs",
+      "length": 5742,
+      "sha256": "7eed10097e88cb1b73a2ae59b77761d3fe4c179731bb67c324ac8352cd991cc2"
+    },
+    {
+      "path": "Payload~/Generations/poc.38/shared/codedb-machine-provider-contract.ps1",
+      "length": 18517,
+      "sha256": "ebcaf8792a5f759ed9639c7250d1d411362ec4a90a32dcbf506020b10fd872be"
+    },
+    {
+      "path": "Payload~/Generations/poc.38/wrapper/codedb-project-instance-worker.mjs",
+      "length": 82552,
+      "sha256": "1718388b4645c6053451966bfffb35d72a7d7850422364b80a54d7a659c0e1cd"
+    },
+    {
+      "path": "Payload~/Generations/poc.39/codedb-mcp.runtime.example.toml",
+      "length": 1534,
+      "sha256": "2e5a9a5a61a234dceb7b651d3d2d297fc68f418865b616cda35d8f99df5d183b"
+    },
+    {
+      "path": "Payload~/Generations/poc.39/codedbignore.example",
+      "length": 255,
+      "sha256": "e5fcd177542bd42bea58549bc9726fff43975f8d950353e420663abf69770265"
+    },
+    {
+      "path": "Payload~/Generations/poc.39/coordinator/codedb-watch-coordinator.mjs",
+      "length": 92187,
+      "sha256": "d46b0047fe95f5ff3b48d0aae2fe422a0295ed2d4ade7eaef1c48a89fa01f73a"
+    },
+    {
+      "path": "Payload~/Generations/poc.39/generation-manifest.json",
+      "length": 5019,
+      "sha256": "b634d66584c84f4855fb4b29a1c16f9ecc6898cca670258454d9c9c12d794666"
+    },
+    {
+      "path": "Payload~/Generations/poc.39/scripts/build-codedb-project-text-adapter.ps1",
+      "length": 15594,
+      "sha256": "9baad71471cdef2999000fb8c487a9b253e6db85eaa5caba263acfda7c1afb15"
+    },
+    {
+      "path": "Payload~/Generations/poc.39/scripts/check-codedb-project-freshness.ps1",
+      "length": 15374,
+      "sha256": "9439f0dc19c7123a0eb77b046204f7007aa70dd0e739f176abe9166efb9f8319"
+    },
+    {
+      "path": "Payload~/Generations/poc.39/scripts/clear-codedb-project-index.ps1",
+      "length": 1845,
+      "sha256": "7c9a5cb5053f9d915387adb0099818424b6e66d3cf81117700481ae615e18895"
+    },
+    {
+      "path": "Payload~/Generations/poc.39/scripts/codedb-project-common.ps1",
+      "length": 38972,
+      "sha256": "9bb118558b20b17a2dc1dfa3032afa41fa7c795965ebb866e728aaa345127438"
+    },
+    {
+      "path": "Payload~/Generations/poc.39/scripts/emit-codedb-mcp-registration-draft.ps1",
+      "length": 3082,
+      "sha256": "f13c65249433a596c3427d93373f142ab8a83642f6e0565e7d5ec47271ba4198"
+    },
+    {
+      "path": "Payload~/Generations/poc.39/scripts/manage-codedb-project-watch.ps1",
+      "length": 41775,
+      "sha256": "2dd95cf67c0cf30a6c9e9333dcd739e49549ca3ba32e99a5ca95c0d8cc8c67eb"
+    },
+    {
+      "path": "Payload~/Generations/poc.39/scripts/prepare-codedb-project-runtime.ps1",
+      "length": 2084,
+      "sha256": "8d78f0a95bb02acfa17dce5a24b8115355e31d175749596712af0c3c5baecd4b"
+    },
+    {
+      "path": "Payload~/Generations/poc.39/scripts/prepare-codedb-project-watch-config.ps1",
+      "length": 4802,
+      "sha256": "9c8842604f8c6f08c7ba7472b89200c65a722577956d4b4f05735937812202bf"
+    },
+    {
+      "path": "Payload~/Generations/poc.39/scripts/probe-codedb-project-index.ps1",
+      "length": 22739,
+      "sha256": "fa11c21247a031cbbef0f0278663e218cf7c7aa4bdc00171279b880a1d8996ac"
+    },
+    {
+      "path": "Payload~/Generations/poc.39/scripts/probe-codedb-project-text-adapter.ps1",
+      "length": 13414,
+      "sha256": "122a09545c19596f7ae0597d80273d32545400f0f1bd4c43cc2e08a7fb502b6e"
+    },
+    {
+      "path": "Payload~/Generations/poc.39/scripts/refresh-codedb-project-if-stale.ps1",
+      "length": 2748,
+      "sha256": "59227ae1bb7bd0e9746941cf79ec410a04e9c70438394a718cbe38f963a2e466"
+    },
+    {
+      "path": "Payload~/Generations/poc.39/scripts/refresh-codedb-project.ps1",
+      "length": 2906,
+      "sha256": "867f60230873ed62a38a5afb514bbae17f4c5f9d6376fb1ce57beabea1fd7b84"
+    },
+    {
+      "path": "Payload~/Generations/poc.39/scripts/run-codedb-project-text-adapter-worker.ps1",
+      "length": 2889,
+      "sha256": "e47fba2fa4704d96f9fb9ea7a081d224cb1c5335906743de52fcb76bc1c6b170"
+    },
+    {
+      "path": "Payload~/Generations/poc.39/scripts/show-codedb-project-provider-guidance.ps1",
+      "length": 1732,
+      "sha256": "50635b8b02ea206f099e82b4ea95074b0401f33cd68d945650d70b96e9a956a5"
+    },
+    {
+      "path": "Payload~/Generations/poc.39/scripts/validate-codedb-mcp-project-config.ps1",
+      "length": 7932,
+      "sha256": "d02322765472e183287d3b4545737d3877b31228ca5ecb8b69df85651d220fb8"
+    },
+    {
+      "path": "Payload~/Generations/poc.39/scripts/verify-codedb-project.ps1",
+      "length": 3549,
+      "sha256": "58525fda55dc4209bd491e061669a055a3246f4707acc571cc56870f58975fe5"
+    },
+    {
+      "path": "Payload~/Generations/poc.39/shared/codedb-host-use-gate.mjs",
+      "length": 7747,
+      "sha256": "384c56f7202e9d3e35085a5c89956d57d952535143d35f1b9e86a71cec942618"
+    },
+    {
+      "path": "Payload~/Generations/poc.39/shared/codedb-machine-provider-contract.ps1",
+      "length": 18517,
+      "sha256": "ebcaf8792a5f759ed9639c7250d1d411362ec4a90a32dcbf506020b10fd872be"
+    },
+    {
+      "path": "Payload~/Generations/poc.39/wrapper/codedb-project-instance-worker.mjs",
+      "length": 83001,
+      "sha256": "a3f1ce3fbadaf0c6d73b0f036c72aa29f0edb16de27e26a3612c455ec5ecd959"
+    },
+    {
+      "path": "Payload~/Generations/poc.40/codedb-mcp.runtime.example.toml",
+      "length": 1534,
+      "sha256": "2e5a9a5a61a234dceb7b651d3d2d297fc68f418865b616cda35d8f99df5d183b"
+    },
+    {
+      "path": "Payload~/Generations/poc.40/codedbignore.example",
+      "length": 255,
+      "sha256": "e5fcd177542bd42bea58549bc9726fff43975f8d950353e420663abf69770265"
+    },
+    {
+      "path": "Payload~/Generations/poc.40/coordinator/codedb-watch-coordinator.mjs",
+      "length": 92187,
+      "sha256": "d46b0047fe95f5ff3b48d0aae2fe422a0295ed2d4ade7eaef1c48a89fa01f73a"
+    },
+    {
+      "path": "Payload~/Generations/poc.40/generation-manifest.json",
+      "length": 5664,
+      "sha256": "d427ffa383c7de5203637ca16cee5a1480e470c812d30fa523f332d7385d92d3"
+    },
+    {
+      "path": "Payload~/Generations/poc.40/scripts/build-codedb-project-text-adapter.ps1",
+      "length": 15594,
+      "sha256": "9baad71471cdef2999000fb8c487a9b253e6db85eaa5caba263acfda7c1afb15"
+    },
+    {
+      "path": "Payload~/Generations/poc.40/scripts/check-codedb-project-freshness.ps1",
+      "length": 15374,
+      "sha256": "9439f0dc19c7123a0eb77b046204f7007aa70dd0e739f176abe9166efb9f8319"
+    },
+    {
+      "path": "Payload~/Generations/poc.40/scripts/clear-codedb-project-index.ps1",
+      "length": 1845,
+      "sha256": "7c9a5cb5053f9d915387adb0099818424b6e66d3cf81117700481ae615e18895"
+    },
+    {
+      "path": "Payload~/Generations/poc.40/scripts/codedb-project-common.ps1",
+      "length": 38486,
+      "sha256": "996d52b9717fe7e07522c752f819e4d5ec8bd707bb200571799db3d5469649f8"
+    },
+    {
+      "path": "Payload~/Generations/poc.40/scripts/emit-codedb-mcp-registration-draft.ps1",
+      "length": 3082,
+      "sha256": "f13c65249433a596c3427d93373f142ab8a83642f6e0565e7d5ec47271ba4198"
+    },
+    {
+      "path": "Payload~/Generations/poc.40/scripts/manage-codedb-project-watch.ps1",
+      "length": 41775,
+      "sha256": "2dd95cf67c0cf30a6c9e9333dcd739e49549ca3ba32e99a5ca95c0d8cc8c67eb"
+    },
+    {
+      "path": "Payload~/Generations/poc.40/scripts/prepare-codedb-project-runtime.ps1",
+      "length": 2084,
+      "sha256": "8d78f0a95bb02acfa17dce5a24b8115355e31d175749596712af0c3c5baecd4b"
+    },
+    {
+      "path": "Payload~/Generations/poc.40/scripts/prepare-codedb-project-watch-config.ps1",
+      "length": 4802,
+      "sha256": "9c8842604f8c6f08c7ba7472b89200c65a722577956d4b4f05735937812202bf"
+    },
+    {
+      "path": "Payload~/Generations/poc.40/scripts/probe-codedb-project-index.ps1",
+      "length": 22739,
+      "sha256": "fa11c21247a031cbbef0f0278663e218cf7c7aa4bdc00171279b880a1d8996ac"
+    },
+    {
+      "path": "Payload~/Generations/poc.40/scripts/probe-codedb-project-text-adapter.ps1",
+      "length": 13414,
+      "sha256": "122a09545c19596f7ae0597d80273d32545400f0f1bd4c43cc2e08a7fb502b6e"
+    },
+    {
+      "path": "Payload~/Generations/poc.40/scripts/refresh-codedb-project-if-stale.ps1",
+      "length": 2748,
+      "sha256": "59227ae1bb7bd0e9746941cf79ec410a04e9c70438394a718cbe38f963a2e466"
+    },
+    {
+      "path": "Payload~/Generations/poc.40/scripts/refresh-codedb-project.ps1",
+      "length": 2906,
+      "sha256": "867f60230873ed62a38a5afb514bbae17f4c5f9d6376fb1ce57beabea1fd7b84"
+    },
+    {
+      "path": "Payload~/Generations/poc.40/scripts/run-codedb-project-text-adapter-worker.ps1",
+      "length": 2889,
+      "sha256": "e47fba2fa4704d96f9fb9ea7a081d224cb1c5335906743de52fcb76bc1c6b170"
+    },
+    {
+      "path": "Payload~/Generations/poc.40/scripts/show-codedb-project-provider-guidance.ps1",
+      "length": 1732,
+      "sha256": "50635b8b02ea206f099e82b4ea95074b0401f33cd68d945650d70b96e9a956a5"
+    },
+    {
+      "path": "Payload~/Generations/poc.40/scripts/validate-codedb-mcp-project-config.ps1",
+      "length": 7932,
+      "sha256": "d02322765472e183287d3b4545737d3877b31228ca5ecb8b69df85651d220fb8"
+    },
+    {
+      "path": "Payload~/Generations/poc.40/scripts/verify-codedb-project.ps1",
+      "length": 3549,
+      "sha256": "58525fda55dc4209bd491e061669a055a3246f4707acc571cc56870f58975fe5"
+    },
+    {
+      "path": "Payload~/Generations/poc.40/shared/codedb-host-use-gate.mjs",
+      "length": 7747,
+      "sha256": "384c56f7202e9d3e35085a5c89956d57d952535143d35f1b9e86a71cec942618"
+    },
+    {
+      "path": "Payload~/Generations/poc.40/shared/codedb-instance-manifest-contract.mjs",
+      "length": 4602,
+      "sha256": "de2366310169830738ceef4cba4d24e2b54da72f6a8a11ec8c564b4dc298d07f"
+    },
+    {
+      "path": "Payload~/Generations/poc.40/shared/codedb-instance-manifest-contract.ps1",
+      "length": 4121,
+      "sha256": "1475c473e5fba702841caf1d8973c6e9af0bd3330d5dabee46c8189adfa94eb2"
+    },
+    {
+      "path": "Payload~/Generations/poc.40/shared/codedb-machine-provider-contract.ps1",
+      "length": 18517,
+      "sha256": "ebcaf8792a5f759ed9639c7250d1d411362ec4a90a32dcbf506020b10fd872be"
+    },
+    {
+      "path": "Payload~/Generations/poc.40/shared/codedb-strict-json.ps1",
+      "length": 10084,
+      "sha256": "cf30671af81fdf06be2a45be2749e35667032324c40005e59ab516aa853e42a4"
+    },
+    {
+      "path": "Payload~/Generations/poc.40/wrapper/codedb-project-instance-worker.mjs",
+      "length": 83104,
+      "sha256": "5578c9baec9968402296351c86dbecd14691871488aa73539a99e98735a94ea1"
+    },
+    {
+      "path": "Payload~/Generations/poc.41/codedb-mcp.runtime.example.toml",
+      "length": 1534,
+      "sha256": "2e5a9a5a61a234dceb7b651d3d2d297fc68f418865b616cda35d8f99df5d183b"
+    },
+    {
+      "path": "Payload~/Generations/poc.41/codedbignore.example",
+      "length": 255,
+      "sha256": "e5fcd177542bd42bea58549bc9726fff43975f8d950353e420663abf69770265"
+    },
+    {
+      "path": "Payload~/Generations/poc.41/coordinator/codedb-watch-coordinator.mjs",
+      "length": 92158,
+      "sha256": "5a61242e336fac40ac5ce94729d71c676272f65510993481c80a0ee71651ed00"
+    },
+    {
+      "path": "Payload~/Generations/poc.41/generation-manifest.json",
+      "length": 6296,
+      "sha256": "c9114d7de03ea26520a07d32915c9e62a1a976028ec282051c9a1142a700f7ec"
+    },
+    {
+      "path": "Payload~/Generations/poc.41/native/win-x64/build-manifest.json",
+      "length": 1196,
+      "sha256": "bf3aea66660562dfa25ac0441ed5117efabdb80ddc0330281517cb93910588b5"
+    },
+    {
+      "path": "Payload~/Generations/poc.41/native/win-x64/codedb-daemon-launch.exe",
+      "length": 154624,
+      "sha256": "6d1ec230841951f2c80e8b8a0ffd3a385a4abff394690cc69e367a102f3544a3"
+    },
+    {
+      "path": "Payload~/Generations/poc.41/scripts/build-codedb-project-text-adapter.ps1",
+      "length": 15594,
+      "sha256": "9baad71471cdef2999000fb8c487a9b253e6db85eaa5caba263acfda7c1afb15"
+    },
+    {
+      "path": "Payload~/Generations/poc.41/scripts/check-codedb-project-freshness.ps1",
+      "length": 15374,
+      "sha256": "9439f0dc19c7123a0eb77b046204f7007aa70dd0e739f176abe9166efb9f8319"
+    },
+    {
+      "path": "Payload~/Generations/poc.41/scripts/clear-codedb-project-index.ps1",
+      "length": 1845,
+      "sha256": "7c9a5cb5053f9d915387adb0099818424b6e66d3cf81117700481ae615e18895"
+    },
+    {
+      "path": "Payload~/Generations/poc.41/scripts/codedb-project-common.ps1",
+      "length": 38486,
+      "sha256": "996d52b9717fe7e07522c752f819e4d5ec8bd707bb200571799db3d5469649f8"
+    },
+    {
+      "path": "Payload~/Generations/poc.41/scripts/emit-codedb-mcp-registration-draft.ps1",
+      "length": 3082,
+      "sha256": "f13c65249433a596c3427d93373f142ab8a83642f6e0565e7d5ec47271ba4198"
+    },
+    {
+      "path": "Payload~/Generations/poc.41/scripts/manage-codedb-project-watch.ps1",
+      "length": 41775,
+      "sha256": "2dd95cf67c0cf30a6c9e9333dcd739e49549ca3ba32e99a5ca95c0d8cc8c67eb"
+    },
+    {
+      "path": "Payload~/Generations/poc.41/scripts/prepare-codedb-project-runtime.ps1",
+      "length": 2084,
+      "sha256": "8d78f0a95bb02acfa17dce5a24b8115355e31d175749596712af0c3c5baecd4b"
+    },
+    {
+      "path": "Payload~/Generations/poc.41/scripts/prepare-codedb-project-watch-config.ps1",
+      "length": 4802,
+      "sha256": "9c8842604f8c6f08c7ba7472b89200c65a722577956d4b4f05735937812202bf"
+    },
+    {
+      "path": "Payload~/Generations/poc.41/scripts/probe-codedb-project-index.ps1",
+      "length": 22739,
+      "sha256": "fa11c21247a031cbbef0f0278663e218cf7c7aa4bdc00171279b880a1d8996ac"
+    },
+    {
+      "path": "Payload~/Generations/poc.41/scripts/probe-codedb-project-text-adapter.ps1",
+      "length": 13414,
+      "sha256": "122a09545c19596f7ae0597d80273d32545400f0f1bd4c43cc2e08a7fb502b6e"
+    },
+    {
+      "path": "Payload~/Generations/poc.41/scripts/refresh-codedb-project-if-stale.ps1",
+      "length": 2748,
+      "sha256": "59227ae1bb7bd0e9746941cf79ec410a04e9c70438394a718cbe38f963a2e466"
+    },
+    {
+      "path": "Payload~/Generations/poc.41/scripts/refresh-codedb-project.ps1",
+      "length": 2906,
+      "sha256": "867f60230873ed62a38a5afb514bbae17f4c5f9d6376fb1ce57beabea1fd7b84"
+    },
+    {
+      "path": "Payload~/Generations/poc.41/scripts/run-codedb-project-text-adapter-worker.ps1",
+      "length": 2889,
+      "sha256": "e47fba2fa4704d96f9fb9ea7a081d224cb1c5335906743de52fcb76bc1c6b170"
+    },
+    {
+      "path": "Payload~/Generations/poc.41/scripts/show-codedb-project-provider-guidance.ps1",
+      "length": 1732,
+      "sha256": "50635b8b02ea206f099e82b4ea95074b0401f33cd68d945650d70b96e9a956a5"
+    },
+    {
+      "path": "Payload~/Generations/poc.41/scripts/validate-codedb-mcp-project-config.ps1",
+      "length": 7932,
+      "sha256": "d02322765472e183287d3b4545737d3877b31228ca5ecb8b69df85651d220fb8"
+    },
+    {
+      "path": "Payload~/Generations/poc.41/scripts/verify-codedb-project.ps1",
+      "length": 3549,
+      "sha256": "58525fda55dc4209bd491e061669a055a3246f4707acc571cc56870f58975fe5"
+    },
+    {
+      "path": "Payload~/Generations/poc.41/shared/codedb-daemon-launch.mjs",
+      "length": 2716,
+      "sha256": "9d606df32b90136944cfc446778c1e3d391a96efabfb735a8207fa592b6fe118"
+    },
+    {
+      "path": "Payload~/Generations/poc.41/shared/codedb-host-use-gate.mjs",
+      "length": 7747,
+      "sha256": "384c56f7202e9d3e35085a5c89956d57d952535143d35f1b9e86a71cec942618"
+    },
+    {
+      "path": "Payload~/Generations/poc.41/shared/codedb-instance-manifest-contract.mjs",
+      "length": 4602,
+      "sha256": "de2366310169830738ceef4cba4d24e2b54da72f6a8a11ec8c564b4dc298d07f"
+    },
+    {
+      "path": "Payload~/Generations/poc.41/shared/codedb-instance-manifest-contract.ps1",
+      "length": 4121,
+      "sha256": "1475c473e5fba702841caf1d8973c6e9af0bd3330d5dabee46c8189adfa94eb2"
+    },
+    {
+      "path": "Payload~/Generations/poc.41/shared/codedb-machine-provider-contract.ps1",
+      "length": 18517,
+      "sha256": "ebcaf8792a5f759ed9639c7250d1d411362ec4a90a32dcbf506020b10fd872be"
+    },
+    {
+      "path": "Payload~/Generations/poc.41/shared/codedb-strict-json.ps1",
+      "length": 10084,
+      "sha256": "cf30671af81fdf06be2a45be2749e35667032324c40005e59ab516aa853e42a4"
+    },
+    {
+      "path": "Payload~/Generations/poc.41/wrapper/codedb-project-instance-worker.mjs",
+      "length": 83104,
+      "sha256": "5578c9baec9968402296351c86dbecd14691871488aa73539a99e98735a94ea1"
+    },
+    {
+      "path": "Payload~/Generations/poc.42/codedb-mcp.runtime.example.toml",
+      "length": 1534,
+      "sha256": "2e5a9a5a61a234dceb7b651d3d2d297fc68f418865b616cda35d8f99df5d183b"
+    },
+    {
+      "path": "Payload~/Generations/poc.42/codedbignore.example",
+      "length": 255,
+      "sha256": "e5fcd177542bd42bea58549bc9726fff43975f8d950353e420663abf69770265"
+    },
+    {
+      "path": "Payload~/Generations/poc.42/coordinator/codedb-watch-coordinator.mjs",
+      "length": 92158,
+      "sha256": "5a61242e336fac40ac5ce94729d71c676272f65510993481c80a0ee71651ed00"
+    },
+    {
+      "path": "Payload~/Generations/poc.42/generation-manifest.json",
+      "length": 6644,
+      "sha256": "2273266950bcd2867416821472285e217b64acdaae2fcf397712e8ab8defe026"
+    },
+    {
+      "path": "Payload~/Generations/poc.42/native/win-x64/build-manifest.json",
+      "length": 1196,
+      "sha256": "bf3aea66660562dfa25ac0441ed5117efabdb80ddc0330281517cb93910588b5"
+    },
+    {
+      "path": "Payload~/Generations/poc.42/native/win-x64/codedb-daemon-launch.exe",
+      "length": 154624,
+      "sha256": "6d1ec230841951f2c80e8b8a0ffd3a385a4abff394690cc69e367a102f3544a3"
+    },
+    {
+      "path": "Payload~/Generations/poc.42/scripts/build-codedb-project-text-adapter.ps1",
+      "length": 15594,
+      "sha256": "9baad71471cdef2999000fb8c487a9b253e6db85eaa5caba263acfda7c1afb15"
+    },
+    {
+      "path": "Payload~/Generations/poc.42/scripts/check-codedb-project-freshness.ps1",
+      "length": 15374,
+      "sha256": "9439f0dc19c7123a0eb77b046204f7007aa70dd0e739f176abe9166efb9f8319"
+    },
+    {
+      "path": "Payload~/Generations/poc.42/scripts/clear-codedb-project-index.ps1",
+      "length": 1845,
+      "sha256": "7c9a5cb5053f9d915387adb0099818424b6e66d3cf81117700481ae615e18895"
+    },
+    {
+      "path": "Payload~/Generations/poc.42/scripts/codedb-project-common.ps1",
+      "length": 38622,
+      "sha256": "21208a16e7f65007200995f3fc81e6b8a8695199e72eaa6fa06d1b77ba71e311"
+    },
+    {
+      "path": "Payload~/Generations/poc.42/scripts/emit-codedb-mcp-registration-draft.ps1",
+      "length": 3082,
+      "sha256": "f13c65249433a596c3427d93373f142ab8a83642f6e0565e7d5ec47271ba4198"
+    },
+    {
+      "path": "Payload~/Generations/poc.42/scripts/manage-codedb-project-watch.ps1",
+      "length": 41775,
+      "sha256": "2dd95cf67c0cf30a6c9e9333dcd739e49549ca3ba32e99a5ca95c0d8cc8c67eb"
+    },
+    {
+      "path": "Payload~/Generations/poc.42/scripts/prepare-codedb-project-runtime.ps1",
+      "length": 2084,
+      "sha256": "8d78f0a95bb02acfa17dce5a24b8115355e31d175749596712af0c3c5baecd4b"
+    },
+    {
+      "path": "Payload~/Generations/poc.42/scripts/prepare-codedb-project-watch-config.ps1",
+      "length": 4802,
+      "sha256": "9c8842604f8c6f08c7ba7472b89200c65a722577956d4b4f05735937812202bf"
+    },
+    {
+      "path": "Payload~/Generations/poc.42/scripts/probe-codedb-project-index.ps1",
+      "length": 22739,
+      "sha256": "fa11c21247a031cbbef0f0278663e218cf7c7aa4bdc00171279b880a1d8996ac"
+    },
+    {
+      "path": "Payload~/Generations/poc.42/scripts/probe-codedb-project-text-adapter.ps1",
+      "length": 13414,
+      "sha256": "122a09545c19596f7ae0597d80273d32545400f0f1bd4c43cc2e08a7fb502b6e"
+    },
+    {
+      "path": "Payload~/Generations/poc.42/scripts/refresh-codedb-project-if-stale.ps1",
+      "length": 2748,
+      "sha256": "59227ae1bb7bd0e9746941cf79ec410a04e9c70438394a718cbe38f963a2e466"
+    },
+    {
+      "path": "Payload~/Generations/poc.42/scripts/refresh-codedb-project.ps1",
+      "length": 2906,
+      "sha256": "867f60230873ed62a38a5afb514bbae17f4c5f9d6376fb1ce57beabea1fd7b84"
+    },
+    {
+      "path": "Payload~/Generations/poc.42/scripts/run-codedb-project-text-adapter-worker.ps1",
+      "length": 2889,
+      "sha256": "e47fba2fa4704d96f9fb9ea7a081d224cb1c5335906743de52fcb76bc1c6b170"
+    },
+    {
+      "path": "Payload~/Generations/poc.42/scripts/show-codedb-project-provider-guidance.ps1",
+      "length": 1732,
+      "sha256": "50635b8b02ea206f099e82b4ea95074b0401f33cd68d945650d70b96e9a956a5"
+    },
+    {
+      "path": "Payload~/Generations/poc.42/scripts/validate-codedb-mcp-project-config.ps1",
+      "length": 7932,
+      "sha256": "d02322765472e183287d3b4545737d3877b31228ca5ecb8b69df85651d220fb8"
+    },
+    {
+      "path": "Payload~/Generations/poc.42/scripts/verify-codedb-project.ps1",
+      "length": 3549,
+      "sha256": "58525fda55dc4209bd491e061669a055a3246f4707acc571cc56870f58975fe5"
+    },
+    {
+      "path": "Payload~/Generations/poc.42/shared/codedb-daemon-launch.mjs",
+      "length": 2716,
+      "sha256": "9d606df32b90136944cfc446778c1e3d391a96efabfb735a8207fa592b6fe118"
+    },
+    {
+      "path": "Payload~/Generations/poc.42/shared/codedb-host-use-gate.mjs",
+      "length": 7747,
+      "sha256": "384c56f7202e9d3e35085a5c89956d57d952535143d35f1b9e86a71cec942618"
+    },
+    {
+      "path": "Payload~/Generations/poc.42/shared/codedb-instance-manifest-contract.mjs",
+      "length": 4602,
+      "sha256": "de2366310169830738ceef4cba4d24e2b54da72f6a8a11ec8c564b4dc298d07f"
+    },
+    {
+      "path": "Payload~/Generations/poc.42/shared/codedb-instance-manifest-contract.ps1",
+      "length": 4121,
+      "sha256": "1475c473e5fba702841caf1d8973c6e9af0bd3330d5dabee46c8189adfa94eb2"
+    },
+    {
+      "path": "Payload~/Generations/poc.42/shared/codedb-machine-provider-contract.ps1",
+      "length": 18517,
+      "sha256": "ebcaf8792a5f759ed9639c7250d1d411362ec4a90a32dcbf506020b10fd872be"
+    },
+    {
+      "path": "Payload~/Generations/poc.42/shared/codedb-strict-json.ps1",
+      "length": 10084,
+      "sha256": "cf30671af81fdf06be2a45be2749e35667032324c40005e59ab516aa853e42a4"
+    },
+    {
+      "path": "Payload~/Generations/poc.42/shared/codedb-text-adapter-output-contract.ps1",
+      "length": 967,
+      "sha256": "af7b59e570fb9382e59859bfe0922fe09131fc0060ae153d5ec41315b5da600e"
+    },
+    {
+      "path": "Payload~/Generations/poc.42/wrapper/codedb-project-instance-worker.mjs",
+      "length": 83104,
+      "sha256": "5578c9baec9968402296351c86dbecd14691871488aa73539a99e98735a94ea1"
+    },
+    {
+      "path": "Payload~/Generations/poc.43/codedb-mcp.runtime.example.toml",
+      "length": 1534,
+      "sha256": "2e5a9a5a61a234dceb7b651d3d2d297fc68f418865b616cda35d8f99df5d183b"
+    },
+    {
+      "path": "Payload~/Generations/poc.43/codedbignore.example",
+      "length": 255,
+      "sha256": "e5fcd177542bd42bea58549bc9726fff43975f8d950353e420663abf69770265"
+    },
+    {
+      "path": "Payload~/Generations/poc.43/coordinator/codedb-watch-coordinator.mjs",
+      "length": 93428,
+      "sha256": "928a58b3e181417b4e70e6b8d23fe90da43147e50319f113b185674ee26baa09"
+    },
+    {
+      "path": "Payload~/Generations/poc.43/generation-manifest.json",
+      "length": 6518,
+      "sha256": "55b042b1d6ddf66b45d167765a8f345a38478e9775b06973b8dfa7a88c8a4bb5"
+    },
+    {
+      "path": "Payload~/Generations/poc.43/native/win-x64/build-manifest.json",
+      "length": 1196,
+      "sha256": "bf3aea66660562dfa25ac0441ed5117efabdb80ddc0330281517cb93910588b5"
+    },
+    {
+      "path": "Payload~/Generations/poc.43/native/win-x64/codedb-daemon-launch.exe",
+      "length": 154624,
+      "sha256": "6d1ec230841951f2c80e8b8a0ffd3a385a4abff394690cc69e367a102f3544a3"
+    },
+    {
+      "path": "Payload~/Generations/poc.43/scripts/build-codedb-project-text-adapter.ps1",
+      "length": 15594,
+      "sha256": "9baad71471cdef2999000fb8c487a9b253e6db85eaa5caba263acfda7c1afb15"
+    },
+    {
+      "path": "Payload~/Generations/poc.43/scripts/check-codedb-project-freshness.ps1",
+      "length": 15374,
+      "sha256": "9439f0dc19c7123a0eb77b046204f7007aa70dd0e739f176abe9166efb9f8319"
+    },
+    {
+      "path": "Payload~/Generations/poc.43/scripts/clear-codedb-project-index.ps1",
+      "length": 1845,
+      "sha256": "7c9a5cb5053f9d915387adb0099818424b6e66d3cf81117700481ae615e18895"
+    },
+    {
+      "path": "Payload~/Generations/poc.43/scripts/codedb-project-common.ps1",
+      "length": 38622,
+      "sha256": "21208a16e7f65007200995f3fc81e6b8a8695199e72eaa6fa06d1b77ba71e311"
+    },
+    {
+      "path": "Payload~/Generations/poc.43/scripts/emit-codedb-mcp-registration-draft.ps1",
+      "length": 3082,
+      "sha256": "f13c65249433a596c3427d93373f142ab8a83642f6e0565e7d5ec47271ba4198"
+    },
+    {
+      "path": "Payload~/Generations/poc.43/scripts/manage-codedb-project-watch.ps1",
+      "length": 41775,
+      "sha256": "2dd95cf67c0cf30a6c9e9333dcd739e49549ca3ba32e99a5ca95c0d8cc8c67eb"
+    },
+    {
+      "path": "Payload~/Generations/poc.43/scripts/prepare-codedb-project-runtime.ps1",
+      "length": 2084,
+      "sha256": "8d78f0a95bb02acfa17dce5a24b8115355e31d175749596712af0c3c5baecd4b"
+    },
+    {
+      "path": "Payload~/Generations/poc.43/scripts/prepare-codedb-project-watch-config.ps1",
+      "length": 4802,
+      "sha256": "9c8842604f8c6f08c7ba7472b89200c65a722577956d4b4f05735937812202bf"
+    },
+    {
+      "path": "Payload~/Generations/poc.43/scripts/probe-codedb-project-index.ps1",
+      "length": 22739,
+      "sha256": "fa11c21247a031cbbef0f0278663e218cf7c7aa4bdc00171279b880a1d8996ac"
+    },
+    {
+      "path": "Payload~/Generations/poc.43/scripts/probe-codedb-project-text-adapter.ps1",
+      "length": 13414,
+      "sha256": "122a09545c19596f7ae0597d80273d32545400f0f1bd4c43cc2e08a7fb502b6e"
+    },
+    {
+      "path": "Payload~/Generations/poc.43/scripts/refresh-codedb-project-if-stale.ps1",
+      "length": 2748,
+      "sha256": "59227ae1bb7bd0e9746941cf79ec410a04e9c70438394a718cbe38f963a2e466"
+    },
+    {
+      "path": "Payload~/Generations/poc.43/scripts/refresh-codedb-project.ps1",
+      "length": 2906,
+      "sha256": "867f60230873ed62a38a5afb514bbae17f4c5f9d6376fb1ce57beabea1fd7b84"
+    },
+    {
+      "path": "Payload~/Generations/poc.43/scripts/run-codedb-project-text-adapter-worker.ps1",
+      "length": 2889,
+      "sha256": "e47fba2fa4704d96f9fb9ea7a081d224cb1c5335906743de52fcb76bc1c6b170"
+    },
+    {
+      "path": "Payload~/Generations/poc.43/scripts/show-codedb-project-provider-guidance.ps1",
+      "length": 1732,
+      "sha256": "50635b8b02ea206f099e82b4ea95074b0401f33cd68d945650d70b96e9a956a5"
+    },
+    {
+      "path": "Payload~/Generations/poc.43/scripts/validate-codedb-mcp-project-config.ps1",
+      "length": 7932,
+      "sha256": "d02322765472e183287d3b4545737d3877b31228ca5ecb8b69df85651d220fb8"
+    },
+    {
+      "path": "Payload~/Generations/poc.43/scripts/verify-codedb-project.ps1",
+      "length": 3549,
+      "sha256": "58525fda55dc4209bd491e061669a055a3246f4707acc571cc56870f58975fe5"
+    },
+    {
+      "path": "Payload~/Generations/poc.43/shared/codedb-daemon-launch.mjs",
+      "length": 2716,
+      "sha256": "9d606df32b90136944cfc446778c1e3d391a96efabfb735a8207fa592b6fe118"
+    },
+    {
+      "path": "Payload~/Generations/poc.43/shared/codedb-host-use-gate.mjs",
+      "length": 7747,
+      "sha256": "384c56f7202e9d3e35085a5c89956d57d952535143d35f1b9e86a71cec942618"
+    },
+    {
+      "path": "Payload~/Generations/poc.43/shared/codedb-instance-manifest-contract.mjs",
+      "length": 4602,
+      "sha256": "de2366310169830738ceef4cba4d24e2b54da72f6a8a11ec8c564b4dc298d07f"
+    },
+    {
+      "path": "Payload~/Generations/poc.43/shared/codedb-instance-manifest-contract.ps1",
+      "length": 4121,
+      "sha256": "1475c473e5fba702841caf1d8973c6e9af0bd3330d5dabee46c8189adfa94eb2"
+    },
+    {
+      "path": "Payload~/Generations/poc.43/shared/codedb-machine-provider-contract.ps1",
+      "length": 18517,
+      "sha256": "ebcaf8792a5f759ed9639c7250d1d411362ec4a90a32dcbf506020b10fd872be"
+    },
+    {
+      "path": "Payload~/Generations/poc.43/shared/codedb-strict-json.ps1",
+      "length": 10084,
+      "sha256": "cf30671af81fdf06be2a45be2749e35667032324c40005e59ab516aa853e42a4"
+    },
+    {
+      "path": "Payload~/Generations/poc.43/shared/codedb-text-adapter-output-contract.ps1",
+      "length": 967,
+      "sha256": "af7b59e570fb9382e59859bfe0922fe09131fc0060ae153d5ec41315b5da600e"
+    },
+    {
+      "path": "Payload~/Generations/poc.43/wrapper/codedb-project-instance-worker.mjs",
+      "length": 83104,
+      "sha256": "5578c9baec9968402296351c86dbecd14691871488aa73539a99e98735a94ea1"
+    },
+    {
+      "path": "Payload~/Generations/poc.44/codedb-mcp.runtime.example.toml",
+      "length": 1534,
+      "sha256": "2e5a9a5a61a234dceb7b651d3d2d297fc68f418865b616cda35d8f99df5d183b"
+    },
+    {
+      "path": "Payload~/Generations/poc.44/codedbignore.example",
+      "length": 255,
+      "sha256": "e5fcd177542bd42bea58549bc9726fff43975f8d950353e420663abf69770265"
+    },
+    {
+      "path": "Payload~/Generations/poc.44/coordinator/codedb-watch-coordinator.mjs",
+      "length": 93428,
+      "sha256": "928a58b3e181417b4e70e6b8d23fe90da43147e50319f113b185674ee26baa09"
+    },
+    {
+      "path": "Payload~/Generations/poc.44/generation-manifest.json",
+      "length": 4841,
+      "sha256": "f7ff1d0777b6d7e4daa846139b22bdf86686e7778234a2a7e8264f6d61694fbb"
+    },
+    {
+      "path": "Payload~/Generations/poc.44/native/win-x64/build-manifest.json",
+      "length": 1196,
+      "sha256": "bf3aea66660562dfa25ac0441ed5117efabdb80ddc0330281517cb93910588b5"
+    },
+    {
+      "path": "Payload~/Generations/poc.44/native/win-x64/codedb-daemon-launch.exe",
+      "length": 154624,
+      "sha256": "6d1ec230841951f2c80e8b8a0ffd3a385a4abff394690cc69e367a102f3544a3"
+    },
+    {
+      "path": "Payload~/Generations/poc.44/scripts/build-codedb-project-text-adapter.ps1",
+      "length": 15594,
+      "sha256": "9baad71471cdef2999000fb8c487a9b253e6db85eaa5caba263acfda7c1afb15"
+    },
+    {
+      "path": "Payload~/Generations/poc.44/scripts/check-codedb-project-freshness.ps1",
+      "length": 15374,
+      "sha256": "9439f0dc19c7123a0eb77b046204f7007aa70dd0e739f176abe9166efb9f8319"
+    },
+    {
+      "path": "Payload~/Generations/poc.44/scripts/clear-codedb-project-index.ps1",
+      "length": 1845,
+      "sha256": "7c9a5cb5053f9d915387adb0099818424b6e66d3cf81117700481ae615e18895"
+    },
+    {
+      "path": "Payload~/Generations/poc.44/scripts/codedb-project-common.ps1",
+      "length": 38622,
+      "sha256": "21208a16e7f65007200995f3fc81e6b8a8695199e72eaa6fa06d1b77ba71e311"
+    },
+    {
+      "path": "Payload~/Generations/poc.44/scripts/emit-codedb-mcp-registration-draft.ps1",
+      "length": 3371,
+      "sha256": "5487c0c70dee13cc1a9080d492bf8e8b64cce1aeefc54389e694e735f6572267"
+    },
+    {
+      "path": "Payload~/Generations/poc.44/scripts/manage-codedb-project-watch.ps1",
+      "length": 41775,
+      "sha256": "2dd95cf67c0cf30a6c9e9333dcd739e49549ca3ba32e99a5ca95c0d8cc8c67eb"
+    },
+    {
+      "path": "Payload~/Generations/poc.44/scripts/prepare-codedb-project-runtime.ps1",
+      "length": 2084,
+      "sha256": "8d78f0a95bb02acfa17dce5a24b8115355e31d175749596712af0c3c5baecd4b"
+    },
+    {
+      "path": "Payload~/Generations/poc.44/scripts/prepare-codedb-project-watch-config.ps1",
+      "length": 4802,
+      "sha256": "9c8842604f8c6f08c7ba7472b89200c65a722577956d4b4f05735937812202bf"
+    },
+    {
+      "path": "Payload~/Generations/poc.44/scripts/probe-codedb-project-index.ps1",
+      "length": 22739,
+      "sha256": "fa11c21247a031cbbef0f0278663e218cf7c7aa4bdc00171279b880a1d8996ac"
+    },
+    {
+      "path": "Payload~/Generations/poc.44/scripts/probe-codedb-project-text-adapter.ps1",
+      "length": 13414,
+      "sha256": "122a09545c19596f7ae0597d80273d32545400f0f1bd4c43cc2e08a7fb502b6e"
+    },
+    {
+      "path": "Payload~/Generations/poc.44/scripts/refresh-codedb-project-if-stale.ps1",
+      "length": 2748,
+      "sha256": "59227ae1bb7bd0e9746941cf79ec410a04e9c70438394a718cbe38f963a2e466"
+    },
+    {
+      "path": "Payload~/Generations/poc.44/scripts/refresh-codedb-project.ps1",
+      "length": 2906,
+      "sha256": "867f60230873ed62a38a5afb514bbae17f4c5f9d6376fb1ce57beabea1fd7b84"
+    },
+    {
+      "path": "Payload~/Generations/poc.44/scripts/run-codedb-project-text-adapter-worker.ps1",
+      "length": 2889,
+      "sha256": "e47fba2fa4704d96f9fb9ea7a081d224cb1c5335906743de52fcb76bc1c6b170"
+    },
+    {
+      "path": "Payload~/Generations/poc.44/scripts/show-codedb-project-provider-guidance.ps1",
+      "length": 1732,
+      "sha256": "50635b8b02ea206f099e82b4ea95074b0401f33cd68d945650d70b96e9a956a5"
+    },
+    {
+      "path": "Payload~/Generations/poc.44/scripts/validate-codedb-mcp-project-config.ps1",
+      "length": 8346,
+      "sha256": "4857579b0b945fb772bbc404aad6993530d2b31d2278b9680f03c1691eaff050"
+    },
+    {
+      "path": "Payload~/Generations/poc.44/scripts/verify-codedb-project.ps1",
+      "length": 3549,
+      "sha256": "58525fda55dc4209bd491e061669a055a3246f4707acc571cc56870f58975fe5"
+    },
+    {
+      "path": "Payload~/Generations/poc.44/shared/codedb-daemon-launch.mjs",
+      "length": 2716,
+      "sha256": "9d606df32b90136944cfc446778c1e3d391a96efabfb735a8207fa592b6fe118"
+    },
+    {
+      "path": "Payload~/Generations/poc.44/shared/codedb-host-use-gate.mjs",
+      "length": 7747,
+      "sha256": "384c56f7202e9d3e35085a5c89956d57d952535143d35f1b9e86a71cec942618"
+    },
+    {
+      "path": "Payload~/Generations/poc.44/shared/codedb-instance-manifest-contract.mjs",
+      "length": 4602,
+      "sha256": "de2366310169830738ceef4cba4d24e2b54da72f6a8a11ec8c564b4dc298d07f"
+    },
+    {
+      "path": "Payload~/Generations/poc.44/shared/codedb-instance-manifest-contract.ps1",
+      "length": 4121,
+      "sha256": "1475c473e5fba702841caf1d8973c6e9af0bd3330d5dabee46c8189adfa94eb2"
+    },
+    {
+      "path": "Payload~/Generations/poc.44/shared/codedb-machine-provider-contract.ps1",
+      "length": 18517,
+      "sha256": "ebcaf8792a5f759ed9639c7250d1d411362ec4a90a32dcbf506020b10fd872be"
+    },
+    {
+      "path": "Payload~/Generations/poc.44/shared/codedb-mcp-registration-contract.ps1",
+      "length": 2306,
+      "sha256": "24e93f8ad95f9a5662c1e4cda7c1330288fbda2705c6a81e739bb1406b607644"
+    },
+    {
+      "path": "Payload~/Generations/poc.44/shared/codedb-strict-json.ps1",
+      "length": 10084,
+      "sha256": "cf30671af81fdf06be2a45be2749e35667032324c40005e59ab516aa853e42a4"
+    },
+    {
+      "path": "Payload~/Generations/poc.44/shared/codedb-text-adapter-output-contract.ps1",
+      "length": 967,
+      "sha256": "af7b59e570fb9382e59859bfe0922fe09131fc0060ae153d5ec41315b5da600e"
+    },
+    {
+      "path": "Payload~/Generations/poc.44/wrapper/codedb-project-instance-worker.mjs",
+      "length": 83104,
+      "sha256": "5578c9baec9968402296351c86dbecd14691871488aa73539a99e98735a94ea1"
+    },
+    {
+      "path": "Payload~/host-current.json",
+      "length": 397,
+      "sha256": "c5c28d48d7e9bf2e6b2db550d63955e4b21ae2e62a0713003e5faeb48c6070b6"
+    },
+    {
+      "path": "Payload~/payload-manifest.json",
+      "length": 63048,
+      "sha256": "ebf044f122f8fe878682caf5dee8ba8adb71068ea8bd8d24b5d720cee591acd5"
+    },
+    {
+      "path": "README.md",
+      "length": 17188,
+      "sha256": "7e4ae04e9e00b3ad07e50e086ec557177b34fd0857fa68ed4db8febaffe41591"
+    },
+    {
+      "path": "README.md.meta",
+      "length": 155,
+      "sha256": "f66669686b827faf242cf588e0211e0fd7b8730363131ee300393c2cb76d6b87"
+    },
+    {
+      "path": "Tests.meta",
+      "length": 169,
+      "sha256": "8909e0a4dacb54e206f5519379e18662165c4eeb6adf810f859abf06b9fdba89"
+    },
+    {
+      "path": "Tests/Editor.meta",
+      "length": 169,
+      "sha256": "2581aff5983cbf0587da8ba0979f20fd60fef27c11112d3eae3a75860856f8b9"
+    },
+    {
+      "path": "Tests/Editor/AICodedbEditorLifecycleTests.cs",
+      "length": 385063,
+      "sha256": "f454cb1f447f79e7c3a058e09e13b8094ea1600346b5cd7572609f1feb781ed3"
+    },
+    {
+      "path": "Tests/Editor/AICodedbEditorLifecycleTests.cs.meta",
+      "length": 240,
+      "sha256": "e2714778c4383a473546d3ce668887bc3bfebe95b4d2e2521723c5e49476790a"
+    },
+    {
+      "path": "Tests/Editor/AICodedbHostPayloadMaterializerPreflightHandoffTests.cs",
+      "length": 13027,
+      "sha256": "49612f1e4a4bcb80bce559c6ac86e612891307ad45726fe2206015497d8847d7"
+    },
+    {
+      "path": "Tests/Editor/AICodedbManagerUiTests.cs",
+      "length": 434844,
+      "sha256": "e446fe051ca6c54a359c7f21800f7847f878d723d76bd5503007d3b5fba167b7"
+    },
+    {
+      "path": "Tests/Editor/AICodedbManagerUiTests.cs.meta",
+      "length": 240,
+      "sha256": "df95fc6fde3e08be656fd3d17db5f88f2058a1fb6bc65227a0b292ed16ed04ac"
+    },
+    {
+      "path": "Tests/Editor/AICodedbS32InstallTests.cs",
+      "length": 9783,
+      "sha256": "9726c9115d61447d6417ff5c96a03a00971ad172557a11040a6faefaefbfde59"
+    },
+    {
+      "path": "Tests/Editor/AICodedbS32InstallTests.cs.meta",
+      "length": 60,
+      "sha256": "9ddb5c599dd4ffdcc8b7c2ef90acc8a1813bef025c41f6854aff268e4e6640f0"
+    },
+    {
+      "path": "Tests/Editor/AICodedbTestWorkspace.cs",
+      "length": 32761,
+      "sha256": "0a6937b7ef035e37748dabc15e7c49a6d7ef2f1c3a86dc936e935f2abf3f56bf"
+    },
+    {
+      "path": "Tests/Editor/AICodedbTestWorkspace.cs.meta",
+      "length": 240,
+      "sha256": "2f0257cd7b69d4c5f60ec6f41b13d89e12551f1f856cf66b89ba67738de6acb4"
+    },
+    {
+      "path": "Tests/Editor/OwnerIdentityV2Status.json",
+      "length": 3698,
+      "sha256": "ec552f9256de36acbed1e39c0ea71cf98d84a400be181a93b14a50da73592dff"
+    },
+    {
+      "path": "Tests/Editor/OwnerIdentityV2Status.json.meta",
+      "length": 155,
+      "sha256": "182da76c27c0d2e31c105fb0f7dec7db7a094430e4b8698c44929580e8ea9b4c"
+    },
+    {
+      "path": "Tests/Editor/Rice.AICodedb.Editor.Tests.asmdef",
+      "length": 511,
+      "sha256": "5d9bf681a3f5f233f5dc25ec1acf55e30abf39bed2f6b7b429b0bf5663228c78"
+    },
+    {
+      "path": "Tests/Editor/Rice.AICodedb.Editor.Tests.asmdef.meta",
+      "length": 163,
+      "sha256": "5ccd61f92cd8fb30d00185a62ba66a456175bcb927d27fe2b29501d878a0ff60"
+    },
+    {
+      "path": "Tests~/export-codedb-package.ps1",
+      "length": 6225,
+      "sha256": "c0e4da862e6b3f4e6276dc9ce017d7223ce0ea8cd2a68ce8b8aa90b44c91668f"
+    },
+    {
+      "path": "Tests~/Fixtures/mcp-config-tools-descendant.toml",
+      "length": 418,
+      "sha256": "69e1d98aa9061a6cb56b136512064b2b409fa3b093c0464d97361222cc346047"
+    },
+    {
+      "path": "Tests~/get-codedb-project-mcp-identity.ps1",
+      "length": 1815,
+      "sha256": "e196cc6be027f2b7be15472821be49f875a52ed2a2de1938e6a7157c6e8cbe2e"
+    },
+    {
+      "path": "Tests~/run-codedb-codex-task-check.bat",
+      "length": 3470,
+      "sha256": "f7bce2eb5110319d0de67ebcb2eade09ae034ee55399b7b99f6606b69a5c9bc5"
+    },
+    {
+      "path": "Tests~/test-codedb-bootstrap-diagnostics.mjs",
+      "length": 19103,
+      "sha256": "9c0f991640f683b30c9dc0e69940c37fffebeb5d4874cc5032aaca1354af7531"
+    },
+    {
+      "path": "Tests~/test-codedb-daemon-launch.mjs",
+      "length": 5710,
+      "sha256": "71aaa678b95eccdc333dd01687157cf422ea1ac490d39806e7a2fa2191949975"
+    },
+    {
+      "path": "Tests~/test-codedb-daemon-launch.ps1",
+      "length": 17838,
+      "sha256": "35bc28fb0010eaf005112826708fbf54d1fbf19ff295adf0f280012f691212ac"
+    },
+    {
+      "path": "Tests~/test-codedb-host-payload-materializer.ps1",
+      "length": 1037940,
+      "sha256": "7d91776b07bb88d419b639efbc9a82d83e4e23fba82ac8f97385362427e6e998"
+    },
+    {
+      "path": "Tests~/test-codedb-instance-manifest-contract.mjs",
+      "length": 3359,
+      "sha256": "27d9b253d5eaf96cfd07f30a2e20c997b18cf867a6bf8131447f5fe11238f9ab"
+    },
+    {
+      "path": "Tests~/test-codedb-mcp-cwd.ps1",
+      "length": 12695,
+      "sha256": "20608a9bccf1b718b7765086eee15ec108943a09c864c45ced60b2333fb6cd2b"
+    },
+    {
+      "path": "Tests~/test-codedb-package-boundary.ps1",
+      "length": 125976,
+      "sha256": "9f368e6f675243d8391d1df272423f40afa0e000c6412d23169ffcf662689323"
+    },
+    {
+      "path": "Tests~/test-codedb-package-release-closure.ps1",
+      "length": 31516,
+      "sha256": "162d4a4c1c9fa0aaa144d74c12f877a8952e1fc26657a08a41ab32adb1d3ca38"
+    },
+    {
+      "path": "Tests~/test-codedb-payload-admission.ps1",
+      "length": 11998,
+      "sha256": "0041b6458a77bc321d0fd2425b170400e4c9c14decdd598866d0bd7c711a21df"
+    },
+    {
+      "path": "Tests~/test-codedb-project-supervisor.mjs",
+      "length": 162066,
+      "sha256": "dcfb3008eac55880b0ba5eae26f7acb962dcb345b3d92cab467d279b02b41e06"
+    },
+    {
+      "path": "Tests~/test-codedb-provider-installer.ps1",
+      "length": 23968,
+      "sha256": "b4064ffbb896c10f0198232fd7ef989f452ed73ea0570a38a1f90c996fb6ffa4"
+    },
+    {
+      "path": "Tests~/test-codedb-retained-entry-routing.ps1",
+      "length": 24357,
+      "sha256": "719661e6d0dc409de4c889019e8686819564ed3810f20b78c5784fb1d5bd2eac"
+    },
+    {
+      "path": "Tests~/test-codedb-retained-mcp-install.mjs",
+      "length": 7841,
+      "sha256": "6dfae913d97e220b3bad0309e64a6b647d3dbb6648e4f5a9fd60f41e9b296df2"
+    },
+    {
+      "path": "Tests~/test-codedb-retained-mcp-install.ps1",
+      "length": 19285,
+      "sha256": "e349d4344eafb8081ccf57c04b67066905c46663c364ec749ab447d7c2c9e37c"
+    },
+    {
+      "path": "Tests~/test-codedb-stable-bootstrap.mjs",
+      "length": 5529,
+      "sha256": "142482726b6aee3af220192ef719c4504dc7ac61d400f5b921bbc3a819ebcd8b"
+    },
+    {
+      "path": "Tests~/test-codedb-stable-bootstrap.ps1",
+      "length": 21803,
+      "sha256": "eda04c64a2afbf2570129449bec0d044c73ec0a21cca37158f1a824ced3c0b8e"
+    },
+    {
+      "path": "Tests~/test-codedb-supervisor-ipc-diagnostics.ps1",
+      "length": 18424,
+      "sha256": "ba386c74116a29458169b9a9dab1592a0788ed999ead831ba9b2e2160ec9020a"
+    },
+    {
+      "path": "Third Party Notices.md",
+      "length": 926,
+      "sha256": "6dbd31351626c64ab61e22ca98c0b45242874fde817a29489cab0bafcea5ce25"
+    },
+    {
+      "path": "Third Party Notices.md.meta",
+      "length": 155,
+      "sha256": "7109845d143843071825cb8085e000f11004c3918c789d912f0e82f575e17065"
+    },
+    {
+      "path": "Tools~/build-codedb-daemon-launch.ps1",
+      "length": 8771,
+      "sha256": "e217321f9f4290a52a3b5b948497b5e637795cf23265ae8f0859b14d2deac922"
+    },
+    {
+      "path": "Tools~/codedb-instance-engine.ps1",
+      "length": 379329,
+      "sha256": "1fd30107b3229d6a118d1f004d2ea868b3c330f5ba46d9259cd4bac16e86589d"
+    },
+    {
+      "path": "Tools~/codedb-project-supervisor.mjs",
+      "length": 168193,
+      "sha256": "50260e1a355907a163e7841dc7a076e1917c0cec1e4b0d3f4f6f4a7186e59aca"
+    },
+    {
+      "path": "Tools~/codedb-provider-distribution.json",
+      "length": 905,
+      "sha256": "25b2a7f2d750dd3e308a589c493484cd5615bc130c3d0662f967f23e29871919"
+    },
+    {
+      "path": "Tools~/install-codedb-provider.ps1",
+      "length": 41682,
+      "sha256": "39b6def95b59fb371c57f83a0fdb96bbb00795eb16a2145114c98157647c6e24"
+    },
+    {
+      "path": "Tools~/invoke-codedb-manager-action.ps1",
+      "length": 20852,
+      "sha256": "cb0a431dc5f0340623d5e79ea8a48a45cb5f74d883f45cce7aa31e9793d5d017"
+    },
+    {
+      "path": "Tools~/materialize-codedb-host-payload.ps1",
+      "length": 724167,
+      "sha256": "4b055fd3a351f3d665dea0c6599cca0d586dfbdc87143ca3e775dbcf25ff9302"
+    },
+    {
+      "path": "Tools~/native/codedb-daemon-launch.cpp",
+      "length": 2211,
+      "sha256": "f21557cbb64acd6b6afba418225dab7be1aad24d960b558daaa34fa30975b29a"
+    },
+    {
+      "path": "Tools~/probe-codedb-mcp-availability.mjs",
+      "length": 15880,
+      "sha256": "21983ad0792eab4bb03cf5685e12758cbf719914795071a2f8cdf957ce8966a4"
+    },
+    {
+      "path": "Tools~/stop-codedb-legacy-watcher.mjs",
+      "length": 8968,
+      "sha256": "e94e3bb4e97bcef8fcda9f0a14463222858589d7e414ae9bdd35a32819923f3b"
+    }
+  ]
+}

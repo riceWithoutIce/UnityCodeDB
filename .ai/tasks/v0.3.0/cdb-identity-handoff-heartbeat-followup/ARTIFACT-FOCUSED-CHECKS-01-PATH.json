@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "authorization": "User said ok continue for exact-artifact PathProvenanceOnly then one IPC check",
+  "status": "PASS",
+  "started_at_utc": "2026-10-23T06:31:35.466943+00:00",
+  "finished_at_utc": "2026-10-23T06:31:37.246294+00:00",
+  "exit_code": 0,
+  "pid": 74396,
+  "command": [
+    "powershell.exe",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "G:\\RiceProgram\\UnityCodeDB\\.worktrees\\cdb-identity-handoff-heartbeat-followup\\.artifacts\\exports\\lifecycle-evidence-e642737-desktop-modules-02\\review\\com.rice.ai-codedb\\Tests~\\test-codedb-package-boundary.ps1",
+    "-PathProvenanceOnly"
+  ],
+  "package_path": ".artifacts/exports/lifecycle-evidence-e642737-desktop-modules-02/review/com.rice.ai-codedb",
+  "script_sha256": "9f368e6f675243d8391d1df272423f40afa0e000c6412d23169ffcf662689323",
+  "zip_sha256": "82ab329609fe1b6f05ba7fe34a19279fd005b28a3a07c6a20c6d8d8815a18de4",
+  "invocations": 1,
+  "ipc_invocations": 0,
+  "parent_environment_unchanged": true,
+  "stdout": "[PASS] Package path provenance.\n[PASS] Instance manifest helper projections=3; PS decoding/admission bindings=2; Node caller bindings=2.\n",
+  "stderr": ""
+}

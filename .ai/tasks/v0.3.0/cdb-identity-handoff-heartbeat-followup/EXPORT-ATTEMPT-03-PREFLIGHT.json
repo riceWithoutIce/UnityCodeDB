@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "authorization": "User approved EXPORT-ATTEMPT-03-PLAN.md once",
+  "status": "PASS",
+  "started_at_utc": "2026-10-23T06:28:17.454934+00:00",
+  "finished_at_utc": "2026-10-23T06:28:17.971618+00:00",
+  "exit_code": 0,
+  "pid": 23820,
+  "script_sha256": "987737497d9da42c1936758ea87c5612e73fa954938f56229bdddf3fad0b380b",
+  "removed_entries": [
+    "c:\\users\\admin\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\native\\powershell\\Modules"
+  ],
+  "original_psmodulepath_sha256": "e6b6b7b67d2f350da0c01f455c23ba68a859583ca1874969d741e63dd0343002",
+  "child_psmodulepath_sha256": "0fa5f23d39b678624e35c73fb470a4e43a66b38a9e5b8210cf68048d9862d0d2",
+  "parent_environment_unchanged": true,
+  "stdout": "{\"schema_version\":1,\"phase\":\"COMMAND_SOURCE_OBSERVATION\",\"edition\":\"Desktop\",\"powershell_version\":\"5.1.19041.6456\",\"command_visible\":true,\"command_type\":\"Function\",\"module_name\":\"Microsoft.PowerShell.Utility\",\"module_path\":\"C:\\\\WINDOWS\\\\system32\\\\WindowsPowerShell\\\\v1.0\\\\Modules\\\\Microsoft.PowerShell.Utility\\\\Microsoft.PowerShell.Utility.psd1\",\"module_version\":\"3.1.0.0\",\"expected_manifest_path\":\"C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\Modules\\\\Microsoft.PowerShell.Utility\\\\Microsoft.PowerShell.Utility.psd1\",\"expected_implementation_path\":\"C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\Modules\\\\Microsoft.PowerShell.Utility\\\\Microsoft.PowerShell.Utility.psm1\",\"discovery_error\":null}\n{\"schema_version\":1,\"phase\":\"COMMAND_SOURCE_RESULT\",\"status\":\"PASS\",\"exporter_invocations\":0}\n",
+  "stderr": "",
+  "exporter_invocations": 0,
+  "output_root": ".artifacts/exports/lifecycle-evidence-e642737-desktop-modules-02"
+}

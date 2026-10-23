@@ -1,0 +1,9 @@
+{
+  "source_commit": "e642737e3ca253e6b591d0a117a43fc6ca675a51",
+  "zip_sha256": "82ab329609fe1b6f05ba7fe34a19279fd005b28a3a07c6a20c6d8d8815a18de4",
+  "inventory_sha256": "3ca1944d9065ec5ee6c7206d877dd87add9879fff73bcdf5e4af55c54bfb84d1",
+  "existing_ipc_receipts": [],
+  "package_path": ".artifacts/exports/lifecycle-evidence-e642737-desktop-modules-02/review/com.rice.ai-codedb",
+  "ipc_harness_sha256": "ba386c74116a29458169b9a9dab1592a0788ed999ead831ba9b2e2160ec9020a",
+  "bridge_sha256": "b2fe1c6564ea0bf5f386eaf40e1ca6ace7643f925203ff520ffb202500a2bfe5"
+}

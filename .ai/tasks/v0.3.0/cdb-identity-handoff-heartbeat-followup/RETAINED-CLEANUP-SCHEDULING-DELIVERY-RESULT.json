@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "status": "PASS",
+  "commit": "89ebc1f97a4789838295a9a3697dc5997f0b8728",
+  "parent": "e642737e3ca253e6b591d0a117a43fc6ca675a51",
+  "tree": "b380fd534cf734f0a114f789325af677f66aa417",
+  "scope": [
+    "com.rice.ai-codedb/Tools~/codedb-instance-engine.ps1",
+    "com.rice.ai-codedb/Editor/AICodedbHostPayloadMaterializer.cs",
+    "com.rice.ai-codedb/Editor/AICodedbEditorLifecycle.cs",
+    "com.rice.ai-codedb/Tests/Editor/AICodedbEditorLifecycleTests.cs"
+  ],
+  "zip_sha256": "6b3c2eef36e12a390298fce6a6996363e5bd1672bf468de3cbbc9fb2f144e08e",
+  "zip_bytes": 3473702,
+  "extracted_file_count": 667,
+  "extracted_bytes": 14174712.0,
+  "inventory_path": "<task-root>/RETAINED-CLEANUP-SCHEDULING-PACKAGE-INVENTORY.json",
+  "inventory_sha256": "18f7076fd613eea6f743c090f4acf30f4df8cf8d9e76436b81a743e9f85c14d9",
+  "source_extracted_hashes": [
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-instance-engine.ps1",
+      "source_sha256": "1fd30107b3229d6a118d1f004d2ea868b3c330f5ba46d9259cd4bac16e86589d",
+      "extracted_sha256": "1fd30107b3229d6a118d1f004d2ea868b3c330f5ba46d9259cd4bac16e86589d",
+      "match": true
+    },
+    {
+      "path": "com.rice.ai-codedb/Editor/AICodedbHostPayloadMaterializer.cs",
+      "source_sha256": "395ea102eca638bbaa572b67d984d85364cfbf660eefe9fc021dadb9a38e9402",
+      "extracted_sha256": "395ea102eca638bbaa572b67d984d85364cfbf660eefe9fc021dadb9a38e9402",
+      "match": true
+    },
+    {
+      "path": "com.rice.ai-codedb/Editor/AICodedbEditorLifecycle.cs",
+      "source_sha256": "6ed53946ec982dd7bb82a13395327ca27c58566f191e9d7f4c985d50ca40f91a",
+      "extracted_sha256": "6ed53946ec982dd7bb82a13395327ca27c58566f191e9d7f4c985d50ca40f91a",
+      "match": true
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests/Editor/AICodedbEditorLifecycleTests.cs",
+      "source_sha256": "f454cb1f447f79e7c3a058e09e13b8094ea1600346b5cd7572609f1feb781ed3",
+      "extracted_sha256": "f454cb1f447f79e7c3a058e09e13b8094ea1600346b5cd7572609f1feb781ed3",
+      "match": true
+    }
+  ],
+  "path_provenance": "PASS",
+  "focused_fixture": "PASS_46_CASES",
+  "provider_execution": 0,
+  "index_empty": true,
+  "tracked_unrelated_dirty": [
+    "UnityValidationProject/ProjectSettings/ProjectSettings.asset",
+    "com.rice.ai-codedb/Payload~/Generations/poc.42/generation-manifest.json",
+    "com.rice.ai-codedb/Payload~/Generations/poc.42/scripts/codedb-project-common.ps1",
+    "com.rice.ai-codedb/Payload~/Generations/poc.43/scripts/codedb-project-common.ps1",
+    "com.rice.ai-codedb/Payload~/Generations/poc.44/scripts/codedb-project-common.ps1"
+  ],
+  "consumer_delivery": "NOT_RUN",
+  "unity": "NOT_RUN",
+  "mcp": "NOT_RUN"
+}

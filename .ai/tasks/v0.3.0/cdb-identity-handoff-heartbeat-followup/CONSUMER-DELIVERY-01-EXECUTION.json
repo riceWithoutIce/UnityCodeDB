@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "status": "PASS",
+  "authorization": "User approved diagnostic Package delivery and confirmed target Unity Editor closed",
+  "unity_closed_evidence": "Direct user answer: closed",
+  "started_at_utc": "2026-10-23T06:35:42.433796+00:00",
+  "stage": "postcheck",
+  "mutated_scopes": [
+    "task-owned backup root",
+    "new external Package destination",
+    "consumer Packages/manifest.json",
+    "consumer Packages/packages-lock.json"
+  ],
+  "source_commit": "e642737e3ca253e6b591d0a117a43fc6ca675a51",
+  "unity_mcp_operations": "NOT_RUN",
+  "consumer_root": "G:\\RiceProgram\\Test\\CodedbTest\\CodedbTest_2",
+  "destination": "G:\\RiceProgram\\Test\\CodedbTest\\Packages\\e642737-lifecycle-evidence\\com.rice.ai-codedb",
+  "destination_relative_to_consumer": "../Packages/e642737-lifecycle-evidence/com.rice.ai-codedb",
+  "backup_root": ".backups/cdb-identity-handoff-heartbeat-followup/consumer-delivery-01",
+  "old_reference": "file:../../Packages/61dcd26-s42-ipc-compile-repair/com.rice.ai-codedb",
+  "new_reference": "file:../../Packages/e642737-lifecycle-evidence/com.rice.ai-codedb",
+  "zip_sha256": "82ab329609fe1b6f05ba7fe34a19279fd005b28a3a07c6a20c6d8d8815a18de4",
+  "file_count": 667,
+  "total_bytes": 14154570,
+  "protected_before": {
+    ".codex/config.toml": "2d288afd9490ad2f51560f5a62658f12d2bb456326980e919b894035b3f0c2fd",
+    "AIWork/.runtime/codedb/control/current-instance.json": "1637870d57dcf07c3817505ebd8516236d5af16521d4d12475463fa8bed50f1a",
+    "AIWork/.runtime/codedb/instances/a492a5e936c14e4da3ed7e4cc7c8c16c/instance.json": "61d2de93a0d19f9ae1ef68cc2b7d9f71645b81145c501fafb9ebb41aa344dced",
+    "Assets/CodeDBValidation/CodeDBQueryProbe.cs": "d96bc90c3f207664fa426a3ea975a19cdcbc7802a65759384607256fc62d3432",
+    "Assets/CodeDBValidation/CodeDBFreshnessProbeS41.cs": "496ebae5e49d4970a938632b289701427e8d93d90572ea64be67650d747c47cc",
+    "Assets/CodeDBValidation/CodeDBQueryProbe.cs.meta": "2c61d4f1fb1059d53533dcb62ed6613d525ed32e348858f68e725b0a81299149",
+    "Assets/CodeDBValidation/CodeDBFreshnessProbeS41.cs.meta": "a5c854525ce471b9a445f015decceb026b4bf0f82a3a84045fd12d695c2dba68"
+  },
+  "selected_identity": {
+    "project_identity": "sha256:c49485bc88bd6e5cab2f8a45e04f3f5bd4dff15aaac2969cd7758bab976ff59c",
+    "instance_id": "a492a5e936c14e4da3ed7e4cc7c8c16c",
+    "activation_epoch": "063aa347f49a4b9f955a5447f293a0ac",
+    "generation_id": "poc.44"
+  },
+  "before_reference_hashes": {
+    "manifest.json": "a4c8adddcfaf0906a790cc15620b599eb66407248b93214df86862da25fc49d8",
+    "packages-lock.json": "db918d2edac60b46d29f6e7a57a0a81d64b7009f21c3b62a89ef3421b491297c"
+  },
+  "planned_reference_hashes": {
+    "manifest.json": "29b82fed87577f04be445529d1d7edc0b75d78674bb4f6d549b92b727c67b68e",
+    "packages-lock.json": "79c7976a54e67a10837e1dad7602118db7b9154f7941502e4d8a82d66d1f51c7"
+  },
+  "checks": {
+    "copied_inventory_matches_exact_artifact": true,
+    "source_inventory_unchanged": true,
+    "old_package_unchanged": true,
+    "protected_consumer_bytes_unchanged": true,
+    "reference_files_equal_planned_bytes": true,
+    "original_backup_bytes_match": true,
+    "protected_worktree_bytes_unchanged": true,
+    "primary_index_unchanged": true
+  },
+  "after_reference_hashes": {
+    "manifest.json": "29b82fed87577f04be445529d1d7edc0b75d78674bb4f6d549b92b727c67b68e",
+    "packages-lock.json": "79c7976a54e67a10837e1dad7602118db7b9154f7941502e4d8a82d66d1f51c7"
+  },
+  "protected_after": {
+    ".codex/config.toml": "2d288afd9490ad2f51560f5a62658f12d2bb456326980e919b894035b3f0c2fd",
+    "AIWork/.runtime/codedb/control/current-instance.json": "1637870d57dcf07c3817505ebd8516236d5af16521d4d12475463fa8bed50f1a",
+    "AIWork/.runtime/codedb/instances/a492a5e936c14e4da3ed7e4cc7c8c16c/instance.json": "61d2de93a0d19f9ae1ef68cc2b7d9f71645b81145c501fafb9ebb41aa344dced",
+    "Assets/CodeDBValidation/CodeDBQueryProbe.cs": "d96bc90c3f207664fa426a3ea975a19cdcbc7802a65759384607256fc62d3432",
+    "Assets/CodeDBValidation/CodeDBFreshnessProbeS41.cs": "496ebae5e49d4970a938632b289701427e8d93d90572ea64be67650d747c47cc",
+    "Assets/CodeDBValidation/CodeDBQueryProbe.cs.meta": "2c61d4f1fb1059d53533dcb62ed6613d525ed32e348858f68e725b0a81299149",
+    "Assets/CodeDBValidation/CodeDBFreshnessProbeS41.cs.meta": "a5c854525ce471b9a445f015decceb026b4bf0f82a3a84045fd12d695c2dba68"
+  },
+  "finished_at_utc": "2026-10-23T06:35:55.102088+00:00",
+  "new_unity_acceptance": "NOT_RUN",
+  "runtime_transition_observation": "NOT_RUN"
+}
