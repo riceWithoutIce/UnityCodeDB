@@ -6429,6 +6429,66 @@ namespace Rice.AI.Codedb.Editor.Tests
         }
 
         [Test]
+        public void ReadyCurrentInstance_WithRetainedOnlyCleanup_DoesNotScheduleRetirement()
+        {
+            var status = AICodedbProductStatusBuilder.Build(
+                new AICodedbProjectIntegrationStatus(
+                    AICodedbProjectIntegrationState.Installed,
+                    AICodedbProjectCleanupState.Pending,
+                    string.Empty,
+                    "installed"),
+                Result("[PRODUCT_LAYER PREREQUISITE] CURRENT\n"
+                       + "[PRODUCT_LAYER INSTALLED] CURRENT\n"
+                       + "[PRODUCT_LAYER CONFIGURED] CURRENT\n"
+                       + "[PRODUCT_LAYER MCP_AVAILABLE] CURRENT\n"
+                       + "[PRODUCT_STATE] READY\n"
+                       + "[CLEANUP_SCHEDULING] {\"schema_version\":1,\"disposition\":\"RetainedOnly\",\"inputs\":[]}"));
+            Assert.That(status.CleanupSchedulingDisposition,
+                Is.EqualTo(AICodedbCleanupSchedulingDisposition.RetainedOnly));
+            Assert.That(
+                AICodedbEditorLifecycle.ShouldRunInstalledInstanceConvergence(
+                    true, true, AICodedbProductState.Ready,
+                    AICodedbProjectCleanupState.Pending,
+                    AICodedbCleanupSchedulingDisposition.RetainedOnly),
+                Is.False);
+            Assert.That(
+                AICodedbEditorLifecycle.ResolveCurrentInstanceConvergencePlan(
+                    AICodedbCurrentInstanceState.Current, status,
+                    AICodedbProjectCleanupState.Pending),
+                Is.EqualTo(AICodedbEditorLifecycle.AICodedbCurrentInstanceConvergencePlan.None));
+            Assert.That(
+                AICodedbEditorLifecycle.ShouldRunInstalledInstanceConvergence(
+                    true, true, AICodedbProductState.Ready,
+                    AICodedbProjectCleanupState.Pending,
+                    AICodedbCleanupSchedulingDisposition.Unresolved),
+                Is.False);
+        }
+
+        [Test]
+        public void InvalidCleanupSchedulingObservation_DoesNotClaimRetention()
+        {
+            var status = AICodedbProductStatusBuilder.Build(
+                new AICodedbProjectIntegrationStatus(
+                    AICodedbProjectIntegrationState.Installed,
+                    AICodedbProjectCleanupState.Pending,
+                    string.Empty,
+                    "installed"),
+                Result("[PRODUCT_LAYER PREREQUISITE] CURRENT\n"
+                       + "[PRODUCT_LAYER INSTALLED] CURRENT\n"
+                       + "[PRODUCT_LAYER CONFIGURED] CURRENT\n"
+                       + "[PRODUCT_LAYER MCP_AVAILABLE] CURRENT\n"
+                       + "[PRODUCT_STATE] READY\n"
+                       + "[CLEANUP_SCHEDULING] {broken}"));
+            Assert.That(status.CleanupSchedulingDisposition,
+                Is.EqualTo(AICodedbCleanupSchedulingDisposition.Unresolved));
+            Assert.That(
+                AICodedbEditorLifecycle.ResolveCurrentInstanceConvergencePlan(
+                    AICodedbCurrentInstanceState.Current, status,
+                    AICodedbProjectCleanupState.Pending),
+                Is.EqualTo(AICodedbEditorLifecycle.AICodedbCurrentInstanceConvergencePlan.Retire));
+        }
+
+        [Test]
         public void MissingOrUnavailableCurrentInstance_StillRunsFullConvergence()
         {
             Assert.That(

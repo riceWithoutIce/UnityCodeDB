@@ -1600,7 +1600,8 @@ namespace Rice.AI.Codedb.Editor
             return new AICodedbProductStatus(observed.State, observed.Prerequisite,
                 observed.Installed, observed.Configured, observed.McpAvailable,
                 observed.Detail, observed.Command, observed.AttentionReason,
-                (observed.DiagnosticDetail + " " + cleanupDetail).Trim(), observed.RemovalPreflightPassed);
+                (observed.DiagnosticDetail + " " + cleanupDetail).Trim(), observed.RemovalPreflightPassed,
+                observed.CleanupSchedulingDisposition);
         }
 
         internal static void RefreshCachedLifecycleRemovalPreflight(
@@ -1696,7 +1697,8 @@ namespace Rice.AI.Codedb.Editor
                 status.Command,
                 status.AttentionReason,
                 statusDiagnostic,
-                available);
+                available,
+                status.CleanupSchedulingDisposition);
         }
 
         internal static bool IsRemovalPreflightAvailable(AICodedbCommandResult result)
@@ -2372,11 +2374,23 @@ namespace Rice.AI.Codedb.Editor
                 return false;
             if (!currentInstance.IsCurrent)
                 return false;
+            AICodedbProductStatus cachedStatus;
+            bool hasCachedStatus;
+            AICodedbCommandResult cachedResult;
+            AICodedbSupervisorSnapshot cachedSnapshot;
+            AICodedbTerminalConvergenceFailure cachedFailure;
+            long cachedRevision;
+            TryGetCachedLifecycleStatus(out cachedResult, out cachedStatus, out hasCachedStatus,
+                out cachedSnapshot, out cachedFailure, out cachedRevision);
+            var cleanupDisposition = hasCachedStatus && cachedStatus.State == AICodedbProductState.Ready
+                ? cachedStatus.CleanupSchedulingDisposition
+                : AICodedbCleanupSchedulingDisposition.Unknown;
             return ShouldRunInstalledInstanceConvergence(
                 currentInstance.Present,
                 currentInstance.IsCurrent,
                 lastProductState,
-                integrationStatus.CleanupState);
+                integrationStatus.CleanupState,
+                cleanupDisposition);
         }
 
         internal static bool ShouldRunInstalledInstanceConvergence(
@@ -2385,14 +2399,34 @@ namespace Rice.AI.Codedb.Editor
             AICodedbProductState productState,
             AICodedbProjectCleanupState cleanupState)
         {
-            // A Ready current instance remains usable while retired instances
-            // wait for their owners to drain. PENDING requests only the
-            // bounded retirement branch; it never redeploys current.
+            return ShouldRunInstalledInstanceConvergence(
+                currentInstancePresent,
+                currentInstanceIsCurrent,
+                productState,
+                cleanupState,
+                AICodedbCleanupSchedulingDisposition.Unknown);
+        }
+
+        internal static bool ShouldRunInstalledInstanceConvergence(
+            bool currentInstancePresent,
+            bool currentInstanceIsCurrent,
+            AICodedbProductState productState,
+            AICodedbProjectCleanupState cleanupState,
+            AICodedbCleanupSchedulingDisposition cleanupDisposition)
+        {
+            // A Ready current instance remains usable while retained effects
+            // wait for their owners to drain. Only an actionable or legacy
+            // Pending disposition enters bounded convergence; it never
+            // redeploys current.
             if (!currentInstancePresent)
                 return true;
-            return currentInstanceIsCurrent
-                   && (productState != AICodedbProductState.Ready
-                       || cleanupState == AICodedbProjectCleanupState.Pending);
+            if (!currentInstanceIsCurrent)
+                return false;
+            if (productState != AICodedbProductState.Ready)
+                return true;
+            return cleanupState == AICodedbProjectCleanupState.Pending
+                   && cleanupDisposition != AICodedbCleanupSchedulingDisposition.RetainedOnly
+                   && cleanupDisposition != AICodedbCleanupSchedulingDisposition.Unresolved;
         }
 
         internal static bool ShouldBlockUnselectedInstanceConvergence(
@@ -2436,7 +2470,10 @@ namespace Rice.AI.Codedb.Editor
                 return AICodedbCurrentInstanceConvergencePlan.Blocked;
             if (productStatus.State == AICodedbProductState.Ready)
                 return cleanupState == AICodedbProjectCleanupState.Pending
-                    ? AICodedbCurrentInstanceConvergencePlan.Retire
+                    ? productStatus.CleanupSchedulingDisposition == AICodedbCleanupSchedulingDisposition.RetainedOnly
+                        || productStatus.CleanupSchedulingDisposition == AICodedbCleanupSchedulingDisposition.Unresolved
+                        ? AICodedbCurrentInstanceConvergencePlan.None
+                        : AICodedbCurrentInstanceConvergencePlan.Retire
                     : AICodedbCurrentInstanceConvergencePlan.None;
             if (productStatus.Prerequisite != AICodedbProductLayerState.Current)
                 return AICodedbCurrentInstanceConvergencePlan.Blocked;
