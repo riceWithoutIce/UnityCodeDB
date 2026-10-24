@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "commit": "fe08d6e0961189cedd467487675062564c470644",
+  "package_reference": "file:../../Packages/fe08d6e-c-scheme-observation/com.rice.ai-codedb",
+  "scope": "three observer-binding source files; not a full Package closure",
+  "files": [
+    {
+      "path": "Editor/AICodedbLifecycleEvidence.cs",
+      "bytes": 56828,
+      "sha256": "0cc8e8534b7322654edfd8b711d7644799b8e64a023d0cae665d7b9d336c408b"
+    },
+    {
+      "path": "Editor/AICodedbEditorLifecycle.cs",
+      "bytes": 264023,
+      "sha256": "863135756fc6b73239207f15ec5f9576f55b1d4704f2692f87cb22db96bfcf89"
+    },
+    {
+      "path": "Tools~/codedb-instance-engine.ps1",
+      "bytes": 379329,
+      "sha256": "1fd30107b3229d6a118d1f004d2ea868b3c330f5ba46d9259cd4bac16e86589d"
+    }
+  ]
+}

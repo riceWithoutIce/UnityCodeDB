@@ -49,3 +49,106 @@ XML 未提供，未推断或补写。该结果关闭本次选定开发测试门�
 
 下一步为准备精确提交与 Package 交付方案，再按明确授权执行；切换消费者
 Package 前需确认目标 Unity 工程关闭。真实静置观测仍为后续独立门。
+
+## 2026-10-24 approved commit and exact export
+
+Human explicitly approved the six-file commit and exact export defined in
+`C-SCHEME-DELIVERY-PLAN.md`. Both operations completed successfully.
+
+- Commit: `fe08d6e0961189cedd467487675062564c470644`
+- Subject: `Refresh operational observations without runtime convergence`
+- Branch: `codex/retained-cleanup-scheduling`
+- Committed file count: exactly six, matching the approved allowlist.
+- Frozen source hashes: all four match the focused EditMode handoff.
+- Staged whitespace and exact staged-file-set checks: PASS.
+- Export root: `.artifacts/exports/c-scheme-observation-fe08d6e/package-export`
+- ZIP: `com.rice.ai-codedb.zip` under that root.
+- ZIP SHA-256: `d981b95f8bb0764d207fabdca7d6076e05e60522f2dc9e553e6be96f4a3e12b2`
+- Commit-staged Package and exact ZIP: byte closure and production payload
+  admission PASS. Canonical payload metadata was not regenerated.
+- Extracted Package: 669 files, 14,209,972 bytes. Stage/review inventories,
+  lengths and SHA-256 values match for every file.
+- Both production C scheme files, lifecycle tests and unchanged Manager tests
+  match their exact committed Git blobs in the extracted Package.
+- Package remains `0.3.0-preview.5`, generation `poc.44`.
+- Generation manifest SHA-256:
+  `f7ff1d0777b6d7e4daa846139b22bdf86686e7778234a2a7e8264f6d61694fbb`
+- Runtime contract SHA-256:
+  `ebf044f122f8fe878682caf5dee8ba8adb71068ea8bd8d24b5d720cee591acd5`
+
+Raw exporter output and the complete inventory/verification receipt are
+retained at `.artifacts/exports/c-scheme-observation-fe08d6e/export.log` and
+`.artifacts/exports/c-scheme-observation-fe08d6e/receipt.json`.
+
+All pre-existing observer, payload, validation-project and unrelated untracked
+changes remain excluded. Index and committed C scheme source files are clean
+after export. This post-commit result update is not an additional commit.
+
+Consumer Package copy/reference switching, Unity opening, new EditMode runs,
+real idle observation, CodeDB MCP calls, merge and push were NOT RUN. Next gate
+is the separately authorized closed-project consumer delivery described in
+the plan; no real-state stability or release claim follows from this export.
+
+## 2026-10-24 authorized closed-project consumer delivery
+
+The user confirmed the consumer Unity project was closed and instructed delivery
+to continue. The target Unity process was absent before mutation and at the final
+read-only check. No Editor was launched or stopped by the agent.
+
+- Exact exported Package copied to
+  `<consumer-root>/../Packages/fe08d6e-c-scheme-observation/com.rice.ai-codedb`.
+- All 669 files / 14,209,972 bytes match the retained export inventory by path,
+  length and SHA-256. The source inventory and ZIP hash also matched the export
+  receipt before copying.
+- Manifest and lock now both reference
+  `file:../../Packages/fe08d6e-c-scheme-observation/com.rice.ai-codedb`.
+- Each file contains exactly one new reference. Reversing that single literal
+  replacement reproduces its original bytes exactly, including formatting and
+  the existing `testables` declaration.
+- Original manifest/lock bytes are retained at
+  `.backups/c-scheme-delivery-fe08d6e/`. The previous Package remains untouched.
+- Project MCP registration, selected pointer, selected instance manifest, both
+  validation probes and their meta files are byte-stable. Pointer SHA-256 remains
+  `1637870d57dcf07c3817505ebd8516236d5af16521d4d12475463fa8bed50f1a`.
+
+Execution exception: the delivery script stopped in POSTCHECK with a `bytes`
+argument error after copying and switching the two references. This is retained
+as FAILED_STOPPED in
+`.artifacts/exports/c-scheme-observation-fe08d6e/consumer-delivery-receipt.json`;
+it has not been overwritten or rerun. A separate read-only check compared the
+actual consumer bytes to backups and all copied files to the original inventory.
+That check passed and is retained as
+`.artifacts/exports/c-scheme-observation-fe08d6e/consumer-delivery-readonly-postcheck.json`.
+Thus consumer byte delivery is verified; the original scripted operation is
+still recorded as a failed postcheck, not relabeled a clean scripted PASS.
+
+Unity compilation and Manager state are WAITING_FOR_HUMAN_OPEN. No Install,
+Repair, Restart, Uninstall, MCP call, fresh EditMode run or idle observer was
+executed. Real Ready stability remains unverified. These delivery records are
+post-commit working changes, not an additional commit or push.
+
+## 2026-10-24 consumer Unity open result
+
+The user opened `CodedbTest_2` after the closed-project delivery and reported
+no compilation errors with Manager `Ready`. This is recorded as
+`CONSUMER_UNITY_OPEN_PASS / HUMAN_REPORTED`. It confirms the delivered Package
+can be loaded by the consumer at the initial Ready gate. It does not establish
+long-idle freshness, identity handoff, heartbeat, or recovery stability.
+
+The next gate is a separately bounded idle observation in this consumer project;
+no observer or MCP call was started from this report.
+
+## 2026-10-24 diagnostic slice closure
+
+The corrected observer completed one authorized 120-second real idle window on
+the delivered Package. It remained `OPERATIONAL_READY_ON_DISK` from baseline to
+final, with a current disk heartbeat, stable selected identity and pointer, no
+operational departure, no identity change, and no attributed lifecycle trigger.
+The result is recorded in
+`POST-REPAIR-IDLE-OBSERVATION-01-ATTEMPT-02-RESULT.md` and its raw artifact.
+
+Stage conclusion: `BOUNDED_RUNTIME_OBSERVATION_PASS / SYMPTOM_NOT_REPRODUCED /
+LONG_TERM_AND_UI_STABILITY_UNCONFIRMED`. The current slice is closed without
+further product changes or refactoring. Future recurrence during ordinary use
+should reopen a separate regression task with the new UI/backend evidence;
+until then, direct Manager display state and long-term stability remain deferred.

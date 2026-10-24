@@ -1,8 +1,13 @@
 # C scheme exact commit and diagnostic Package delivery
 
-Date: 2026-10-24. Status: COMMIT_EXPORT_AUTHORIZED.
+Date: 2026-10-24. Status: COMMIT_EXPORT_PASS / CONSUMER_BYTES_VERIFIED / BOUNDED_OBSERVATION_COMPLETE / FOLLOW_UP_DEFERRED.
 Human explicitly approved the six-file commit and exact export on this date.
-Consumer reference switching remains outside this authorization.
+The user subsequently approved consumer delivery and confirmed the target Unity
+project was closed. Copy and reference switching completed; an independent
+read-only postcheck verified the delivered bytes after the delivery script's
+postcheck argument error. Both receipts remain retained; the script was not rerun.
+Completed commit/export evidence is recorded in
+[C-SCHEME-IMPLEMENTATION-RESULT.md](C-SCHEME-IMPLEMENTATION-RESULT.md).
 
 ## Snapshot
 
@@ -50,7 +55,7 @@ Keep the failed output and stop the affected operation.
 Package version remains `0.3.0-preview.5`; runtime generation remains `poc.44`.
 This is a diagnostic candidate, not a release or public distribution.
 
-## Later consumer switch (not included in commit/export approval)
+## Consumer switch (separately authorized and completed)
 
 Consumer: existing external `CodedbTest_2` Unity project.
 Current manifest and lock reference, both verified during preparation:
@@ -88,3 +93,9 @@ transitions, including preservation of the existing 30-second expiry rule.
 No Install, Repair, Restart, Uninstall, manual startup or true MCP query is
 part of this delivery proposal. Source tests and Package closure do not prove
 that the real Ready transition problem is resolved.
+
+The separately authorized bounded idle observation has now completed without a
+configured transition, heartbeat expiry or identity change. This closes the
+current diagnostic slice as bounded evidence; longer-term stability and direct
+Manager UI state remain deferred until a recurrence or a separately requested
+UI evidence task.

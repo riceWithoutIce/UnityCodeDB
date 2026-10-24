@@ -1,5 +1,5 @@
 // Task-owned passive observer. No product writes, service calls or process control.
-// Observe once for <=120 seconds; retain the first transition and bounded log context.
+// Observe once for <=120 seconds; separate maintenance, readiness and disk liveness.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -22,6 +22,9 @@ const inside = (file, base) => file === base || file.startsWith(base + path.sep)
 const rel = file => path.relative(root, file).replaceAll('\\', '/');
 const pointerPath = path.join(runtime, 'control/current-instance.json');
 const maxBytes = 1024 * 1024;
+const snapshotIntervalMs = 2000;
+const maximumSnapshots = 64;
+const heartbeatStaleMs = 90000;
 const readRecord = [];
 let initialPointer = null;
 let initialPointerHash = null;
@@ -119,17 +122,27 @@ function readLeases() {
   try {
     names = fs.readdirSync(paths.leaseRoot).filter(name => /^[A-Za-z0-9._-]+\.json$/.test(name)).sort();
   } catch { fail('LEASE_DIRECTORY_UNREADABLE'); }
+  if (names.length > 8) fail('LEASE_RECORD_CAP_REACHED');
   return {
     directory_status: 'READ',
     count: names.length,
     truncated: names.length > 8,
     entries: names.slice(0, 8).map(name => {
       const lease = readJson(path.join(paths.leaseRoot, name), 'Editor lease');
+      const created = Date.parse(lease?.created_at_utc ?? '');
+      const heartbeat = Date.parse(lease?.heartbeat_at_utc ?? '');
+      const bound = lease?.schema_version === 1 && lease?.managed_by === 'com.rice.ai-codedb'
+        && lease?.project_identity === initialPointer.project_identity
+        && typeof lease?.session_id === 'string' && name === `${lease.session_id}.json`;
+      const validTime = Number.isFinite(created) && Number.isFinite(heartbeat)
+        && created <= heartbeat && heartbeat <= Date.now() + 30000;
       return {
         file: name,
         ...pick(lease, ['schema_version', 'managed_by', 'session_id', 'editor_pid',
           'process_start_ticks', 'project_identity', 'created_at_utc', 'heartbeat_at_utc']),
         heartbeat_age_ms: ageMs(lease?.heartbeat_at_utc),
+        heartbeat_time_state: !bound ? 'UNBOUND_METADATA' : !validTime ? 'INVALID_TIME'
+          : Date.now() - heartbeat > heartbeatStaleMs ? 'EXPIRED_TIME' : 'CURRENT_TIME',
         filename_matches_session: name === `${lease?.session_id}.json`,
         process_liveness: 'NOT_PROBED'
       };
@@ -139,6 +152,14 @@ function readLeases() {
 
 function backendClassification(supervisor, coordinator) {
   const operational = supervisor?.operational_readiness;
+  if (!['core_ready', 'starting', 'degraded', 'stopping'].includes(operational?.state)
+      || typeof coordinator?.provider_state !== 'string'
+      || typeof coordinator?.adapter_state !== 'string'
+      || typeof coordinator?.adapter_worker_state !== 'string'
+      || !['enabled', 'disabled'].includes(coordinator?.desired_state)
+      || !['online', 'offline'].includes(coordinator?.editor_demand)
+      || !Number.isInteger(coordinator?.editor_session_count) || coordinator.editor_session_count < 0)
+    fail('CLASSIFICATION_FIELDS_INVALID');
   const backend = {
     supervisor_state: supervisor?.readiness_state ?? null,
     supervisor_reason: supervisor?.reason_code ?? null,
@@ -151,18 +172,19 @@ function backendClassification(supervisor, coordinator) {
     editor_demand: coordinator?.editor_demand ?? null,
     editor_session_count: coordinator?.editor_session_count ?? null
   };
-  const readyShape = backend.supervisor_state === 'core_ready'
-    && backend.operational_state === 'core_ready'
+  const readyShape = backend.operational_state === 'core_ready'
     && backend.provider_state === 'ready'
     && ['watching', 'pending', 'building'].includes(backend.adapter_state)
     && backend.adapter_worker_state === 'ready'
     && backend.desired_state === 'enabled'
     && backend.editor_demand === 'online'
     && Number(backend.editor_session_count) > 0;
-  return { backend, classification: readyShape ? 'BACKEND_READY' : 'BACKEND_TRANSITION_OR_DEGRADED' };
+  return { backend, classification: readyShape ? 'OPERATIONAL_READY_ON_DISK' : 'OPERATIONAL_NOT_READY_ON_DISK' };
 }
 
 function readSnapshot(trigger) {
+  if (snapshotCount >= maximumSnapshots) fail('OBSERVATION_READ_CAP_REACHED');
+  snapshotCount += 1;
   const pointer = checkPointer();
   const instance = readJson(paths.instance, 'selected instance');
   const supervisor = readJson(paths.supervisor, 'Supervisor state');
@@ -180,7 +202,8 @@ function readSnapshot(trigger) {
     instance: pick(instance, ['state', 'package_version', 'generation_id']),
     supervisor: {
       ...pick(supervisor, ['readiness_state', 'reason_code', 'coordinator_failure_category',
-        'updated_at_utc', 'last_event']),
+        'updated_at_utc', 'last_event', 'supervisor_id', 'supervisor_pid', 'owner_epoch',
+        'selected_instance_id', 'selected_generation_id', 'activation_epoch']),
       operational_readiness: {
         ...pick(operational, ['observation_id', 'revision', 'observed_at_utc', 'state',
           'reason_code', 'owner_epoch', 'selected_instance_id', 'activation_epoch']),
@@ -191,6 +214,7 @@ function readSnapshot(trigger) {
       'execution_disposition', 'started_at_utc', 'completed_at_utc']),
     coordinator: {
       ...pick(coordinator, ['schema_version', 'generation_id', 'lifecycle_id', 'provider_state',
+        'coordinator_pid',
         'provider_start_phase', 'adapter_enabled', 'adapter_state', 'adapter_worker_state',
         'adapter_debounce_ms', 'desired_state', 'policy_state', 'manual_mode', 'editor_demand',
         'editor_session_count', 'last_lease_scan_at_utc', 'started_at_utc', 'provider_ready_at_utc',
@@ -214,9 +238,17 @@ const watchers = [];
 let deadlineTimer = null;
 let contextTimer = null;
 let eventTimer = null;
+let heartbeatTimer = null;
 let eventBatches = 0;
-let classificationReads = 0;
-const maxClassificationReads = 24;
+let snapshotCount = 0;
+let lastScheduledSnapshotAt = -Infinity;
+let lastSnapshot = null;
+let previousIdentity = null;
+let firstMaintenanceId = null;
+let lastMaintenanceKey = null;
+const trace = [];
+let pendingLifecycleEvidence = null;
+let rawNotifications = 0;
 const pendingSources = new Set();
 const outputBase = path.join(repository, '.artifacts/tests/identity-handoff-heartbeat');
 let resolveDone;
@@ -254,16 +286,24 @@ function initializeLog() {
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'Packages/manifest.json'), 'utf8').replace(/^\uFEFF/, ''));
   const reference = manifest.dependencies?.['com.rice.ai-codedb'];
   if (typeof reference !== 'string' || !reference.startsWith('file:')) fail('PACKAGE_REFERENCE_UNEXPECTED');
+  const lock = JSON.parse(fs.readFileSync(path.join(root, 'Packages/packages-lock.json'), 'utf8').replace(/^\uFEFF/, ''));
+  if (lock.dependencies?.['com.rice.ai-codedb']?.version !== reference) fail('PACKAGE_LOCK_MISMATCH');
   const packageRoot = fs.realpathSync(path.resolve(root, 'Packages', reference.slice(5)));
-  const candidate = JSON.parse(fs.readFileSync(new URL('./COMMIT-CANDIDATE.json', import.meta.url), 'utf8').replace(/^\uFEFF/, ''));
-  const expected = candidate.files.find(item => item.path === 'com.rice.ai-codedb/Editor/AICodedbLifecycleEvidence.cs')?.sha256;
-  const actual = sha(fs.readFileSync(path.join(packageRoot, 'Editor/AICodedbLifecycleEvidence.cs')));
-  if (!expected || actual !== expected) fail('DIAGNOSTIC_PRODUCER_MISMATCH');
+  const inventoryBytes = fs.readFileSync(new URL('./C-SCHEME-PACKAGE-INVENTORY.json', import.meta.url));
+  const inventory = JSON.parse(inventoryBytes.toString('utf8').replace(/^\uFEFF/, ''));
+  const sourceBindings = ['Editor/AICodedbLifecycleEvidence.cs', 'Editor/AICodedbEditorLifecycle.cs',
+    'Tools~/codedb-instance-engine.ps1'].map(file => {
+    const expected = inventory.files.find(item => item.path === file)?.sha256;
+    const actual = sha(fs.readFileSync(path.join(packageRoot, file)));
+    if (!expected || actual !== expected) fail('ACCEPTED_SOURCE_MISMATCH');
+    return { file, sha256: actual };
+  });
   if (!process.env.LOCALAPPDATA) fail('LOG_ROOT_UNAVAILABLE');
   const logPath = path.join(process.env.LOCALAPPDATA, 'Unity/Editor/Editor.log');
   const stat = fs.statSync(logPath);
   const offset = Math.max(0, stat.size - 512 * 1024);
-  packageBinding = { reference, diagnostic_producer_sha256: actual };
+  packageBinding = { reference, manifest_lock_match: true, inventory_sha256: sha(inventoryBytes),
+    source_bindings: sourceBindings, scope: 'THREE_DIAGNOSTIC_AND_REPAIR_SOURCES_NOT_FULL_PACKAGE_CLOSURE' };
   logState = {
     path: logPath, device: stat.dev, inode: stat.ino, offset,
     baseline_bytes: 0, appended_bytes: 0, decoder: new StringDecoder('utf8'),
@@ -285,9 +325,9 @@ function acceptEvidence(pending) {
   };
   logCounters.accepted_total += 1;
   if (logState.initializing) {
+    if (baselineEvidence.length >= 8) fail('BASELINE_LOG_RECORD_CAP_REACHED');
     baselineEvidence.push(entry);
     logCounters.accepted_baseline += 1;
-    if (baselineEvidence.length > 8) baselineEvidence.shift();
     return;
   }
   if (newEvidence.length >= 64) fail('LOG_RECORD_CAP_REACHED');
@@ -300,7 +340,7 @@ function acceptEvidence(pending) {
       && Number.isFinite(completedAt) && completedAt >= Date.parse(startedAt)
       && typeof before === 'string' && before && typeof after === 'string' && after
       && (after !== 'Ready' || before !== after)) {
-    captureTrigger('lifecycle_evidence', { reconcile_epoch: document.reconcile_epoch, evidence: entry });
+    pendingLifecycleEvidence ??= entry;
   }
 }
 
@@ -382,34 +422,128 @@ function contextEvidence() {
   return entry ? { relation: 'TIME_INTERVAL_OVERLAP_ONLY', evidence: entry } : null;
 }
 
-function captureTrigger(kind, detail) {
+function recordTrace(entry) {
+  if (trace.length >= 8) fail('TRACE_RECORD_CAP_REACHED');
+  trace.push(entry);
+}
+
+function identityTuple(snapshot) {
+  const s = snapshot.supervisor;
+  return {
+    supervisor_id: s.supervisor_id, supervisor_pid: s.supervisor_pid, owner_epoch: s.owner_epoch,
+    selected_instance_id: s.selected_instance_id, selected_generation_id: s.selected_generation_id,
+    activation_epoch: s.activation_epoch, coordinator_pid: snapshot.coordinator.coordinator_pid,
+    coordinator_lifecycle_id: snapshot.coordinator.lifecycle_id
+  };
+}
+
+function hasIdentity(value) {
+  return typeof value === 'number' ? Number.isSafeInteger(value) && value > 0
+    : typeof value === 'string' && value.length > 0 && value !== 'OMITTED';
+}
+
+function inspectSnapshot(snapshot, initial = false) {
+  const conditions = [];
+  if (snapshot.classification !== 'OPERATIONAL_READY_ON_DISK')
+    conditions.push({ kind: 'operational_state', classification: snapshot.classification });
+  const current = identityTuple(snapshot);
+  const missing = Object.keys(current).filter(key => !hasIdentity(current[key]));
+  const previousMissing = previousIdentity
+    ? Object.keys(previousIdentity).filter(key => !hasIdentity(previousIdentity[key])) : [];
+  const changed = previousIdentity ? Object.keys(current).filter(key =>
+    hasIdentity(current[key]) && hasIdentity(previousIdentity[key]) && current[key] !== previousIdentity[key]) : [];
+  snapshot.identity_comparison = {
+    disposition: initial ? 'BASELINE' : missing.length || previousMissing.length
+      ? 'INCOMPLETE' : 'ADJACENT_OBSERVATIONS',
+    missing_fields: missing, previous_missing_fields: previousMissing, changed_fields: changed,
+    process_identity_validation: 'NOT_PROBED'
+  };
+  if (changed.length) {
+    const entry = { kind: 'identity_change', observed_at_utc: snapshot.captured_at_utc,
+      changed_fields: changed, previous: previousIdentity, current };
+    recordTrace(entry);
+    conditions.push(entry);
+  }
+  previousIdentity = current;
+
+  const operation = snapshot.operation;
+  const maintenance = snapshot.supervisor.readiness_state === 'maintenance' || operation.state === 'running';
+  if (firstMaintenanceId === null && maintenance)
+    firstMaintenanceId = { value: operation.operation_id };
+  if (firstMaintenanceId && operation.operation_id === firstMaintenanceId.value) {
+    const key = JSON.stringify([snapshot.supervisor.readiness_state, operation]);
+    if (key !== lastMaintenanceKey) {
+      recordTrace({ kind: 'maintenance_observation', observed_at_utc: snapshot.captured_at_utc,
+        supervisor_state: snapshot.supervisor.readiness_state,
+        operational_state: snapshot.backend.operational_state, operation });
+      lastMaintenanceKey = key;
+    }
+  }
+
+  const currentCount = snapshot.leases.entries.filter(entry => entry.heartbeat_time_state === 'CURRENT_TIME').length;
+  const expiredCount = snapshot.leases.entries.filter(entry => entry.heartbeat_time_state === 'EXPIRED_TIME').length;
+  snapshot.heartbeat = {
+    disposition: currentCount ? 'CURRENT_TIMESTAMP_PRESENT' : expiredCount ? 'EXPIRED_TIMESTAMPS_ONLY' : 'NOT_ESTABLISHED',
+    current_timestamp_count: currentCount, expired_timestamp_count: expiredCount,
+    threshold_ms: heartbeatStaleMs, process_identity_validation: 'NOT_PROBED'
+  };
+  if (!currentCount && expiredCount)
+    conditions.push({ kind: 'disk_heartbeat_expiry', evidence: snapshot.heartbeat });
+  lastSnapshot = snapshot;
+  armHeartbeatExpiry(snapshot);
+  return conditions;
+}
+
+function armHeartbeatExpiry(snapshot) {
+  if (heartbeatTimer) clearTimeout(heartbeatTimer);
+  heartbeatTimer = null;
+  if (firstTrigger || finished) return;
+  const expiries = snapshot.leases.entries.filter(entry => entry.heartbeat_time_state === 'CURRENT_TIME')
+    .map(entry => Date.parse(entry.heartbeat_at_utc) + heartbeatStaleMs + 1);
+  if (!expiries.length) return;
+  const delay = Math.max(1, Math.min(...expiries) - Date.now());
+  if (delay >= deadline - performance.now()) return;
+  heartbeatTimer = setTimeout(() => {
+    heartbeatTimer = null;
+    pendingSources.add('heartbeat_expiry');
+    scheduleChanges();
+  }, delay);
+}
+
+function captureTrigger(kind, detail, snapshot, terminal = false) {
   if (finished || firstTrigger) return;
   const observedAt = now();
-  firstTrigger = { kind, observed_at_utc: observedAt, ...detail, snapshot: readSnapshot(kind) };
+  firstTrigger = { kind, observed_at_utc: observedAt, ...detail, snapshot };
+  if (heartbeatTimer) clearTimeout(heartbeatTimer);
+  heartbeatTimer = null;
   const context = contextEvidence();
-  if (context) { writeResult({ status: capturedStatus(), context_status: 'OBSERVED', context }); return; }
+  if (context || terminal) { completeObservation(context); return; }
   const remaining = Math.max(0, deadline - performance.now());
-  contextTimer = setTimeout(() => guarded(() => {
-    checkPointer();
-    readLog();
-    const finalContext = contextEvidence();
-    writeResult({ status: capturedStatus(), context_status: finalContext ? 'OBSERVED' : 'NOT_OBSERVED_WITHIN_BOUND', context: finalContext });
-  }), Math.min(30000, remaining));
+  contextTimer = setTimeout(() => guarded(() => sampleChanges(['context_deadline'], true)), Math.min(30000, remaining));
 }
 
 function capturedStatus() {
-  return firstTrigger?.kind === 'baseline' ? 'ALREADY_IN_TRANSITION' : 'TRANSITION_CAPTURED';
+  return firstTrigger?.kind === 'baseline' ? 'INITIAL_CONDITION_OBSERVED' : 'TRANSITION_CAPTURED';
+}
+
+function completeObservation(context = contextEvidence()) {
+  writeResult({ status: firstTrigger ? capturedStatus() : 'NO_EVENT_WITHIN_BOUND',
+    context_status: firstTrigger ? (context ? 'OBSERVED' : 'NOT_OBSERVED_WITHIN_BOUND') : 'NOT_APPLICABLE', context });
 }
 
 function closeAll() {
-  for (const watcher of watchers) watcher.close();
-  for (const timer of [deadlineTimer, contextTimer, eventTimer]) if (timer) clearTimeout(timer);
+  let closed = 0;
+  for (const watcher of watchers) { watcher.close(); closed += 1; }
+  for (const timer of [deadlineTimer, contextTimer, eventTimer, heartbeatTimer]) if (timer) clearTimeout(timer);
+  deadlineTimer = contextTimer = eventTimer = heartbeatTimer = null;
+  return { watchers_registered: watchers.length, watchers_closed: closed,
+    timers_cleared: [deadlineTimer, contextTimer, eventTimer, heartbeatTimer].every(timer => timer === null) };
 }
 
 function writeResult(result) {
   if (finished) return;
   finished = true;
-  closeAll();
+  const resources = closeAll();
   let finalPointer = null;
   let finalPointerHash = null;
   try {
@@ -431,22 +565,32 @@ function writeResult(result) {
     filesystem_limit: 'State files and logs are read sequentially, not as an atomic cross-process snapshot.',
     package_binding: packageBinding,
     baseline,
+    last_snapshot: lastSnapshot,
+    observation_trace: trace,
+    maintenance_terminal_evidence: firstMaintenanceId && trace.some(entry =>
+      entry.kind === 'maintenance_observation' && entry.operation.operation_id === firstMaintenanceId.value
+      && ['completed', 'failed', 'cancelled', 'canceled'].includes(entry.operation.state))
+      ? 'OBSERVED_ON_DISK' : 'NOT_OBSERVED',
     result,
     first_trigger: firstTrigger,
     lifecycle_evidence: { baseline: baselineEvidence, appended: newEvidence },
     log_read: { source: 'LOCALAPPDATA/Unity/Editor/Editor.log', baseline_bytes: logState?.baseline_bytes ?? 0,
       appended_bytes: logState?.appended_bytes ?? 0, final_read_offset: logState?.offset ?? null,
       history_context_status: baselineEvidence.length > 0 ? 'OBSERVED' : 'NOT_OBSERVED',
+      baseline_records_omitted: logCounters.accepted_baseline - baselineEvidence.length,
       parser_counters: { ...logCounters } },
     event_batches: eventBatches,
-    classification_reads: classificationReads,
+    snapshot_count: snapshotCount,
+    snapshot_limit: maximumSnapshots,
+    raw_notifications: rawNotifications,
+    resources,
     initial_pointer_sha256: initialPointerHash,
     final_pointer_sha256: finalPointerHash,
     final_pointer_stable: initialPointerHash ? finalPointerHash === initialPointerHash : null,
     final_pointer: pick(finalPointer, ['project_identity', 'instance_id', 'activation_epoch', 'generation_id']),
     reads: readRecord
   };
-  if (!['TRANSITION_CAPTURED', 'ALREADY_IN_TRANSITION', 'NO_WINDOW_OBSERVED'].includes(result.status)) process.exitCode = 2;
+  if (!['TRANSITION_CAPTURED', 'INITIAL_CONDITION_OBSERVED', 'NO_EVENT_WITHIN_BOUND'].includes(result.status)) process.exitCode = 2;
   try {
     let current = repository;
     for (const component of path.relative(repository, outputBase).split(path.sep)) {
@@ -455,7 +599,7 @@ function writeResult(result) {
         if (fs.lstatSync(current).isSymbolicLink() || !inside(fs.realpathSync(current), repository)) fail('OUTPUT_PATH_OUT_OF_SCOPE');
       } else fs.mkdirSync(current);
     }
-    const folder = path.join(outputBase, 'transition-observation-v2-' + startedAt.replace(/[:.]/g, '-') + '-' + crypto.randomBytes(3).toString('hex'));
+    const folder = path.join(outputBase, 'post-repair-observation-' + startedAt.replace(/[:.]/g, '-') + '-' + crypto.randomBytes(3).toString('hex'));
     fs.mkdirSync(folder);
     const file = path.join(folder, 'result.json');
     const bytes = Buffer.from(JSON.stringify(report, null, 2) + '\n');
@@ -470,33 +614,49 @@ function writeResult(result) {
 function guarded(action) {
   if (finished) return;
   try { action(); } catch (error) {
-    writeResult({ status: error?.code === 'POINTER_CHANGED' ? 'POINTER_CHANGED' : 'READ_ERROR',
+    writeResult({ status: error?.code === 'POINTER_CHANGED' ? 'POINTER_CHANGED'
+      : /_CAP_REACHED$/.test(error?.detail_code ?? error?.code ?? '') ? 'INCOMPLETE_BOUND_REACHED' : 'READ_ERROR',
       error_code: errorCode(error), detail_code: error?.detail_code ?? null });
   }
+}
+
+function sampleChanges(sources, terminal = false) {
+  if (finished) return;
+  readLog();
+  const snapshot = readSnapshot(sources.join('+'));
+  const conditions = inspectSnapshot(snapshot);
+  if (pendingLifecycleEvidence && !firstTrigger) {
+    conditions.push({ kind: 'lifecycle_evidence', reconcile_epoch: pendingLifecycleEvidence.reconcile_epoch,
+      evidence: pendingLifecycleEvidence });
+    pendingLifecycleEvidence = null;
+  }
+  if (!firstTrigger && conditions.length) {
+    const [first, ...coObserved] = conditions;
+    captureTrigger(first.kind, { ...first, co_observed_conditions: coObserved }, snapshot, terminal);
+  }
+  if (finished) return;
+  const context = contextEvidence();
+  if (terminal || (firstTrigger && context)) completeObservation(context);
 }
 
 function processChanges() {
   eventTimer = null;
   if (finished) return;
+  if (performance.now() >= deadline) { sampleChanges(['deadline'], true); return; }
   const sources = [...pendingSources];
   pendingSources.clear();
-  if (++eventBatches > 64) { writeResult({ status: 'OBSERVATION_READ_CAP_REACHED' }); return; }
-  checkPointer();
-  readLog();
-  if (finished) return;
-  if (firstTrigger) {
-    const context = contextEvidence();
-    if (context) writeResult({ status: capturedStatus(), context_status: 'OBSERVED', context });
-    return;
-  }
-  if (!sources.some(source => source !== 'log')) return;
-  if (classificationReads >= maxClassificationReads) { writeResult({ status: 'OBSERVATION_READ_CAP_REACHED' }); return; }
-  classificationReads += 1;
-  const observedAt = now();
-  const current = backendClassification(readJson(paths.supervisor, 'Supervisor classification state'),
-    readJson(paths.coordinator, 'Coordinator classification state'));
-  if (current.classification !== 'BACKEND_READY')
-    captureTrigger('backend', { classification_observed_at_utc: observedAt, classification_observation: current });
+  eventBatches += 1;
+  lastScheduledSnapshotAt = performance.now();
+  sampleChanges(sources);
+}
+
+function scheduleChanges() {
+  if (finished || eventTimer) return;
+  // Fixed scheduling from the first pending notification, never a resettable
+  // trailing debounce: a busy writer cannot postpone snapshots indefinitely.
+  const delay = Math.max(100, lastScheduledSnapshotAt + snapshotIntervalMs - performance.now());
+  if (delay >= deadline - performance.now()) return;
+  eventTimer = setTimeout(() => guarded(processChanges), delay);
 }
 
 function onChange(source, eventType, filename) {
@@ -506,22 +666,17 @@ function onChange(source, eventType, filename) {
     pointer: ['current-instance.json'], log: ['editor.log'] };
   if (source === 'leases' && name && !/^[A-Za-z0-9._-]+\.json$/.test(name)) return;
   if (allowed[source] && name && !allowed[source].includes(name.toLowerCase())) return;
+  rawNotifications += 1;
   pendingSources.add(source);
-  if (!eventTimer) eventTimer = setTimeout(() => guarded(processChanges), 100);
+  scheduleChanges();
 }
 
 guarded(() => {
-  deadlineTimer = setTimeout(() => guarded(() => {
-    checkPointer();
-    if (logState) readLog();
-    if (finished) return;
-    const context = contextEvidence();
-    writeResult({ status: firstTrigger ? capturedStatus() : 'NO_WINDOW_OBSERVED',
-      context_status: firstTrigger ? (context ? 'OBSERVED' : 'NOT_OBSERVED_WITHIN_BOUND') : 'NOT_APPLICABLE', context });
-  }), Math.max(0, deadline - performance.now()));
+  deadlineTimer = setTimeout(() => guarded(() => sampleChanges(['deadline'], true)), Math.max(0, deadline - performance.now()));
   initializePaths();
-  baseline = readSnapshot('baseline');
   initializeLog();
+  baseline = readSnapshot('baseline');
+  const initialConditions = inspectSnapshot(baseline, true);
   const directories = [['supervisor', paths.supervisorRoot], ['coordinator', paths.coordinatorRoot],
     ['leases', paths.leaseRoot], ['pointer', path.dirname(pointerPath)], ['log', path.dirname(logState.path)]];
   for (const [source, directory] of directories) {
@@ -534,7 +689,7 @@ guarded(() => {
       return;
     }
   }
-  if (baseline.classification !== 'BACKEND_READY') captureTrigger('baseline', {});
+  if (initialConditions.length) captureTrigger('baseline', { initial_conditions: initialConditions }, baseline);
   // Close the baseline-to-watch registration gap without a periodic polling loop.
   if (!finished) { pendingSources.add('startup_gap'); processChanges(); }
 });
