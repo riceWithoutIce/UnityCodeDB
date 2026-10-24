@@ -19,6 +19,7 @@ namespace Rice.AI.Codedb.Editor
     {
         internal const int LeaseSchemaVersion = 1;
         internal const double HeartbeatIntervalSeconds = 5d;
+        internal const double OperationalObservationIntervalSeconds = 10d;
         internal const int ConcurrentUpgradeStatusReadAttempts = 12;
         internal const int ConcurrentUpgradeRetryDelayMilliseconds = 250;
         internal const int MaximumCurrentInstanceAvailabilityRecoveryAttempts = 3;
@@ -57,11 +58,14 @@ namespace Rice.AI.Codedb.Editor
         private static bool _packageFingerprintChanged;
         private static double _nextHeartbeatAt;
         private static double _nextReconcileAt;
+        private static double _nextOperationalObservationAt;
         private static int _reconcileInFlight;
         private static readonly PostProviderReconcileGate PostProviderReconcile =
             new PostProviderReconcileGate();
         private static int _leaseRefreshInFlight;
         private static int _prerequisiteRecheckInFlight;
+        private static int _operationalObservationInFlight;
+        private static int _operationalObservationPending;
         private static int _leasePrerequisiteCurrent;
         private static string _missingPrerequisiteFingerprint = string.Empty;
         private static AICodedbProductState _lastProductState = AICodedbProductState.Starting;
@@ -275,6 +279,8 @@ namespace Rice.AI.Codedb.Editor
                 BackgroundScheduler.SetMaintenanceSuspended(maintenanceSuspended);
                 SupervisorIntentAdapter.SetMaintenanceSuspended(maintenanceSuspended);
                 _nextHeartbeatAt = EditorApplication.timeSinceStartup + HeartbeatIntervalSeconds;
+                _nextOperationalObservationAt =
+                    EditorApplication.timeSinceStartup + OperationalObservationIntervalSeconds;
                 _initializationRetryCount = 0;
                 _initialReconcileNotBefore =
                     EditorApplication.timeSinceStartup + InitialReconcileDelaySeconds;
@@ -467,6 +473,7 @@ namespace Rice.AI.Codedb.Editor
                 else if (cachedMigrationAdmissionBlocked)
                     QueuePrerequisiteRecheck();
                 QueueLeaseRefresh();
+                QueueOperationalObservation();
             }
             finally
             {
@@ -4125,6 +4132,132 @@ namespace Rice.AI.Codedb.Editor
             {
                 Interlocked.Exchange(ref _leaseRefreshInFlight, 0);
             }
+        }
+
+        private static void QueueOperationalObservation()
+        {
+            if (!_initialized
+                || _quitting
+                || Volatile.Read(ref _reconcileInFlight) != 0
+                || Volatile.Read(ref _leasePrerequisiteCurrent) == 0
+                || string.IsNullOrWhiteSpace(_projectRoot)
+                || ShouldDeferSupervisorReconnect(
+                    EditorApplication.isCompiling,
+                    EditorApplication.isUpdating,
+                    EditorApplication.isPlayingOrWillChangePlaymode,
+                    Application.isPlaying))
+                return;
+
+            var now = EditorApplication.timeSinceStartup;
+            var pending = Volatile.Read(ref _operationalObservationPending) != 0;
+            if (!ShouldDispatchOperationalObservation(
+                    now,
+                    ref _nextOperationalObservationAt,
+                    false,
+                    Volatile.Read(ref _operationalObservationInFlight) != 0,
+                    ref pending))
+            {
+                if (pending)
+                    Interlocked.Exchange(ref _operationalObservationPending, 1);
+                return;
+            }
+
+            if (Interlocked.CompareExchange(ref _operationalObservationInFlight, 1, 0) != 0)
+            {
+                Interlocked.Exchange(ref _operationalObservationPending, 1);
+                return;
+            }
+            Interlocked.Exchange(ref _operationalObservationPending, 0);
+            var projectRoot = _projectRoot;
+            var task = SupervisorIntentAdapter.Dispatch(
+                AICodedbSupervisorRequestKind.ObserveStatus,
+                cancellationToken => SupervisorBridge.ObserveOperationalStatusAsync(
+                    projectRoot,
+                    cancellationToken),
+                true);
+            _ = task.ContinueWith(
+                completed => CompleteOperationalObservation(completed),
+                CancellationToken.None,
+                TaskContinuationOptions.ExecuteSynchronously,
+                TaskScheduler.Default);
+        }
+
+        private static void CompleteOperationalObservation(
+            Task<AICodedbSupervisorSnapshot> completed)
+        {
+            try
+            {
+                if (completed.IsCanceled)
+                    return;
+                if (completed.IsFaulted)
+                {
+                    RecordOperationalObservationFailure("TASK_FAULT");
+                    return;
+                }
+
+                var snapshot = completed.Result;
+                if (IsCompleteOperationalObservation(snapshot))
+                    RememberSupervisorSnapshot(snapshot);
+                else
+                    RecordOperationalObservationFailure(
+                        snapshot == null ? "NO_SNAPSHOT" : snapshot.ReasonCode);
+            }
+            catch (Exception exception)
+            {
+                RecordOperationalObservationFailure(exception.GetType().Name);
+            }
+            finally
+            {
+                Interlocked.Exchange(ref _operationalObservationInFlight, 0);
+            }
+        }
+
+        internal static bool IsCompleteOperationalObservation(
+            AICodedbSupervisorSnapshot snapshot)
+        {
+            return snapshot != null
+                   && snapshot.IsConnected
+                   && snapshot.HasOperationalReadinessObservation
+                   && snapshot.SupervisorProcessId > 0
+                   && !string.IsNullOrWhiteSpace(snapshot.SelectedInstanceId)
+                   && !string.IsNullOrWhiteSpace(snapshot.ActivationEpoch)
+                   && !string.IsNullOrWhiteSpace(snapshot.TargetGenerationId)
+                   && !string.IsNullOrWhiteSpace(snapshot.SelectedGenerationId)
+                   && !string.IsNullOrWhiteSpace(snapshot.RuntimeContractSha256)
+                   && !string.IsNullOrWhiteSpace(snapshot.SupervisorId)
+                   && !string.IsNullOrWhiteSpace(snapshot.OwnerEpoch);
+        }
+
+        private static void RecordOperationalObservationFailure(string reason)
+        {
+            var code = string.IsNullOrWhiteSpace(reason) ? "UNKNOWN" : reason;
+            if (code.Length > 80)
+                code = code.Substring(0, 80);
+            AICodedbLifecycleEvidence.RecordSourceStage(
+                "OPERATIONAL_OBSERVATION_FAILED_" + code);
+        }
+
+        internal static bool ShouldDispatchOperationalObservation(
+            double now,
+            ref double nextObservationAt,
+            bool maintenanceSuspended,
+            bool observationInFlight,
+            ref bool pending)
+        {
+            if (maintenanceSuspended)
+                return false;
+            if (now < nextObservationAt && !pending)
+                return false;
+
+            nextObservationAt = now + OperationalObservationIntervalSeconds;
+            if (observationInFlight)
+            {
+                pending = true;
+                return false;
+            }
+
+            pending = false;
+            return true;
         }
 
         private static async void QueuePrerequisiteRecheck()

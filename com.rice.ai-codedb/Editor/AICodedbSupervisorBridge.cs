@@ -1133,6 +1133,9 @@ namespace Rice.AI.Codedb.Editor
             AICodedbSupervisorSnapshot.Disconnected("NOT_CONNECTED", "The CodeDB Supervisor has not been contacted.");
         private Task<AICodedbSupervisorSnapshot> _inFlight;
         private WorkerCancellation _cancellation;
+        private Task<AICodedbSupervisorSnapshot> _observationInFlight;
+        private WorkerCancellation _observationCancellation;
+        private int _observationEpoch;
         private int _epoch;
         private bool _disposed;
         private string _connectedStatePath = string.Empty;
@@ -1172,6 +1175,47 @@ namespace Rice.AI.Codedb.Editor
                 _cancellation = cancellation;
                 _inFlight = ObserveWorkerAsync(worker, cancellation, epoch);
                 return _inFlight;
+            }
+        }
+
+        /// <summary>
+        /// Reads and authenticates an already-published Supervisor state without
+        /// starting, materializing, repairing, cleaning up, or taking ownership
+        /// of any runtime. This is intentionally separate from ReconnectAsync:
+        /// the Editor heartbeat may use it as a passive operational observation.
+        /// </summary>
+        internal Task<AICodedbSupervisorSnapshot> ObserveOperationalStatusAsync(
+            string projectRoot,
+            CancellationToken cancellationToken = default(CancellationToken))
+        {
+            if (cancellationToken.IsCancellationRequested)
+                return Task.FromCanceled<AICodedbSupervisorSnapshot>(cancellationToken);
+            if (string.IsNullOrWhiteSpace(projectRoot))
+                return Task.FromResult(AICodedbSupervisorSnapshot.Degraded(
+                    "INVALID_PROJECT_ROOT",
+                    "The Unity project root is empty."));
+
+            lock (_gate)
+            {
+                if (_disposed)
+                    return Task.FromResult(AICodedbSupervisorSnapshot.Disconnected(
+                        "DISPOSED",
+                        "The Unity Editor lifecycle is closing."));
+                if (_observationInFlight != null && !_observationInFlight.IsCompleted)
+                    return _observationInFlight;
+                if (_inFlight != null && !_inFlight.IsCompleted)
+                    return Task.FromResult(AICodedbSupervisorSnapshot.Degraded(
+                        "SUPERVISOR_RECONNECT_IN_FLIGHT",
+                        "Operational observation was deferred while Supervisor reconnect was in flight."));
+
+                var cancellation = new WorkerCancellation();
+                var epoch = ++_observationEpoch;
+                var worker = Task.Run(
+                    () => ObserveOperationalStatusWorker(projectRoot, cancellation.Source.Token),
+                    cancellation.Source.Token);
+                _observationCancellation = cancellation;
+                _observationInFlight = ObserveOperationalWorkerAsync(worker, cancellation, epoch);
+                return _observationInFlight;
             }
         }
 
@@ -1299,8 +1343,11 @@ namespace Rice.AI.Codedb.Editor
             lock (_gate)
             {
                 ++_epoch;
+                ++_observationEpoch;
                 if (_cancellation != null)
                     _cancellation.Cancel();
+                if (_observationCancellation != null)
+                    _observationCancellation.Cancel();
                 _cachedSnapshot = AICodedbSupervisorSnapshot.Disconnected(
                     "RECONNECT_REQUIRED",
                     "The Unity domain was reloaded; the Supervisor connection will be re-established asynchronously.");
@@ -1315,8 +1362,11 @@ namespace Rice.AI.Codedb.Editor
                     return;
                 _disposed = true;
                 ++_epoch;
+                ++_observationEpoch;
                 if (_cancellation != null)
                     _cancellation.Cancel();
+                if (_observationCancellation != null)
+                    _observationCancellation.Cancel();
                 _cachedSnapshot = AICodedbSupervisorSnapshot.Disconnected(
                     "DISPOSED",
                     "The Unity Editor lifecycle is closing.");
@@ -1378,6 +1428,104 @@ namespace Rice.AI.Codedb.Editor
             }
             cancellation.Dispose();
             return result;
+        }
+
+        private async Task<AICodedbSupervisorSnapshot> ObserveOperationalWorkerAsync(
+            Task<AICodedbSupervisorSnapshot> worker,
+            WorkerCancellation cancellation,
+            int epoch)
+        {
+            AICodedbSupervisorSnapshot result;
+            try
+            {
+                result = await worker.ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                result = AICodedbSupervisorSnapshot.Disconnected(
+                    "CANCELLED",
+                    "The operational observation was superseded by an Editor lifecycle boundary.");
+            }
+            catch (SupervisorMessageTooLargeException)
+            {
+                result = AICodedbSupervisorSnapshot.Blocked(
+                    "RESPONSE_TOO_LARGE",
+                    "The Supervisor response exceeds the IPC message limit.");
+            }
+            catch (InvalidOperationException exception)
+            {
+                result = AICodedbSupervisorSnapshot.Blocked(
+                    "INVALID_SUPERVISOR_EVIDENCE",
+                    exception.Message);
+            }
+            catch (KeyNotFoundException exception)
+            {
+                result = AICodedbSupervisorSnapshot.Blocked(
+                    "INVALID_SUPERVISOR_EVIDENCE",
+                    exception.Message);
+            }
+            catch (DecoderFallbackException exception)
+            {
+                result = AICodedbSupervisorSnapshot.Blocked(
+                    "INVALID_SUPERVISOR_EVIDENCE",
+                    "The Supervisor response is not valid UTF-8. " + exception.Message);
+            }
+            catch (Exception exception)
+            {
+                result = AICodedbSupervisorSnapshot.Degraded("BRIDGE_ERROR", exception.Message);
+            }
+
+            lock (_gate)
+            {
+                if (epoch == _observationEpoch && !_disposed)
+                {
+                    _observationInFlight = null;
+                    _observationCancellation = null;
+                }
+            }
+            cancellation.Dispose();
+            return result;
+        }
+
+        private static AICodedbSupervisorSnapshot ObserveOperationalStatusWorker(
+            string projectRoot,
+            CancellationToken cancellationToken)
+        {
+            AICodedbLifecycleEvidence.RecordWork(AICodedbLifecycleWorkKind.FileSystem);
+            AICodedbLifecycleEvidence.RecordWork(AICodedbLifecycleWorkKind.SynchronousIpc);
+            var normalizedRoot = AICodedbPaths.NormalizePath(projectRoot).TrimEnd('/', '\\');
+            try
+            {
+                var context = AICodedbPaths.CaptureExecutionContext();
+                var runtimeContract = AICodedbPackageRuntimeContractStore.Read(context.PackageRoot);
+                var statePath = AICodedbSupervisorLauncher.GetSupervisorStatePath(
+                    normalizedRoot,
+                    runtimeContract.ControlContract);
+                if (!File.Exists(statePath))
+                {
+                    return AICodedbSupervisorSnapshot.Disconnected(
+                        "SUPERVISOR_STATE_UNAVAILABLE",
+                        "No published project Supervisor state is available for passive observation.");
+                }
+
+                cancellationToken.ThrowIfCancellationRequested();
+                return ConnectSupervisorWorker(
+                    normalizedRoot,
+                    statePath,
+                    context.PackageRoot,
+                    runtimeContract,
+                    cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception exception)
+            {
+                return AICodedbSupervisorSnapshot.Degraded(
+                    "SUPERVISOR_OBSERVATION_FAILED",
+                    exception.Message);
+            }
         }
 
         private static AICodedbSupervisorSnapshot ConnectWorker(

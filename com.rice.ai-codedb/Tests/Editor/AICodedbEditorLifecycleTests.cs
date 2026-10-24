@@ -5356,6 +5356,95 @@ namespace Rice.AI.Codedb.Editor.Tests
         }
 
         [Test]
+        public void OperationalObservationCadence_CoalescesAtMostOnePendingRequest()
+        {
+            var nextObservationAt = 10d;
+            var pending = false;
+
+            Assert.That(AICodedbEditorLifecycle.ShouldDispatchOperationalObservation(
+                5d,
+                ref nextObservationAt,
+                false,
+                false,
+                ref pending), Is.False);
+            Assert.That(pending, Is.False);
+
+            Assert.That(AICodedbEditorLifecycle.ShouldDispatchOperationalObservation(
+                10d,
+                ref nextObservationAt,
+                false,
+                true,
+                ref pending), Is.False);
+            Assert.That(pending, Is.True);
+            Assert.That(nextObservationAt, Is.EqualTo(20d));
+
+            Assert.That(AICodedbEditorLifecycle.ShouldDispatchOperationalObservation(
+                11d,
+                ref nextObservationAt,
+                false,
+                false,
+                ref pending), Is.True);
+            Assert.That(pending, Is.False);
+            Assert.That(nextObservationAt, Is.EqualTo(21d));
+
+            Assert.That(AICodedbEditorLifecycle.ShouldDispatchOperationalObservation(
+                21d,
+                ref nextObservationAt,
+                true,
+                false,
+                ref pending), Is.False);
+        }
+
+        [Test]
+        public void OperationalObservationAcceptance_AllowsAuthenticatedNonReadyStates()
+        {
+            var contract = ReadPackageRuntimeContract();
+            var starting = CreateTerminalObservation(
+                contract,
+                1,
+                AICodedbSupervisorReadinessState.Starting,
+                "11111111111111111111111111111111");
+            var maintenance = CreateTerminalObservation(
+                contract,
+                2,
+                AICodedbSupervisorReadinessState.Maintenance,
+                "22222222222222222222222222222222");
+            var disconnected = AICodedbSupervisorSnapshot.Disconnected(
+                "SUPERVISOR_STATE_UNAVAILABLE",
+                "fixture");
+
+            Assert.That(AICodedbEditorLifecycle.IsCompleteOperationalObservation(starting), Is.True);
+            Assert.That(AICodedbEditorLifecycle.IsCompleteOperationalObservation(maintenance), Is.True);
+            Assert.That(AICodedbEditorLifecycle.IsCompleteOperationalObservation(disconnected), Is.False);
+        }
+
+        [Test]
+        public void OperationalObservationSource_IsReadOnlyAndDoesNotEnsureRuntime()
+        {
+            var source = File.ReadAllText(Path.Combine(
+                AICodedbPaths.PackageRootPath,
+                "Editor",
+                "AICodedbSupervisorBridge.cs"));
+            var start = source.IndexOf(
+                "private static AICodedbSupervisorSnapshot ObserveOperationalStatusWorker(",
+                StringComparison.Ordinal);
+            Assert.That(start, Is.GreaterThanOrEqualTo(0));
+            var end = source.IndexOf(
+                "private static AICodedbSupervisorSnapshot ConnectWorker(",
+                start,
+                StringComparison.Ordinal);
+            Assert.That(end, Is.GreaterThan(start));
+            var body = source.Substring(start, end - start);
+            Assert.That(body, Does.Contain("GetSupervisorStatePath"));
+            Assert.That(body, Does.Contain("ConnectSupervisorWorker"));
+            Assert.That(body, Does.Not.Contain("EnsureStartedAsync"));
+            Assert.That(body, Does.Not.Contain("SendCommand"));
+            Assert.That(body, Does.Not.Contain("materialize"));
+            Assert.That(body, Does.Not.Contain("cleanup"));
+            Assert.That(body, Does.Not.Contain("shutdown"));
+        }
+
+        [Test]
         public void SupervisorIntentAdapter_DispatchesIndependentIntentOffCallingThread()
         {
             var adapter = new AICodedbSupervisorIntentAdapter();
@@ -6913,7 +7002,9 @@ namespace Rice.AI.Codedb.Editor.Tests
                 observationId,
                 revision,
                 supervisorId,
-                ownerEpoch);
+                ownerEpoch,
+                AICodedbPackageRuntimeContract.CurrentOwnerIdentityVersion,
+                "abcdefabcdefabcdefabcdefabcdefab");
         }
 
         private static AICodedbCommandResult TerminalFailureResult()
