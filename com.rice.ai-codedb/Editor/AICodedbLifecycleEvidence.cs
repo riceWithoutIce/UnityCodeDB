@@ -958,6 +958,14 @@ namespace Rice.AI.Codedb.Editor
 
         private const string SessionStateKey = "Rice.AICodedb.S12.LifecycleEvidence";
         private static AICodedbLifecycleEvidenceCounter _counter;
+        // Domain-local supplementary evidence; never restored as product authority.
+        private static AICodedbManagerTransitionEvidence _managerTransitions;
+
+        internal static AICodedbManagerTransitionEvidence ManagerTransitions(string projectRoot)
+        {
+            return _managerTransitions ?? (_managerTransitions =
+                new AICodedbManagerTransitionEvidence(projectRoot));
+        }
 
         internal static void InitializeMainThread()
         {
