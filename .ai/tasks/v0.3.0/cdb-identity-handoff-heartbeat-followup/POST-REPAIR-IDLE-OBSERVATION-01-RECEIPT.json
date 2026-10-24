@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "task": "post-repair-idle-observation-01",
+  "run_authorization": "User: 批准",
+  "manual_start_confirmation": "Unity 已打开，Manager Ready，将保持静置",
+  "target": "CodedbTest_2",
+  "observer": ".ai/tasks/v0.3.0/cdb-identity-handoff-heartbeat-followup/observe-transition-once.mjs",
+  "observer_sha256_before_and_after": "9bbeb2c999541a2e7e35ec4df4b13af16b6a15baf1313217ab118e48a3bc3d8b",
+  "timeout_ms": 120000,
+  "invocations": 1,
+  "exit_code": 0,
+  "stdout": "{\"status\":\"NO_EVENT_WITHIN_BOUND\",\"artifact\":\".artifacts/tests/identity-handoff-heartbeat/post-repair-observation-2026-10-24T04-04-25-022Z-beeec5/result.json\",\"sha256\":\"20279406c64d84823b69234af36673c01321814c2458b997026d5b76c841c97e\"}\n",
+  "stderr_observed": "",
+  "artifact": ".artifacts/tests/identity-handoff-heartbeat/post-repair-observation-2026-10-24T04-04-25-022Z-beeec5/result.json",
+  "artifact_sha256": "20279406c64d84823b69234af36673c01321814c2458b997026d5b76c841c97e",
+  "artifact_sha256_independently_recomputed": true,
+  "retries": 0,
+  "mcp_calls": 0,
+  "consumer_mutations_by_this_task": 0,
+  "post_exit_consumer_reads": 0
+}
