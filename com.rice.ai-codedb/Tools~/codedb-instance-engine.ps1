@@ -5002,6 +5002,125 @@ function Get-InstanceRetainedMcpInstallHolders {
     }
 }
 
+function Assert-ProjectInstallSupervisorQuarantinePair {
+    param(
+        [Parameter(Mandatory = $true)][string]$StatePath,
+        [Parameter(Mandatory = $true)][string]$LockPath,
+        [Parameter(Mandatory = $true)]$Manifest,
+        [Parameter(Mandatory = $true)][string]$ProjectRoot,
+        [Parameter(Mandatory = $true)][string]$Runtime,
+        [Parameter(Mandatory = $true)][string]$Label
+    )
+
+    foreach ($path in @($StatePath, $LockPath)) {
+        Assert-NoReparsePoint -Path $path -Root $Runtime -Label "$Label path"
+        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+            throw "$Label is missing its paired record."
+        }
+        if ((Get-Item -LiteralPath $path).Length -gt 256 * 1024) {
+            throw "$Label exceeds its bounded record size."
+        }
+    }
+    $state = (Read-BoundedJsonDocument -Path $StatePath -Label "$Label state" -MaximumBytes (256 * 1024)).Document
+    $owner = (Read-BoundedJsonDocument -Path $LockPath -Label "$Label lock" -MaximumBytes (256 * 1024)).Document
+    $control = $Manifest.ControlContract
+    $null = Assert-InstanceControlContractIdentity -ControlContract $control
+    $projectIdentity = Get-MaterializerProjectIdentity -ProjectRoot $ProjectRoot
+    $expectedPipe = Get-RemoveIntegrationExpectedPipeName -ProjectRoot $ProjectRoot -NamespacePath $Runtime
+    $documents = @($state, $owner)
+    $commonFields = @(
+        "schema_version", "evidence_schema_version", "managed_by", "role", "root",
+        "project_identity", "runtime", "control_contract_id", "control_contract_version",
+        "control_contract_schema_version", "control_contract_sha256", "control_namespace",
+        "owner_identity_version", "activation_epoch", "pipe_name", "generation_id",
+        "target_generation_id", "selected_generation_id", "selected_instance_id",
+        "runtime_contract_sha256", "supervisor_protocol_version", "generation_disposition",
+        "lifecycle_id", "supervisor_id", "owner_epoch", "supervisor_pid"
+    )
+    foreach ($document in $documents) {
+        $null = Assert-JsonObject -Value $document -Label $Label
+        $schemaVersion = Get-RequiredJsonInt32 -Object $document -Name "schema_version" -Label $Label
+        $evidenceSchemaVersion = Get-RequiredJsonInt32 -Object $document -Name "evidence_schema_version" -Label $Label
+        $managedBy = Get-RequiredJsonString -Object $document -Name "managed_by" -Label $Label
+        $role = Get-RequiredJsonString -Object $document -Name "role" -Label $Label
+        $root = Get-RequiredJsonString -Object $document -Name "root" -Label $Label
+        $identity = Get-RequiredJsonString -Object $document -Name "project_identity" -Label $Label
+        $runtimeValue = Get-RequiredJsonString -Object $document -Name "runtime" -Label $Label
+        $contractId = Get-RequiredJsonString -Object $document -Name "control_contract_id" -Label $Label
+        $contractVersion = Get-RequiredJsonInt32 -Object $document -Name "control_contract_version" -Label $Label
+        $contractSchemaVersion = Get-RequiredJsonInt32 -Object $document -Name "control_contract_schema_version" -Label $Label
+        $contractSha = Get-RequiredJsonString -Object $document -Name "control_contract_sha256" -Label $Label
+        $namespace = Get-RequiredJsonString -Object $document -Name "control_namespace" -Label $Label
+        $ownerIdentityVersion = Get-RequiredJsonInt32 -Object $document -Name "owner_identity_version" -Label $Label
+        $activationEpoch = Get-RequiredJsonString -Object $document -Name "activation_epoch" -Label $Label
+        $pipeName = Get-RequiredJsonString -Object $document -Name "pipe_name" -Label $Label
+        $generationId = Get-RequiredJsonString -Object $document -Name "generation_id" -Label $Label
+        $targetGenerationId = Get-RequiredJsonString -Object $document -Name "target_generation_id" -Label $Label
+        $selectedGenerationId = Get-RequiredJsonString -Object $document -Name "selected_generation_id" -Label $Label
+        $selectedInstanceId = Get-RequiredJsonString -Object $document -Name "selected_instance_id" -Label $Label
+        $runtimeContractSha = Get-RequiredJsonString -Object $document -Name "runtime_contract_sha256" -Label $Label
+        $protocolVersion = Get-RequiredJsonInt32 -Object $document -Name "supervisor_protocol_version" -Label $Label
+        $generationDisposition = Get-RequiredJsonString -Object $document -Name "generation_disposition" -Label $Label
+        $lifecycleId = Get-RequiredJsonString -Object $document -Name "lifecycle_id" -Label $Label
+        $supervisorId = Get-RequiredJsonString -Object $document -Name "supervisor_id" -Label $Label
+        $ownerEpoch = Get-RequiredJsonString -Object $document -Name "owner_epoch" -Label $Label
+        $supervisorPid = Get-RequiredJsonInt32 -Object $document -Name "supervisor_pid" -Label $Label
+        $validIdentity = $schemaVersion -eq 3 -and $evidenceSchemaVersion -eq 1 -and
+            $managedBy -ceq $script:ManagedBy -and $role -ceq "project-local-supervisor" -and
+            (Test-RemoveIntegrationPathEqual -Left $root -Right $ProjectRoot) -and $identity -ceq $projectIdentity -and
+            (Test-RemoveIntegrationPathEqual -Left $runtimeValue -Right $Runtime) -and
+            $contractId -ceq $control.Id -and $contractVersion -eq $control.Version -and
+            $contractSchemaVersion -eq $control.SchemaVersion -and $contractSha -ceq $control.Sha256 -and
+            (Test-RemoveIntegrationPathEqual -Left $namespace -Right $Runtime) -and
+            $ownerIdentityVersion -eq $script:InstanceOwnerIdentityVersion -and $activationEpoch -cmatch '^[0-9a-f]{32}$' -and
+            $pipeName -ieq $expectedPipe -and $generationId -cmatch '^[A-Za-z0-9._-]{1,64}$' -and
+            $targetGenerationId -cmatch '^[A-Za-z0-9._-]{1,64}$' -and $selectedGenerationId -cmatch '^[A-Za-z0-9._-]{1,64}$' -and
+            $generationId -ceq $selectedGenerationId -and $selectedInstanceId -cmatch '^[0-9a-f]{32}$' -and
+            $runtimeContractSha -cmatch '^[0-9a-f]{64}$' -and $protocolVersion -eq 3 -and
+            $generationDisposition -cin @("CURRENT", "TRUSTED_PREVIOUS") -and
+            (($generationDisposition -ceq "CURRENT") -eq ($generationId -ceq $targetGenerationId)) -and
+            $lifecycleId -cmatch '^[A-Za-z0-9._-]{1,128}$' -and $supervisorId -cmatch '^[A-Za-z0-9._-]{1,128}$' -and
+            $ownerEpoch -cmatch '^[0-9a-f]{32}$' -and
+            $supervisorPid -gt 0
+        if (-not $validIdentity) {
+            throw "$Label does not match the reviewed historical Supervisor identity."
+        }
+        $evidence = Get-RequiredJsonPropertyValue -Object $document -Name "owner_evidence" -Label $Label
+        if ((Get-RequiredJsonInt32 -Object $evidence -Name "schema_version" -Label "$Label process evidence") -ne 1 -or
+            (Get-RequiredJsonInt32 -Object $evidence -Name "pid" -Label "$Label process evidence") -ne
+                (Get-RequiredJsonInt32 -Object $document -Name "supervisor_pid" -Label $Label) -or
+            (Get-RequiredJsonString -Object $evidence -Name "process_start_identity" -Label "$Label process evidence") -cnotmatch '^[0-9]{1,32}$' -or
+            -not [IO.Path]::IsPathRooted((Get-RequiredJsonString -Object $evidence -Name "executable_path" -Label "$Label process evidence")) -or
+            (Get-RequiredJsonString -Object $evidence -Name "argv_sha256" -Label "$Label process evidence") -cnotmatch '^[0-9a-f]{64}$' -or
+            (Get-RequiredJsonString -Object $evidence -Name "command_line_sha256" -Label "$Label process evidence") -cnotmatch '^[0-9a-f]{64}$') {
+            throw "$Label process evidence is malformed."
+        }
+    }
+    foreach ($field in $commonFields) {
+        $left = $state.PSObject.Properties[$field].Value
+        $right = $owner.PSObject.Properties[$field].Value
+        $equal = if ($field -in @('root', 'runtime', 'control_namespace')) {
+            Test-RemoveIntegrationPathEqual -Left $left -Right $right
+        } else { $left -ceq $right }
+        if (-not $equal) { throw "$Label state and lock disagree on $field." }
+    }
+    $stateEvidence = Get-RequiredJsonPropertyValue -Object $state -Name "owner_evidence" -Label "$Label state"
+    $ownerEvidence = Get-RequiredJsonPropertyValue -Object $owner -Name "owner_evidence" -Label "$Label lock"
+    if (($stateEvidence.pid -ne $ownerEvidence.pid) -or
+        $stateEvidence.process_start_identity -cne $ownerEvidence.process_start_identity -or
+        -not (Test-RemoveIntegrationPathEqual -Left $stateEvidence.executable_path -Right $ownerEvidence.executable_path) -or
+        $stateEvidence.argv_sha256 -cne $ownerEvidence.argv_sha256 -or
+        $stateEvidence.command_line_sha256 -cne $ownerEvidence.command_line_sha256) {
+        throw "$Label state and lock identify different owners."
+    }
+    # Historical identity is evidence of an old owner, never selection authority.
+    # Keep the original process check; neither quarantine naming nor age proves exit.
+    Assert-RemoveIntegrationV2ProcessAbsent `
+        -ProcessId (Get-RequiredJsonInt32 -Object $state -Name "supervisor_pid" -Label "$Label state") `
+        -RecordedStartIdentity (Get-RequiredJsonString -Object $stateEvidence -Name "process_start_identity" -Label "$Label process evidence") `
+        -Label "$Label original Supervisor owner"
+}
+
 function Assert-ProjectInstallExecutionAdmission {
     # Called only by the existing project-lock owner, before recovery or a
     # candidate is created. History is observation, never a replacement owner.
@@ -5086,8 +5205,20 @@ function Assert-ProjectInstallExecutionAdmission {
     $histories = @{}
     $historyDocuments = @{}
     $maps = New-Object System.Collections.Generic.List[object]
+    $quarantine = @{}
     foreach ($item in @(Get-ChildItem -LiteralPath $runtime -Force -ErrorAction Stop)) {
         Assert-NoReparsePoint -Path $item.FullName -Root $ProjectRoot -Label 'Install Supervisor evidence'
+        if (-not $item.PSIsContainer -and
+            $item.Name -cmatch '^(supervisor-state\.json|supervisor\.lock)\.stale\.([0-9]{1,17}\.[0-9a-f]{32})$') {
+            if ($item.Length -gt 256 * 1024) { throw 'Install Supervisor quarantine evidence exceeds its bounded size.' }
+            $kind = $Matches[1]
+            $suffix = $Matches[2]
+            if (-not $quarantine.ContainsKey($suffix)) { $quarantine[$suffix] = @{} }
+            if ($quarantine.Count -gt 32) { throw 'Install Supervisor quarantine pair count exceeds its bounded limit.' }
+            if ($quarantine[$suffix].ContainsKey($kind)) { throw 'Install Supervisor quarantine contains a duplicate record.' }
+            $quarantine[$suffix][$kind] = $item.FullName
+            continue
+        }
         if ($item.Name -cin @('supervisor-events.jsonl','supervisor-error.json')) { continue }
         if (-not $item.PSIsContainer -and $item.Name -ceq 'operation.json') { continue }
         if (-not $item.PSIsContainer -or $item.Name -cnotin @('operation-history','manager-actions')) {
@@ -5126,6 +5257,19 @@ function Assert-ProjectInstallExecutionAdmission {
                 $maps.Add($document)
             }
         }
+    }
+    foreach ($suffix in $quarantine.Keys) {
+        $pair = $quarantine[$suffix]
+        if (-not $pair.ContainsKey('supervisor-state.json') -or -not $pair.ContainsKey('supervisor.lock')) {
+            throw 'Install Supervisor quarantine requires a complete state and lock pair.'
+        }
+        Assert-ProjectInstallSupervisorQuarantinePair `
+            -StatePath $pair['supervisor-state.json'] `
+            -LockPath $pair['supervisor.lock'] `
+            -Manifest $Manifest `
+            -ProjectRoot $ProjectRoot `
+            -Runtime $runtime `
+            -Label ('Install Supervisor quarantine ' + $suffix)
     }
     foreach ($map in $maps) {
         foreach ($operationId in $map.operation_ids) {
