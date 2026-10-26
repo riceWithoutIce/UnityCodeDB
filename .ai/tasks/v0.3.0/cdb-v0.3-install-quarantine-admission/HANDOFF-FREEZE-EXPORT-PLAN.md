@@ -1,6 +1,6 @@
 # Repaired candidate freeze and export preparation
 
-Date: 2026-10-26. Status: AUTHORIZED / LOCAL_EXECUTION_IN_PROGRESS.
+Date: 2026-10-26. Status: COMPLETE / LOCAL_EXPORT_AND_FOCUSED_ARTIFACT_PASS.
 Scope: prepare the next local commit/export gate after HANDOFF-VERIFICATION.md.
 No product edits, commit, export, delivery, Unity operation or real Install were
 performed in the preceding preparation. Subsequent user authorization:
@@ -11,9 +11,9 @@ consumer delivery and real Install remain excluded.
 
 - Checkout: `<repository-root>/.worktrees/cdb-v03-install-quarantine-admission`.
 - Branch: `codex/install-quarantine-admission`.
-- HEAD: `d84b5ca88b1adb57748b2988aa79cc9c7e6e8be9`.
-- Existing HEAD includes quarantine admission and owned-child closure repairs.
-  Uncommitted changes add prospective pre-child evidence and candidate-to-normal
+- Pre-freeze HEAD: `d84b5ca88b1adb57748b2988aa79cc9c7e6e8be9`.
+- That baseline includes quarantine admission and owned-child closure repairs.
+  The then-uncommitted changes add prospective pre-child evidence and candidate-to-normal
   ownership handoff. Their reviewed hashes still match the result records.
 - Prior candidate `11056964da1143955ed69a067361622799e3d6f2` and its successful
   export/delivery are historical. They do not include these repairs. Do not
@@ -135,3 +135,107 @@ preparation or proposed local export. Human compile/Ready, real Install,
 close/reopen, Uninstall/Fresh Install and target-client status/query remain
 separate acceptance steps. A clean-baseline PASS cannot close historical
 recovery, Manager fluctuations, formal response identity or release readiness.
+
+## Authorized execution result
+
+One candidate commit and one successful export, followed by exact-artifact
+focused verification. A local record-only commit may update this already
+allowlisted plan/result; it does not change the frozen Package identity below.
+
+| Identity | Result |
+| --- | --- |
+| Frozen candidate commit | `8f8971dd8ac5e940ecf70d53dbc2781dcd4f0c52` |
+| Candidate parent | `d84b5ca88b1adb57748b2988aa79cc9c7e6e8be9` |
+| Package Git tree | `423c60ae97c54306c99ff881a9d92af112b9af79` |
+| Package / generation | `0.3.0-preview.5` / `poc.44` |
+| Complete inventory | 674 files |
+| ZIP size | 3,518,561 bytes |
+| ZIP SHA-256 | `9e599f4df559b4d38916fb551ada1848674db0d81155d2633faba38b2de8087d` |
+| Generation manifest SHA-256 | `f7ff1d0777b6d7e4daa846139b22bdf86686e7778234a2a7e8264f6d61694fbb` |
+| Stable wrapper SHA-256 | `a54bbd3abaa2007597757b568877be8f86b1334e27c54fd186a3b1f3c853bb8e` |
+| Runtime contract SHA-256 | `ebf044f122f8fe878682caf5dee8ba8adb71068ea8bd8d24b5d720cee591acd5` |
+
+Pre-freeze path-provenance and instance-decoder binding gates PASS; Windows
+PowerShell 5.1 parsed seven directly relevant scripts; both modified MJS files
+passed Node syntax; unstaged/staged whitespace checks PASS. Exact staged path
+allowlist: 14. All 674 committed Package file bytes equal working bytes; there
+was no Git normalization difference in this freeze. Immutable payload Git blobs
+match the baseline. The primary checkout's pre-existing 45 modified/untracked
+files, their hashes, status and HEAD remain unchanged.
+
+Exporter source matched its frozen Git blob. Production payload admission and
+Package byte closure passed for both commit-staged Package and exact ZIP, with
+62 declared payload files and zero mismatches. Native verification was
+VerifyOnly, without native compilation or daemon launch. Both full exported
+inventories match all 674 frozen Git blobs.
+
+Artifact:
+`<worktree-root>/.artifacts/tests/install-handoff/export-8f8971d/com.rice.ai-codedb.zip`.
+Canonical execution receipts:
+`<worktree-root>/.artifacts/tests/install-handoff/evidence-8f8971d/`.
+Preflight/staged/committed manifests and execution helpers:
+`<worktree-root>/.artifacts/tests/install-handoff/preflight-20261026-01/`.
+These generated copies are Git-ignored; this concise result is tracked.
+
+### Artifact-level semantic evidence
+
+- Handoff: 42 checks PASS; receipt `handoff-02-result.json`, SHA-256
+  `35bde109157b7653e8d8e5da0419d389f79efbae847c603a8c4e9dcb044cd54e`.
+- Production pre-child writer -> locked Install admission: 12 checks PASS;
+  receipt `prechild-02-result.json`, SHA-256
+  `bb1327ce89491e7ae21547af475ec58bae2aee71a5a58ff363c25aede6d0f19b`.
+- All test input manifests bind the frozen candidate and extracted Package
+  hashes. All 674 Package inputs remain unchanged after the checks. Provider,
+  Unity, MCP and real Install execution counts are zero. Evidence is HARNESS;
+  synthetic external observations do not establish actual lifecycle readiness.
+- Unchanged inherited evidence is reused with explicit implementation binding:
+  25 producer function bodies and finishOperation are identical to d84b5ca;
+  six related files are byte-identical, including materializer, C# reader,
+  strict JSON and old reader tests. Of the existing engine functions, 128 are
+  unchanged; only candidate construction changes, plus the new handoff helper.
+  The prior 11/54/27 producer/PowerShell/C# checks are reused, not rerun or
+  relabeled as fresh artifact test executions. See
+  `inherited-producer-reader-binding.json` and
+  `inherited-engine-reader-binding.json`.
+
+### Local layout and mechanical corrections
+
+Path-length preflight preceded semantic execution. To keep the original test
+root restrictions within the existing owning worktree, the same exact ZIP was
+also extracted into `<worktree-root>/.artifacts/h/`. All 674 files were compared
+against frozen blobs before testing. Three required task helpers were emitted
+from the same commit at their original relative paths and hash-verified. No
+working Package code was substituted, no root guard changed, and no redirect,
+system temp or external output fallback was used. The short tree is ACTIVE
+test evidence owned by this task; review it for cleanup after delivery and
+acceptance evidence supersede it. The ZIP is the canonical candidate artifact.
+
+The initial test host startup failed before an input manifest, production module
+or assertions: direct Node spawn inherited PowerShell 7 module paths, and
+PowerShell 5.1 could not load Get-FileHash. The original exit-1 receipt, stderr
+and its tmp/local-only output remain preserved. Read-only diagnosis confirmed
+the target Utility module existed. A child-local PSModulePath bound to the
+target host's own system Modules directory fixed command startup, without
+changing Package code or the parent environment. The successful run used fresh
+handoff output `b`; original output `a` is retained. This is a pre-semantic
+command-environment correction, not a repeated failed product assertion.
+
+Two other read/report construction issues were corrected: a PowerShell foreach
+pipeline parse error before path reporting, and decoding the existing UTF-16LE
+export log as UTF-8. Both original errors and resolutions are recorded in
+`mechanical-corrections.json`. No re-export, artifact repair or semantic failure
+replay occurred. The broad paused readmission fixture was not rerun.
+
+### Remaining acceptance
+
+Local candidate freeze, exact export, byte/production closure and the affected
+artifact-level HARNESS checks PASS. This does not close the normal real Install
+lifecycle, historical Test3 UNKNOWN recovery, Manager fluctuation BUG, formal
+response identity or release acceptance. No external project was modified,
+Package delivered, Unity opened/closed, backend started, real MCP called,
+Install/Uninstall attempted, push/tag/board update or Release performed.
+
+Next: agree one clean acceptance baseline and the exact delivery/reference plan.
+Only after that delivery is authorized and Unity is confirmed closed should
+the candidate be copied. Retain Test3 as historical failure evidence; do not
+erase its UNKNOWN records to turn it into a nominally clean acceptance baseline.
