@@ -2766,6 +2766,56 @@ function Get-ValidatedInstanceAvailabilityEvidence {
     return [pscustomobject]@{ Path = $path; Document = $document; VerifiedAt = $verified }
 }
 
+function Complete-InstanceCandidateWatchHandoff {
+    param(
+        [Parameter(Mandatory = $true)][string]$ProjectRoot,
+        [Parameter(Mandatory = $true)][string]$InstanceRoot,
+        [Parameter(Mandatory = $true)][string]$GenerationRoot,
+        [Parameter(Mandatory = $true)][ref]$LifecycleId,
+        [Parameter(Mandatory = $true)][ref]$HandoffState,
+        [AllowNull()][scriptblock]$WhileRunning
+    )
+
+    # The same lifecycle is used by AICodedbSupervisorLauncher. Keep the
+    # candidate's exclusive verification owner separate from normal operation.
+    $normalLifecycleId = 'unity-bridge'
+    if ($PocFixture) {
+        $LifecycleId.Value = $normalLifecycleId
+        $HandoffState.Value = 'normal_ready'
+        return
+    }
+    $manager = Join-Path $GenerationRoot 'scripts\manage-codedb-project-watch.ps1'
+    $HandoffState.Value = 'candidate_releasing'
+    $null = Invoke-InstancePowerShellScript `
+        -ScriptPath $manager -ProjectRoot $ProjectRoot -InstanceRoot $InstanceRoot `
+        -Arguments @('-Action', 'Stop', '-ExpectedLifecycleId', $LifecycleId.Value) `
+        -TimeoutMilliseconds 30000 -WhileRunning $WhileRunning
+
+    # After confirmed release, any new execution belongs to the normal lifecycle.
+    # A failed/unknown start must not be cleaned up using the former candidate id.
+    $HandoffState.Value = 'candidate_released'
+    $LifecycleId.Value = $normalLifecycleId
+    $HandoffState.Value = 'normal_starting'
+    $result = Invoke-InstancePowerShellScript `
+        -ScriptPath $manager -ProjectRoot $ProjectRoot -InstanceRoot $InstanceRoot `
+        -Arguments @('-Action', 'Ensure', '-LifecycleId', $normalLifecycleId, '-RequireNewOwner') `
+        -WhileRunning $WhileRunning
+    # The watch manager also echoes the Coordinator CLI output. Its final JSON
+    # line is the checked start result; do not reinterpret an exit code as Ready.
+    $lines = @($result.StandardOutput -split "`r?`n" | Where-Object { $_.TrimStart().StartsWith('{') } | Select-Object -Last 1)
+    if ($lines.Count -ne 1) { throw 'Candidate watch handoff did not return normal-owner readiness.' }
+    $status = ConvertFrom-StrictJsonText -Text $lines[0] -Label 'candidate watch handoff'
+    if ((Get-RequiredJsonString -Object $status -Name 'action' -Label 'candidate watch handoff') -cne 'started' -or
+        (Get-RequiredJsonString -Object $status -Name 'lifecycle_id' -Label 'candidate watch handoff') -cne $normalLifecycleId -or
+        (Get-RequiredJsonBoolean -Object $status -Name 'exclusive_lifecycle' -Label 'candidate watch handoff') -or
+        (Get-RequiredJsonString -Object $status -Name 'provider_state' -Label 'candidate watch handoff') -cne 'ready' -or
+        (Get-RequiredJsonString -Object $status -Name 'adapter_state' -Label 'candidate watch handoff') -cne 'watching') {
+        throw 'Candidate watch handoff did not establish a new non-exclusive normal owner.'
+    }
+    $HandoffState.Value = 'normal_ready'
+    Write-Host '[PHASE CANDIDATE_HANDOFF] READY - exclusive verification owner released; normal watch owner ready.'
+}
+
 function New-VerifiedInstanceCandidate {
     param(
         [Parameter(Mandatory = $true)]$Manifest,
@@ -2793,6 +2843,8 @@ function New-VerifiedInstanceCandidate {
     }
     $lease = $null
     $lifecycleId = "candidate-$instanceId"
+    $candidateLifecycleId = $lifecycleId
+    $handoffState = 'candidate_active'
     try {
         # The existing materializer staging writer durably publishes the full
         # instance/action association before the candidate namespace appears.
@@ -2839,6 +2891,11 @@ function New-VerifiedInstanceCandidate {
             -WhileRunning $(if ($PocFixture) { $null } else { $leaseHeartbeat })
         $null = Write-InstanceAvailabilityEvidence -ProjectRoot $ProjectRoot -InstanceRoot $instanceRoot -InstanceId $instanceId -Probe $probe
         if ($TestFailInstanceCandidate) { throw "Injected candidate verification failure before activation." }
+        Complete-InstanceCandidateWatchHandoff `
+            -ProjectRoot $ProjectRoot -InstanceRoot $instanceRoot -GenerationRoot $GenerationRoot `
+            -LifecycleId ([ref]$lifecycleId) `
+            -HandoffState ([ref]$handoffState) `
+            -WhileRunning $(if ($PocFixture) { $null } else { $leaseHeartbeat })
         return [pscustomobject]@{
             InstanceId = $instanceId
             InstanceRelativePath = $relativePath
@@ -2847,6 +2904,8 @@ function New-VerifiedInstanceCandidate {
             ManifestPath = $manifestPath
             ManifestSha256 = Get-FileSha256 -Path $manifestPath
             LifecycleId = $lifecycleId
+            CandidateLifecycleId = $candidateLifecycleId
+            HandoffState = $handoffState
             ProbeLeasePath = if ($null -eq $lease) { $null } else { $lease.Path }
             ExecutionObservationComplete = $true
         }
@@ -2857,7 +2916,8 @@ function New-VerifiedInstanceCandidate {
             Write-Warning 'Candidate retained without cleanup because its execution effects are unproved.'
             throw $originalFailure
         }
-        if (Test-Path -LiteralPath $instanceRoot -PathType Container) {
+        $candidateExists = Test-Path -LiteralPath $instanceRoot -PathType Container
+        if ($candidateExists -and ($handoffState -in @('candidate_active'))) {
             $candidateEvidence = $null
             try {
                 $candidateEvidence = Get-ValidatedRetiredInstance `
@@ -2869,7 +2929,7 @@ function New-VerifiedInstanceCandidate {
                 if (-not $PocFixture) {
                     $manager = Join-Path $GenerationRoot "scripts\manage-codedb-project-watch.ps1"
                     try {
-                        $null = Invoke-InstancePowerShellScript -ScriptPath $manager -ProjectRoot $ProjectRoot -InstanceRoot $instanceRoot -Arguments @("-Action", "Stop", "-ExpectedLifecycleId", $lifecycleId) -TimeoutMilliseconds 30000
+                        $null = Invoke-InstancePowerShellScript -ScriptPath $manager -ProjectRoot $ProjectRoot -InstanceRoot $instanceRoot -Arguments @("-Action", "Stop", "-ExpectedLifecycleId", $candidateLifecycleId) -TimeoutMilliseconds 30000
                         $stopSucceeded = $true
                     } catch {
                         Write-Warning "Candidate-owned watcher cleanup remains pending: $($_.Exception.Message)"

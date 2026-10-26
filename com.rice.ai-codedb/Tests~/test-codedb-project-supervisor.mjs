@@ -368,7 +368,7 @@ if (process.argv[2] === "--s32-disposition-fixture") {
     assert.ok(start >= 0 && end > start, name);
     return lines.slice(start, end).join("\n");
   };
-  const names = ["ensureCoordinator", "buildWatchServiceProfile", "coordinatorServiceMismatch", "resolveOperationalReadiness",
+  const names = ["certifyNoChildBeforeCoordinatorAdmission", "ensureCoordinator", "buildWatchServiceProfile", "coordinatorServiceMismatch", "resolveOperationalReadiness",
     "coordinatorProcessMayBeAlive", "createCoordinatorFailure", "sanitizeCoordinatorFailureCategory",
     "prepareOperationChildEvidence", "operationChildCloseObserved", "recordChildEvidence", "publicOperation",
     "validatePersistedOperation", "validatePersistedChild", "compactResult", "commandExitCode", "truncate",
@@ -402,7 +402,7 @@ if (process.argv[2] === "--s32-disposition-fixture") {
   const producer = vm.runInNewContext(names.map(source).join("\n")
     + "\nlet activeOperation=null;const state={};let retirementReason='';let shuttingDown=false;let handoffTimer=null;"
     + "\nconst rememberOperation=value=>persistOperation(context,value);\n"+finish
-    + "\n({ensureCoordinator,buildWatchServiceProfile,prepareOperationChildEvidence,recordChildEvidence,finishOperation,publicOperation,persistOperation,validatePersistedOperation})",sandbox);
+    + "\n({certifyNoChildBeforeCoordinatorAdmission,ensureCoordinator,buildWatchServiceProfile,prepareOperationChildEvidence,recordChildEvidence,finishOperation,publicOperation,persistOperation,validatePersistedOperation})",sandbox);
   context.watchService=producer.buildWatchServiceProfile(project,fixtureInstance);
   assert.match(text,/runtime_contract_sha256: context\.runtimeContractSha256,\s+execution_disposition: "UNKNOWN",\s+child: null/);
   const cases=[];
@@ -426,6 +426,47 @@ if (process.argv[2] === "--s32-disposition-fixture") {
   await producer.ensureCoordinator(context,legacy);
   assert.equal(legacy.execution_disposition,undefined);assert.equal(producer.publicOperation(legacy).execution_disposition,"UNKNOWN");
   await save("legacy-missing",legacy);
+  let mismatchStatus={...readyStatus,exclusive_lifecycle:true,lifecycle_id:"other-lifecycle"};
+  sandbox.requestCoordinatorStatus=async()=>mismatchStatus;
+  const mismatch=fresh();
+  mismatch.name="materialize:Probe";
+  mismatch.key=JSON.stringify(["materialize:Probe", "Probe"]);
+  await assert.rejects(()=>producer.ensureCoordinator(context,mismatch),/configuration mismatch/);
+  assert.equal(mismatch.execution_disposition,"NO_CHILD");
+  assert.equal(mismatch.error_code,"COORDINATOR_PRE_ADMISSION_FAILURE");
+  assert.equal(mismatch.child,null);
+  await producer.finishOperation(mismatch,null,new Error("configuration mismatch"));
+  assert.equal(mismatch.state,"failed");
+  assert.equal(mismatch.execution_disposition,"NO_CHILD");
+  await save("pre-admission-mismatch-no-child", mismatch);
+  const persistedMismatch = JSON.parse(fs.readFileSync(
+    path.join(context.operationHistoryPath, `${mismatch.operation_id}.json`), "utf8"));
+  assert.equal(persistedMismatch.execution_disposition, "NO_CHILD");
+  assert.equal(persistedMismatch.error_code, "COORDINATOR_PRE_ADMISSION_FAILURE");
+  for (const overrides of [
+    {state:"failed"}, {phase:"child_running"}, {execution_disposition:"CHILD_ADMITTED"},
+    {child:{pid:99}}, {child_execution:{}}, {execution_disposition:undefined}
+  ]) {
+    const unresolved = {...fresh(), ...overrides};
+    const before = JSON.stringify(unresolved);
+    await assert.rejects(() => producer.ensureCoordinator(context, unresolved), /configuration mismatch/);
+    assert.equal(JSON.stringify(unresolved), before, "Existing execution evidence must remain unchanged");
+  }
+  const persistenceFailure = fresh();
+  persistenceFailure.error_code = "PRIOR_ERROR";
+  sandbox.fs = new Proxy(fs, {get(target, name) {
+    if (name === "openSync") return () => {throw new Error("fixture persistence failure");};
+    return target[name];
+  }});
+  try {
+    await assert.rejects(() => producer.ensureCoordinator(context, persistenceFailure), /configuration mismatch/);
+    assert.equal(persistenceFailure.execution_disposition, "UNKNOWN");
+    assert.equal(persistenceFailure.error_code, "PRIOR_ERROR");
+  } finally { sandbox.fs = fs; }
+  await producer.finishOperation(persistenceFailure, null, new Error("configuration mismatch"));
+  await save("pre-admission-persistence-failed", persistenceFailure);
+  mismatchStatus=readyStatus;
+  sandbox.requestCoordinatorStatus=async()=>mismatchStatus;
   const failed=fresh();await producer.prepareOperationChildEvidence(context,failed,"fixture_spawn_admitted",process.execPath,["fixture"]);
   assert.equal(JSON.parse(fs.readFileSync(context.operationPath)).execution_disposition,"CHILD_ADMITTED");
   await assert.rejects(()=>producer.recordChildEvidence(context,failed,process.execPath,["fixture"],{pid:87654321}),/could not be read/);
@@ -442,6 +483,7 @@ if (process.argv[2] === "--s32-disposition-fixture") {
   assert.equal(admissionError.result.output_drain_incomplete,true);
   assert.equal(admissionError.execution_disposition,"CHILD_ADMITTED");
   assert.equal(admissionError.child,null);
+  await save("admission-error", admissionError);
   admissionError.state="running";
   await assert.rejects(()=>producer.prepareOperationChildEvidence(context,admissionError,"second",process.execPath,["fixture"]),/unresolved identity/);
   const child=fresh();await producer.prepareOperationChildEvidence(context,child,"fixture_spawn_admitted",process.execPath,["fixture"]);
@@ -597,6 +639,9 @@ const SYNTHETIC_BUMP_TARGET = Object.freeze({
 });
 const STABLE_WRAPPER_RELATIVE_PATH = "AIWork/codedb/wrapper/codedb-project-wrapper.mjs";
 const TARGET_STABLE_WRAPPER_CONTENT = fs.readFileSync(reviewedStableWrapperPath, "utf8");
+const TARGET_BOOTSTRAP_DEPENDENCY_CONTENT = fs.readFileSync(
+  path.join(reviewedPayloadRoot, "AIWork", "codedb", "shared", "codedb-instance-manifest-contract.mjs"),
+  "utf8");
 const PREVIOUS_STABLE_WRAPPER_CONTENT = "// synthetic Package-owned previous stable wrapper\n";
 const TARGET_STABLE_WRAPPER_SHA256 = hashBytes(Buffer.from(TARGET_STABLE_WRAPPER_CONTENT, "utf8"));
 const PREVIOUS_STABLE_WRAPPER_SHA256 = hashBytes(Buffer.from(PREVIOUS_STABLE_WRAPPER_CONTENT, "utf8"));
@@ -666,6 +711,9 @@ function createFixture(selected = TARGET) {
   const packageWrapperPath = path.join(payloadRoot, ...STABLE_WRAPPER_RELATIVE_PATH.split("/"));
   const stableWrapperPath = path.join(root, ...STABLE_WRAPPER_RELATIVE_PATH.split("/"));
   write(packageWrapperPath, TARGET_STABLE_WRAPPER_CONTENT);
+  const stableBootstrapDependencyPath = path.join(
+    root, "AIWork", "codedb", "shared", "codedb-instance-manifest-contract.mjs");
+  write(stableBootstrapDependencyPath, TARGET_BOOTSTRAP_DEPENDENCY_CONTENT);
   write(
     stableWrapperPath,
     selected.generationId === TARGET.generationId
@@ -684,6 +732,7 @@ function createFixture(selected = TARGET) {
     ].join("\r\n")],
     ["scripts/build-codedb-project-text-adapter.ps1", "Write-Output '[PASS] synthetic BuildShaderAdapter'\r\nexit 0\r\n"],
     ["scripts/clear-codedb-project-index.ps1", "Write-Output '[PASS] synthetic CleanIndex'\r\nexit 0\r\n"],
+    ["shared/codedb-instance-manifest-contract.mjs", TARGET_BOOTSTRAP_DEPENDENCY_CONTENT],
     [workerRelativePath, "// synthetic immutable instance worker\n"]
   ]);
   const generationEntries = [];
@@ -810,6 +859,7 @@ function installAdditionalFixtureInstance(fixture, identity) {
   const generationFiles = new Map([
     ["coordinator/codedb-watch-coordinator.mjs", "// synthetic coordinator path identity\n"],
     ["scripts/manage-codedb-project-watch.ps1", "# synthetic watch manager path identity\n"],
+    ["shared/codedb-instance-manifest-contract.mjs", TARGET_BOOTSTRAP_DEPENDENCY_CONTENT],
     [workerRelativePath, "// synthetic immutable instance worker\n"]
   ]);
   const generationEntries = [];

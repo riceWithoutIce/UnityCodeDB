@@ -1998,14 +1998,49 @@ function coordinatorProcessMayBeAlive(pid) {
   }
 }
 
+function certifyNoChildBeforeCoordinatorAdmission(context, operation, errorCode) {
+  // This boundary is reached after maintenance admission but before this
+  // operation prepares or spawns a Coordinator child. It is deliberately
+  // narrower than generic finish(error): an existing admitted attempt, child
+  // evidence, or a different phase remains unresolved and fail-closed.
+  if (!operation
+      || operation.state !== "running"
+      || operation.phase !== "admitted"
+      || operation.execution_disposition !== "UNKNOWN"
+      || operation.child !== null
+      || operation.child_execution !== undefined)
+    return false;
+  const hadErrorCode = Object.hasOwn(operation, "error_code");
+  const previousErrorCode = operation.error_code;
+  operation.execution_disposition = "NO_CHILD";
+  operation.error_code = errorCode;
+  try {
+    persistOperation(context, operation);
+  } catch (error) {
+    operation.execution_disposition = "UNKNOWN";
+    if (hadErrorCode) operation.error_code = previousErrorCode;
+    else delete operation.error_code;
+    throw error;
+  }
+  return true;
+}
+
 async function ensureCoordinator(context, operation = null) {
   const existing = await requestCoordinatorStatus(context);
   if (existing) {
     const mismatch = coordinatorServiceMismatch(context, existing);
     if (mismatch) {
-      throw createCoordinatorFailure(
+      const error = createCoordinatorFailure(
         `Coordinator query service configuration mismatch: ${mismatch}; stop the existing owned coordinator before starting this configuration.`,
         "NONZERO_EXIT");
+      try {
+        certifyNoChildBeforeCoordinatorAdmission(context, operation, "COORDINATOR_PRE_ADMISSION_FAILURE");
+      } catch (e) {
+        // Evidence publication failure keeps UNKNOWN and must not turn a
+        // conservative failure into a certified NO_CHILD result.
+        error.executionEvidenceError = e instanceof Error ? e.message : String(e);
+      }
+      throw error;
     }
   }
   if (existing && resolveOperationalReadiness(context, existing, "NONE").state === "core_ready") {
