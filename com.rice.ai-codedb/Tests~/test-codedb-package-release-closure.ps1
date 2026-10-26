@@ -153,6 +153,149 @@ function ConvertTo-NativeLaunchProjection {
     return [regex]::Replace($Text, $oldLaunch, '  await launchCodedbDaemon(process.execPath, daemonArgs, context.root, { ...process.env, RICE_CODEDB_UNITY_ROOT: context.root });')
 }
 
+function ConvertTo-WatchManagerProjection {
+    param([Parameter(Mandatory = $true)][string]$Text)
+
+    # Successor generation is allowed to start from a previously projected
+    # generation.  Each transformation is therefore strict but idempotent:
+    # an exact replacement is reused, the exact predecessor is projected once,
+    # and any other shape fails closed.  This prevents a second successor run
+    # from treating an already aligned input as an unreviewed old source.
+    $apply = {
+        param(
+            [Parameter(Mandatory = $true)][string]$InputText,
+            [Parameter(Mandatory = $true)][string]$Old,
+            [Parameter(Mandatory = $true)][string]$New,
+            [Parameter(Mandatory = $true)][string]$Label
+        )
+        $newCount = $InputText.Split(@($New), [StringSplitOptions]::None).Length - 1
+        Assert-Closure ($newCount -le 1) "$Label projection result is not unique."
+        if ($newCount -eq 1) {
+            # The new text normally contains the old anchor as a substring;
+            # inspect the remainder so a second unrelated old anchor still
+            # fails closed.
+            $oldRemainder = $InputText.Replace($New, '')
+            $oldRemainderCount = $oldRemainder.Split(@($Old), [StringSplitOptions]::None).Length - 1
+            Assert-Closure ($oldRemainderCount -eq 0) "$Label projection has an unrelated predecessor anchor."
+            return $InputText
+        }
+        $oldCount = $InputText.Split(@($Old), [StringSplitOptions]::None).Length - 1
+        Assert-Closure ($oldCount -eq 1 -and $newCount -eq 0) "$Label projection is partially aligned or structurally unknown."
+        return $InputText.Replace($Old, $New)
+    }
+
+    # RequireNewOwner must reach the Coordinator. A running-service shortcut is
+    # valid for ordinary Ensure only; it is not proof of a new owner.
+    $shortcut = @'
+        if ($existingStatus.action -eq "running" -and
+            $sameGeneration -and
+            $existingStatus.provider_state -eq "ready" -and
+            $adapterOperational) {
+'@
+    $replacement = @'
+        if (-not $RequireNewOwner -and
+            $existingStatus.action -eq "running" -and
+            $sameGeneration -and
+            $existingStatus.provider_state -eq "ready" -and
+            $adapterOperational) {
+'@
+    $Text = & $apply $Text $shortcut $replacement 'Watch-manager owner shortcut'
+
+    $strict = @'
+            if ($status.provider_state -ne "ready" -or $status.adapter_state -ne "watching" -or
+                -not [string]::Equals([string]$status.generation_id, $context.GenerationId, [StringComparison]::Ordinal)) {
+'@
+    $operational = @'
+            if ($status.provider_state -ne "ready" -or
+                -not ([string]$status.adapter_state -in @("watching", "pending", "building")) -or
+                -not [string]::Equals([string]$status.generation_id, $context.GenerationId, [StringComparison]::Ordinal)) {
+'@
+    $Text = & $apply $Text $strict $operational 'Watch-manager start readiness check'
+    $Text = $Text.Replace('provider ready / adapter watching state.', 'provider ready / an operational adapter state.')
+
+    $switch = '[switch]$ExclusiveOwner,'
+    $candidateSwitch = $switch + "`n    [switch]`$CandidateRelease,"
+    $Text = & $apply $Text $switch $candidateSwitch 'Watch-manager candidate-release parameter'
+    $validation = '$ErrorActionPreference = "Stop"'
+    $candidateValidation = $validation + @'
+
+if ($CandidateRelease -and $Action -ne "Stop") {
+    throw "-CandidateRelease is valid only with -Action Stop."
+}
+if ($CandidateRelease -and [string]::IsNullOrWhiteSpace($ExpectedLifecycleId)) {
+    throw "-CandidateRelease requires -ExpectedLifecycleId."
+}
+'@
+    $Text = & $apply $Text $validation $candidateValidation 'Watch-manager candidate-release validation'
+    $stopAnchor = @'
+        $isPolicyDisable = $Action -in @("Disable", "Pause")
+'@
+    $stopBranch = @'
+        $isCandidateRelease = [bool]$CandidateRelease
+        $isPolicyDisable = $Action -in @("Disable", "Pause")
+'@
+    $Text = & $apply $Text $stopAnchor $stopBranch 'Watch-manager stop branch'
+    $sessionGuard = @'
+        } else {
+            $activeSessionIds = @(Get-ActiveEditorSessionIds)
+            if ($activeSessionIds.Count -eq 0) {
+                throw "Start now, Stop now, and Restart require an interactive Unity Editor session."
+            }
+        }
+'@
+    $sessionReplacement = @'
+        } else {
+            $activeSessionIds = @(Get-ActiveEditorSessionIds)
+            if (-not $isCandidateRelease -and $activeSessionIds.Count -eq 0) {
+                throw "Start now, Stop now, and Restart require an interactive Unity Editor session."
+            }
+        }
+'@
+    $Text = & $apply $Text $sessionGuard $sessionReplacement 'Watch-manager session guard'
+    $stopCall = @'
+        if ($ExpectedLifecycleId) {
+            $null = Invoke-CoordinatorCli -Command stop -StopExpectedLifecycleId $ExpectedLifecycleId
+        } else {
+            $null = Invoke-CoordinatorCli -Command stop
+        }
+'@
+    $stopCallReplacement = @'
+        $stopResult = if ($ExpectedLifecycleId) {
+            Invoke-CoordinatorCli -Command stop -StopExpectedLifecycleId $ExpectedLifecycleId
+        } else {
+            Invoke-CoordinatorCli -Command stop
+        }
+'@
+    $Text = & $apply $Text $stopCall $stopCallReplacement 'Watch-manager stop invocation'
+    $manualWrite = @'
+        if (-not $isPolicyDisable) {
+            Write-ManualRuntime -Mode "stopped" -EditorSessionIds $activeSessionIds
+        }
+'@
+    $manualWriteReplacement = @'
+        if (-not $isPolicyDisable -and -not $isCandidateRelease) {
+            Write-ManualRuntime -Mode "stopped" -EditorSessionIds $activeSessionIds
+        }
+        if ($isCandidateRelease) {
+            $ownerDisposition = if ([string]$stopResult.action -eq "stopped") { "released" } elseif ([string]$stopResult.action -eq "already_stopped") { "no_owner" } else { "unknown" }
+            $release = [ordered]@{
+                schema_version = 1
+                operation = "candidate_release"
+                phase = "RELEASE"
+                action = [string]$stopResult.action
+                project_identity = $projectIdentity
+                generation_id = $context.GenerationId
+                lifecycle_id = $ExpectedLifecycleId
+                manual_runtime_preserved = $true
+                owner_disposition = $ownerDisposition
+            }
+            Write-Output ($release | ConvertTo-Json -Depth 8 -Compress)
+        }
+'@
+    $Text = & $apply $Text $manualWrite $manualWriteReplacement 'Watch-manager manual runtime write'
+    return $Text
+}
+
 function New-CanonicalSuccessorGeneration {
     param([string]$Root, $Payload, $HostCurrent, $Generation, [string]$Identity)
     Assert-Closure ($Identity -cmatch '^poc\.([0-9]+)$') 'Successor generation identity is invalid.'
@@ -175,6 +318,7 @@ function New-CanonicalSuccessorGeneration {
     $common = ConvertTo-InstanceConsumerProjection -Text ([IO.File]::ReadAllText((Join-Path $priorRoot 'scripts\codedb-project-common.ps1'))) -Kind common
     $worker = ConvertTo-InstanceConsumerProjection -Text ([IO.File]::ReadAllText((Join-Path $priorRoot 'wrapper\codedb-project-instance-worker.mjs'))) -Kind worker
     $coordinator = ConvertTo-NativeLaunchProjection -Text ([IO.File]::ReadAllText((Join-Path $priorRoot 'coordinator\codedb-watch-coordinator.mjs')))
+    $watchManager = ConvertTo-WatchManagerProjection -Text ([IO.File]::ReadAllText((Join-Path $priorRoot 'scripts\manage-codedb-project-watch.ps1')))
     & (Join-Path $Root 'Tools~/build-codedb-daemon-launch.ps1') -PackageRoot $Root -VerifyOnly | Out-Host
     $oldGenerationId = [string]$Payload.generation_id
     $predecessorPayload = $Payload
@@ -246,6 +390,7 @@ function New-CanonicalSuccessorGeneration {
         Copy-Item -LiteralPath $file.FullName -Destination $target
     }
     [IO.File]::WriteAllText((Join-Path $nextRoot 'scripts\codedb-project-common.ps1'), $common, [Text.UTF8Encoding]::new($false))
+    [IO.File]::WriteAllText((Join-Path $nextRoot 'scripts\manage-codedb-project-watch.ps1'), $watchManager, [Text.UTF8Encoding]::new($false))
     [IO.File]::WriteAllText((Join-Path $nextRoot 'wrapper\codedb-project-instance-worker.mjs'), $worker, [Text.UTF8Encoding]::new($false))
     foreach ($helper in $helpers) { Copy-Item -LiteralPath (Join-Path $canonicalShared $helper) -Destination (Join-Path $nextRoot ('shared\' + $helper)) }
     [IO.File]::WriteAllText((Join-Path $nextRoot 'coordinator/codedb-watch-coordinator.mjs'), $coordinator, [Text.UTF8Encoding]::new($false))

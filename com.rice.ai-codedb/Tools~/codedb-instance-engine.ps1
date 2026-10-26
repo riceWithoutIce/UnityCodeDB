@@ -2766,6 +2766,61 @@ function Get-ValidatedInstanceAvailabilityEvidence {
     return [pscustomobject]@{ Path = $path; Document = $document; VerifiedAt = $verified }
 }
 
+function Get-InstanceDiagnosticValue {
+    param(
+        [AllowNull()]$Object,
+        [Parameter(Mandatory = $true)][string]$Name
+    )
+
+    if ($null -eq $Object) { return $null }
+    $property = $Object.PSObject.Properties[$Name]
+    if ($null -eq $property) { return $null }
+    # Never serialize arbitrary child objects, paths or output into diagnostics.
+    $value = $property.Value
+    if ($value -is [bool]) { return $value }
+    if ($value -is [string] -and $value.Length -le 64 -and $value -cmatch '^[a-z][a-z0-9_-]*$') { return $value }
+    return '[invalid or redacted]'
+}
+
+function Write-InstanceCandidateHandoffObservation {
+    param(
+        [AllowNull()]$Status,
+        [Parameter(Mandatory = $true)][string]$ExpectedLifecycleId,
+        [AllowEmptyString()][AllowNull()][string]$StandardOutput,
+        [AllowEmptyString()][AllowNull()][string]$StandardError,
+        [AllowEmptyString()][AllowNull()][string[]]$RejectedFields = @(),
+        [AllowEmptyString()][AllowNull()][string]$ParseError = ''
+    )
+
+    $observed = if ($null -eq $Status) { $null } else {
+        [ordered]@{
+            action = Get-InstanceDiagnosticValue -Object $Status -Name 'action'
+            lifecycle_id = Get-InstanceDiagnosticValue -Object $Status -Name 'lifecycle_id'
+            exclusive_lifecycle = Get-InstanceDiagnosticValue -Object $Status -Name 'exclusive_lifecycle'
+            provider_state = Get-InstanceDiagnosticValue -Object $Status -Name 'provider_state'
+            adapter_state = Get-InstanceDiagnosticValue -Object $Status -Name 'adapter_state'
+            adapter_worker_state = Get-InstanceDiagnosticValue -Object $Status -Name 'adapter_worker_state'
+        }
+    }
+    $document = [ordered]@{
+        schema_version = 1
+        phase = 'CANDIDATE_HANDOFF'
+        expected = [ordered]@{
+            action = 'started'
+            lifecycle_id = $ExpectedLifecycleId
+            exclusive_lifecycle = $false
+            provider_state = 'ready'
+            adapter_state = @('watching', 'pending', 'building')
+        }
+        observed = $observed
+        rejected_fields = @($RejectedFields)
+        parse_failed = -not [string]::IsNullOrEmpty($ParseError)
+        stdout_chars = ([string]$StandardOutput).Length
+        stderr_chars = ([string]$StandardError).Length
+    }
+    Write-Host ('[CANDIDATE_HANDOFF_OBSERVATION] ' + (($document | ConvertTo-Json -Depth 12 -Compress)))
+}
+
 function Complete-InstanceCandidateWatchHandoff {
     param(
         [Parameter(Mandatory = $true)][string]$ProjectRoot,
@@ -2786,10 +2841,43 @@ function Complete-InstanceCandidateWatchHandoff {
     }
     $manager = Join-Path $GenerationRoot 'scripts\manage-codedb-project-watch.ps1'
     $HandoffState.Value = 'candidate_releasing'
-    $null = Invoke-InstancePowerShellScript `
+    $releaseResult = Invoke-InstancePowerShellScript `
         -ScriptPath $manager -ProjectRoot $ProjectRoot -InstanceRoot $InstanceRoot `
-        -Arguments @('-Action', 'Stop', '-ExpectedLifecycleId', $LifecycleId.Value) `
+        -Arguments @('-Action', 'Stop', '-ExpectedLifecycleId', $LifecycleId.Value, '-CandidateRelease') `
         -TimeoutMilliseconds 30000 -WhileRunning $WhileRunning
+
+    $releaseLines = @($releaseResult.StandardOutput -split "`r?`n" | Where-Object { $_.TrimStart().StartsWith('{') } | Select-Object -Last 1)
+    if ($releaseLines.Count -ne 1) {
+        throw 'Candidate release did not return an operation-scoped result.'
+    }
+    $release = ConvertFrom-StrictJsonText -Text $releaseLines[0] -Label 'candidate release'
+    $releaseRejected = New-Object System.Collections.Generic.List[string]
+    $expectedRelease = [ordered]@{
+        operation = 'candidate_release'
+        phase = 'RELEASE'
+        action = 'stopped'
+        lifecycle_id = [string]$LifecycleId.Value
+        owner_disposition = 'released'
+    }
+    foreach ($expected in $expectedRelease.GetEnumerator()) {
+        try {
+            if ((Get-RequiredJsonString -Object $release -Name $expected.Key -Label 'candidate release') -cne [string]$expected.Value) {
+                $releaseRejected.Add($expected.Key)
+            }
+        } catch {
+            $releaseRejected.Add($expected.Key)
+        }
+    }
+    try {
+        if (-not (Get-RequiredJsonBoolean -Object $release -Name 'manual_runtime_preserved' -Label 'candidate release')) {
+            $releaseRejected.Add('manual_runtime_preserved')
+        }
+    } catch {
+        $releaseRejected.Add('manual_runtime_preserved')
+    }
+    if ($releaseRejected.Count -gt 0) {
+        throw "Candidate release did not preserve the authenticated handoff contract. Rejected fields: $($releaseRejected -join ', ')."
+    }
 
     # After confirmed release, any new execution belongs to the normal lifecycle.
     # A failed/unknown start must not be cleaned up using the former candidate id.
@@ -2803,14 +2891,49 @@ function Complete-InstanceCandidateWatchHandoff {
     # The watch manager also echoes the Coordinator CLI output. Its final JSON
     # line is the checked start result; do not reinterpret an exit code as Ready.
     $lines = @($result.StandardOutput -split "`r?`n" | Where-Object { $_.TrimStart().StartsWith('{') } | Select-Object -Last 1)
-    if ($lines.Count -ne 1) { throw 'Candidate watch handoff did not return normal-owner readiness.' }
-    $status = ConvertFrom-StrictJsonText -Text $lines[0] -Label 'candidate watch handoff'
-    if ((Get-RequiredJsonString -Object $status -Name 'action' -Label 'candidate watch handoff') -cne 'started' -or
-        (Get-RequiredJsonString -Object $status -Name 'lifecycle_id' -Label 'candidate watch handoff') -cne $normalLifecycleId -or
-        (Get-RequiredJsonBoolean -Object $status -Name 'exclusive_lifecycle' -Label 'candidate watch handoff') -or
-        (Get-RequiredJsonString -Object $status -Name 'provider_state' -Label 'candidate watch handoff') -cne 'ready' -or
-        (Get-RequiredJsonString -Object $status -Name 'adapter_state' -Label 'candidate watch handoff') -cne 'watching') {
-        throw 'Candidate watch handoff did not establish a new non-exclusive normal owner.'
+    if ($lines.Count -ne 1) {
+        Write-InstanceCandidateHandoffObservation `
+            -ExpectedLifecycleId $normalLifecycleId `
+            -StandardOutput $result.StandardOutput `
+            -StandardError $result.StandardError `
+            -RejectedFields @('structured_status')
+        throw 'Candidate watch handoff did not return normal-owner readiness.'
+    }
+    $status = $null
+    try {
+        $status = ConvertFrom-StrictJsonText -Text $lines[0] -Label 'candidate watch handoff'
+    } catch {
+        Write-InstanceCandidateHandoffObservation `
+            -ExpectedLifecycleId $normalLifecycleId `
+            -StandardOutput $result.StandardOutput `
+            -StandardError $result.StandardError `
+            -RejectedFields @('structured_status') `
+            -ParseError $_.Exception.Message
+        throw
+    }
+    $rejected = New-Object System.Collections.Generic.List[string]
+    # Diagnostics never substitute for the existing strict authorization getters.
+    $expectedStrings = [ordered]@{ action = 'started'; lifecycle_id = $normalLifecycleId; provider_state = 'ready' }
+    foreach ($name in $expectedStrings.Keys) {
+        try {
+            if ((Get-RequiredJsonString -Object $status -Name $name -Label 'candidate watch handoff') -cne $expectedStrings[$name]) { $rejected.Add($name) }
+        } catch { $rejected.Add($name) }
+    }
+    try {
+        if (Get-RequiredJsonBoolean -Object $status -Name 'exclusive_lifecycle' -Label 'candidate watch handoff') { $rejected.Add('exclusive_lifecycle') }
+    } catch { $rejected.Add('exclusive_lifecycle') }
+    try {
+        $adapterState = Get-RequiredJsonString -Object $status -Name 'adapter_state' -Label 'candidate watch handoff'
+        if (@('watching', 'pending', 'building') -cnotcontains $adapterState) { $rejected.Add('adapter_state') }
+    } catch { $rejected.Add('adapter_state') }
+    Write-InstanceCandidateHandoffObservation `
+        -Status $status `
+        -ExpectedLifecycleId $normalLifecycleId `
+        -StandardOutput $result.StandardOutput `
+        -StandardError $result.StandardError `
+        -RejectedFields @($rejected)
+    if ($rejected.Count -gt 0) {
+        throw "Candidate watch handoff did not establish a new non-exclusive normal owner. Rejected fields: $($rejected -join ', ')."
     }
     $HandoffState.Value = 'normal_ready'
     Write-Host '[PHASE CANDIDATE_HANDOFF] READY - exclusive verification owner released; normal watch owner ready.'
@@ -2929,7 +3052,7 @@ function New-VerifiedInstanceCandidate {
                 if (-not $PocFixture) {
                     $manager = Join-Path $GenerationRoot "scripts\manage-codedb-project-watch.ps1"
                     try {
-                        $null = Invoke-InstancePowerShellScript -ScriptPath $manager -ProjectRoot $ProjectRoot -InstanceRoot $instanceRoot -Arguments @("-Action", "Stop", "-ExpectedLifecycleId", $candidateLifecycleId) -TimeoutMilliseconds 30000
+                        $null = Invoke-InstancePowerShellScript -ScriptPath $manager -ProjectRoot $ProjectRoot -InstanceRoot $instanceRoot -Arguments @("-Action", "Stop", "-ExpectedLifecycleId", $candidateLifecycleId, "-CandidateRelease") -TimeoutMilliseconds 30000
                         $stopSucceeded = $true
                     } catch {
                         Write-Warning "Candidate-owned watcher cleanup remains pending: $($_.Exception.Message)"
@@ -5733,7 +5856,7 @@ function Invoke-InstanceConvergence {
                 if (-not $PocFixture) {
                     try {
                         $manager = Join-Path $candidate.GenerationRoot "scripts\manage-codedb-project-watch.ps1"
-                        $null = Invoke-InstancePowerShellScript -ScriptPath $manager -ProjectRoot $ProjectRoot -InstanceRoot $candidate.InstanceRoot -Arguments @("-Action", "Stop", "-ExpectedLifecycleId", $candidate.LifecycleId) -TimeoutMilliseconds 30000
+                        $null = Invoke-InstancePowerShellScript -ScriptPath $manager -ProjectRoot $ProjectRoot -InstanceRoot $candidate.InstanceRoot -Arguments @("-Action", "Stop", "-ExpectedLifecycleId", $candidate.LifecycleId, "-CandidateRelease") -TimeoutMilliseconds 30000
                         $stopSucceeded = $true
                     } catch {
                         Write-Warning "Candidate-owned watcher cleanup remains pending after activation failure: $($_.Exception.Message)"

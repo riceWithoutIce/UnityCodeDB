@@ -54,6 +54,7 @@ try {
         $script:OriginalStableProbe = (Get-Command Invoke-InstanceStableEntryProbe).ScriptBlock
         $script:Mode = 'ready'
         $script:Owner = ''; $script:Exclusive = $true
+        $script:ManualMode = 'none'
         $script:PocFixture = $true; $script:Action = 'Install'
         $script:TestFailInstanceCandidate = $false
         function Check($condition, [string]$label) {
@@ -95,20 +96,32 @@ try {
                     $failure.Data['InstanceExecutionObservationIncomplete'] = $true; throw $failure
                 }
                 if ($Arguments[3] -cne $script:Owner) { throw 'Foreign lifecycle refused' }
-                $script:Owner = ''; return [pscustomobject]@{ StandardOutput = '{"action":"stopped"}' }
+                $candidateRelease = $Arguments -ccontains '-CandidateRelease'
+                $script:Owner = ''
+                if (-not $candidateRelease) { $script:ManualMode = 'stopped' }
+                $release = if ($candidateRelease) {
+                    @{ operation = 'candidate_release'; phase = 'RELEASE'; action = 'stopped'; lifecycle_id = $Arguments[3]; owner_disposition = 'released'; manual_runtime_preserved = $true }
+                } else { @{ action = 'stopped' } }
+                return [pscustomobject]@{ StandardOutput = ($release | ConvertTo-Json -Compress) }
             }
             if ($Arguments[1] -cne 'Ensure' -or $Arguments -ccontains '-ExclusiveOwner' -or
                 $Arguments -cnotcontains '-RequireNewOwner') { throw 'Unexpected normal-owner start' }
             if ($script:Owner) { throw 'Require-new refused existing owner' }
             $script:Owner = $Arguments[3]; $script:Exclusive = $false
             if ($script:Mode -ceq 'start-failed') { throw 'Synthetic normal start failed' }
-            $status = @{ action = 'started'; lifecycle_id = $script:Owner; exclusive_lifecycle = $false; provider_state = 'ready'; adapter_state = 'watching' }
+            $status = @{ action = 'started'; lifecycle_id = $script:Owner; exclusive_lifecycle = $false; provider_state = 'ready'; adapter_state = 'watching'; adapter_worker_state = 'ready' }
             switch ($script:Mode) {
                 'wrong-lifecycle' { $status.lifecycle_id = 'foreign' }
                 'exclusive' { $status.exclusive_lifecycle = $true }
                 'not-ready' { $status.provider_state = 'starting' }
+                'boolean-string' { $status.exclusive_lifecycle = 'false' }
+                'boolean-number' { $status.exclusive_lifecycle = 0 }
+                'nested-field' { $status.action = @{ path = ('X' + ':' + [char]92 + 'private' + [char]92 + 'secret') } }
+                'pending' { $status.adapter_state = 'pending' }
+                'building' { $status.adapter_state = 'building' }
                 'attached' { $status.action = 'attached' }
                 'missing-output' { return [pscustomobject]@{ StandardOutput = 'no JSON' } }
+                'malformed-output' { return [pscustomobject]@{ StandardOutput = '{invalid' } }
             }
             return [pscustomobject]@{ StandardOutput = ('diagnostic line' + "`n" + ($status | ConvertTo-Json -Compress)) }
         }
@@ -131,7 +144,8 @@ try {
         }
         $launcher = [IO.File]::ReadAllText((Join-Path $package 'Editor/AICodedbSupervisorLauncher.cs'))
         Check ($launcher.Contains('"--lifecycle-id", "unity-bridge"')) 'normal handoff lifecycle matches existing Unity launcher'
-        $worker = [IO.File]::ReadAllText((Join-Path $package 'Payload~/Generations/poc.44/wrapper/codedb-project-instance-worker.mjs'))
+        $currentIdentity = Get-Content -LiteralPath (Join-Path $package 'Payload~/host-current.json') -Raw | ConvertFrom-Json
+        $worker = [IO.File]::ReadAllText((Join-Path $package ('Payload~/Generations/' + [string]$currentIdentity.generation_id + '/wrapper/codedb-project-instance-worker.mjs')))
         $queryStart = $worker.IndexOf('async function invokeProviderTool(')
         $queryEnd = $worker.IndexOf('function applyCoordinatorTiming(', $queryStart)
         $query = $worker.Substring($queryStart, $queryEnd - $queryStart)
@@ -141,11 +155,25 @@ try {
         Invoke-InstanceConvergence -Manifest $ready.Manifest -ProjectRoot $ready.Root -MarkerPath (Join-Path $ready.Root $script:MarkerRelativePath) -ActionName Install
         $selected = Get-ValidatedCurrentInstance -Manifest $ready.Manifest -ProjectRoot $ready.Root
         $activation = Get-InstanceActivationContractState -Manifest $ready.Manifest -ProjectRoot $ready.Root
-        Check ($script:Calls.Count -eq 3 -and $script:Calls[0].arguments[1] -ceq 'Stop' -and $script:Calls[1].arguments[1] -ceq 'Ensure' -and $script:Calls[2].arguments[0] -ceq 'stable-probe') 'real convergence orders exact release, normal start, then stable probe'
+        Check ($script:Calls.Count -eq 3 -and $script:Calls[0].arguments[1] -ceq 'Stop' -and $script:Calls[0].arguments -ccontains '-CandidateRelease' -and $script:Calls[1].arguments[1] -ceq 'Ensure' -and $script:Calls[2].arguments[0] -ceq 'stable-probe') 'real convergence orders internal release, normal start, then stable probe'
         Check ($script:Calls[0].arguments[3] -ceq ('candidate-' + $selected.InstanceId)) 'release is bound to this candidate lifecycle'
         Check ($activation.Operation.Phase -ceq 'COMMITTED' -and $script:CommandOutcome -ceq 'INSTALLED') 'handoff success reaches production committed activation'
         Check ($script:Owner -ceq 'unity-bridge' -and -not $script:Exclusive) 'normal owner remains after final read-only probe'
-        foreach ($mode in @('foreign', 'stop-failed', 'stop-unknown', 'start-failed', 'wrong-lifecycle', 'exclusive', 'not-ready', 'attached', 'missing-output')) {
+        Check ($script:ManualMode -ceq 'none') 'candidate release preserves manual runtime intent'
+        $diagnostic = @(Write-InstanceCandidateHandoffObservation -Status ([pscustomobject]@{
+            action = @{ secret = 'never-copy' }; lifecycle_id = ('x' * 10000);
+            exclusive_lifecycle = $false; provider_state = 'ready'; adapter_state = ('X' + ':' + [char]92 + 'private' + [char]92 + 'secret')
+        }) -ExpectedLifecycleId 'unity-bridge' -StandardOutput ('private-output' * 10000) -StandardError 'private-error' -ParseError 'private-parser' 6>&1)
+        $diagnosticText = ($diagnostic | ForEach-Object { $_.ToString() }) -join ''
+        $diagnosticJson = $diagnosticText.Substring('[CANDIDATE_HANDOFF_OBSERVATION] '.Length) | ConvertFrom-Json
+        Check ($diagnosticText.Length -lt 2048 -and $diagnosticText -notmatch 'never-copy|private-output|private-error|private-parser|private\\secret') 'diagnostics bound fields and omit raw/private child output'
+        Check ($diagnosticJson.observed.exclusive_lifecycle -is [bool] -and -not $diagnosticJson.observed.exclusive_lifecycle -and $diagnosticJson.parse_failed -and $diagnosticJson.stdout_chars -eq 140000) 'diagnostics preserve typed scalar, parse flag and output size'
+        foreach ($mode in @('pending', 'building')) {
+            $script:Mode = $mode; $fixture = Fresh $mode; Reset-Result
+            Invoke-InstanceConvergence -Manifest $fixture.Manifest -ProjectRoot $fixture.Root -MarkerPath (Join-Path $fixture.Root $script:MarkerRelativePath) -ActionName Install
+            Check ($script:CommandOutcome -ceq 'INSTALLED' -and $script:Owner -ceq 'unity-bridge' -and -not $script:Exclusive) ($mode + ' is accepted as Coordinator operational readiness')
+        }
+        foreach ($mode in @('foreign', 'stop-failed', 'stop-unknown', 'start-failed', 'wrong-lifecycle', 'exclusive', 'not-ready', 'attached', 'missing-output', 'malformed-output', 'boolean-string', 'boolean-number', 'nested-field')) {
             $script:Mode = $mode; $fixture = Fresh $mode; Reset-Result
             Reject { Invoke-InstanceConvergence -Manifest $fixture.Manifest -ProjectRoot $fixture.Root -MarkerPath (Join-Path $fixture.Root $script:MarkerRelativePath) -ActionName Install } 'without selecting an unverified candidate' ($mode + ' remains failure')
             Check (-not (Test-Path -LiteralPath (Join-Path $fixture.Root $script:InstanceCurrentRelativePath)) -and $script:CommandOutcome -ceq 'BLOCKED') ($mode + ' cannot activate candidate')

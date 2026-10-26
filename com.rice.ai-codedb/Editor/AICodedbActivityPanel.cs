@@ -183,8 +183,10 @@ namespace Rice.AI.Codedb.Editor
             AICodedbActivitySummary summary,
             AICodedbUserActionPresentation userAction)
         {
-            var showProductOutcome = string.Equals(userAction.StatusLabel,
-                    "Outcome unconfirmed", StringComparison.Ordinal)
+            var unconfirmed = string.Equals(userAction.StatusLabel,
+                "Outcome unconfirmed", StringComparison.Ordinal);
+            var showProductOutcome = (unconfirmed
+                    && !AICodedbManagerActionSession.IsCompleteActionFailure(result, result.ActionId))
                 || (result.Succeeded
                     && userAction.State == AICodedbStatusState.Warning
                     && !string.IsNullOrWhiteSpace(userAction.StatusLabel));
@@ -205,6 +207,10 @@ namespace Rice.AI.Codedb.Editor
 
                 if (!string.IsNullOrWhiteSpace(detail))
                     EditorGUILayout.LabelField(detail, EditorStyles.wordWrappedMiniLabel);
+
+                if (unconfirmed && !showProductOutcome)
+                    EditorGUILayout.HelpBox("The command failed. Ownership or retained effects remain unresolved; new project changes remain blocked.\n"
+                        + userAction.Detail, MessageType.Warning);
 
                 using (new EditorGUILayout.HorizontalScope())
                 {

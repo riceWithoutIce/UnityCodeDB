@@ -553,7 +553,8 @@ namespace Rice.AI.Codedb.Editor
             var warning = retainedWarning ?? string.Empty;
             if (session == null || !session.IsRecovering)
                 return warning;
-            var commandOutcome = session.Result != null && session.Result.HasAuthoritativeTerminalEvidence
+            var displayedResult = AICodedbManagerActionSession.SelectDisplayResult(session.Result, session.InitialCommandResult);
+            var commandOutcome = displayedResult != null && displayedResult.HasAuthoritativeTerminalEvidence
                 ? "has a recorded command outcome, but retained admission/project effects remain uncertain."
                 : "has an unknown command outcome.";
             return "Previous action " + session.ActionId + " (" + session.Title
@@ -3935,6 +3936,14 @@ namespace Rice.AI.Codedb.Editor
                     _current.IsEvidenceConflict = true;
                     _current.HasOriginalContext = read.Index != null || prior != null;
                     _current.StorageLayout = read.Index?.StorageLayout ?? prior?.StorageLayout;
+                    _current.ExecutionRoute = read.Index?.ExecutionRoute ?? prior?.ExecutionRoute ?? string.Empty;
+                    // Retain the known failure for display/copy only. Admission,
+                    // effects recovery and index release remain blocked below.
+                    var failure = read.HistoricalResult ?? SelectDisplayResult(prior?.Result, prior?.InitialCommandResult);
+                    if (_current.HasOriginalContext
+                        && string.Equals(_current.Context.ProjectRoot, currentContext.ProjectRoot, StringComparison.OrdinalIgnoreCase)
+                        && IsCompleteActionFailure(failure, retainedId))
+                        _current.InitialCommandResult = failure;
                     _current.Status.SetRecoveryDetail(read.Detail);
                     return;
                 }
@@ -4036,6 +4045,14 @@ namespace Rice.AI.Codedb.Editor
         {
             return resolved != null && resolved.HasAuthoritativeTerminalEvidence ? resolved
                 : reported != null && reported.HasAuthoritativeTerminalEvidence ? reported : resolved;
+        }
+
+        internal static bool IsCompleteActionFailure(AICodedbCommandResult result, string actionId)
+        {
+            return result != null && AICodedbSupervisorProtocol.IsManagerActionId(actionId)
+                && string.Equals(result.ActionId, actionId, StringComparison.Ordinal)
+                && result.HasAuthoritativeTerminalEvidence && result.TerminalForManagerAction
+                && result.ExitCode != 0 && !RequiresRetainedAdmission(result);
         }
 
         internal static bool CanRequestPostCommandReconcile(AICodedbCommandResult result)

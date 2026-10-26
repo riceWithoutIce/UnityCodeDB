@@ -1412,6 +1412,62 @@ namespace Rice.AI.Codedb.Editor.Tests
             });
         }
 
+        [TestCase("failed", true)]
+        [TestCase("missing", false)]
+        [TestCase("foreign", false)]
+        [TestCase("unauthenticated", false)]
+        [TestCase("nonterminal", false)]
+        [TestCase("incomplete", false)]
+        [TestCase("success", false)]
+        public void ManagerActionSession_ConflictRetainsFailureDisplayWithoutReleasingAdmission(
+            string mode, bool displayFailure)
+        {
+            AICodedbTestWorkspace.Run(workspace =>
+            {
+                using var fixture = new ManagerActionSessionFixture(workspace);
+                var context = fixture.Context;
+                var actionId = Guid.NewGuid().ToString("N");
+                var key = "Rice.AI.Codedb.Manager.PendingAction." + context.ProjectRoot;
+                var pending = actionId + "|Install CodeDB|" + context.PackageRoot;
+                SessionState.SetString(key, pending);
+                var failure = mode == "missing" ? null : new AICodedbCommandResult(
+                    mode == "success" ? 0 : 6, "original handoff output", "original handoff refusal",
+                    false, 123, false, mode != "unauthenticated",
+                    mode == "foreign" ? Guid.NewGuid().ToString("N") : actionId,
+                    mode != "nonterminal", AICodedbManagerActionEvidenceKind.CommandTerminal,
+                    false, mode == "incomplete");
+                var index = new AICodedbManagerActionIndex(actionId, "Install CodeDB",
+                    "ConfirmedProjectMutation", "UserConfirmationAndBackendAdmission", context);
+                var read = new AICodedbManagerActionIndexRead(AICodedbManagerActionIndexState.Conflict,
+                    index, "retained ownership is unresolved", historicalResult: failure);
+                AICodedbManagerActionSession.RestoreDurable(context, read, 1d);
+                var restored = AICodedbManagerActionSession.CurrentFor(context);
+                Assert.That(restored.IsRecovering, Is.True);
+                Assert.That(restored.IsEvidenceConflict, Is.True);
+                Assert.That(restored.Result, Is.Null);
+                Assert.That(restored.InitialCommandResult, displayFailure ? Is.SameAs(failure) : Is.Null);
+                if (displayFailure)
+                {
+                    var displayed = AICodedbManagerActionSession.SelectDisplayResult(restored.Result, restored.InitialCommandResult);
+                    Assert.That(displayed.GetDisplayText(), Does.Contain("original handoff output"));
+                    Assert.That(displayed.GetDisplayText(), Does.Contain("original handoff refusal"));
+                    Assert.That(AICodedbManagerWindow.BuildHistoricalActionWarning(restored, ""),
+                        Does.Contain("recorded command outcome"));
+                    // A second conflict observation must not discard the retained output.
+                    AICodedbManagerActionSession.RestoreDurable(context,
+                        new AICodedbManagerActionIndexRead(AICodedbManagerActionIndexState.Conflict,
+                            index, "still unresolved"), 2d);
+                    restored = AICodedbManagerActionSession.CurrentFor(context);
+                    Assert.That(restored.InitialCommandResult, Is.SameAs(failure));
+                }
+                Assert.That(restored.TryCompleteRecovery(failure, 3d), Is.False);
+                Assert.That(AICodedbManagerActionSession.TryStart("Install CodeDB", context, 4d, out _), Is.False);
+                Assert.That(AICodedbManagerActionSession.ClearCompleted(), Is.False);
+                Assert.That(restored.DurableIndexReleased, Is.Null);
+                Assert.That(SessionState.GetString(key, string.Empty), Is.EqualTo(pending));
+            });
+        }
+
         [Test]
         public void ManagerVersionTransition_ProductionObservationKeepsIdentityAndSafetySeparate()
         {
