@@ -59,6 +59,7 @@ for(const [name,inheritedInstance] of [['absent',null],['matching',instance],['f
    const child=new EventEmitter();child.pid=999;child.stdout=new EventEmitter();child.stderr=new EventEmitter();
    child.kill=()=>{throw Error('FIXTURE_KILL_FORBIDDEN');};setImmediate(()=>child.emit('close',0,null));return child;
   }};
+ sandbox.operationChildCloseRecorder=()=>null;
  const api=vm.runInNewContext(extract('runWatchManager')+'\n'+extract('runChild')+'\n({runWatchManager})',sandbox);
  const result=await api.runWatchManager({root:project,selectedInstance:{instanceRoot:instance},watchManager:'synthetic-watch.ps1'},
   'Stop',{expected_lifecycle_id:'fixture-lifecycle'},{});
@@ -200,7 +201,8 @@ if (process.argv[2] === "--query-readiness-contract-fixture") {
     readPackageRuntimeContract:()=>({controlContract:{},generationId:selected.generationId,ownerIdentityVersion:2,sha256:"contract"}),
     getSupervisorRuntimePath:()=>runtime,readSelectedInstance:()=>selected,createProjectIdentity:()=>"project-identity",
     requestCoordinatorStatus:async()=>currentStatus,persistOperation:()=>{},
-    prepareOperationChildEvidence:async(...args)=>admissions.push(args),
+    prepareOperationChildEvidence:async(...args)=>{admissions.push(args);},
+    operationChildCloseRecorder:()=>null,
     queueChildEvidenceCapture:(...args)=>captures.push(args),
     runChild:async(command,args,cwd,timeout,capture)=>{launches.push({command,args,cwd,timeout});capture({pid:123});return launchResult;}};
   // Use the production filename constants required by the real context builder.
@@ -368,7 +370,7 @@ if (process.argv[2] === "--s32-disposition-fixture") {
   };
   const names = ["ensureCoordinator", "buildWatchServiceProfile", "coordinatorServiceMismatch", "resolveOperationalReadiness",
     "coordinatorProcessMayBeAlive", "createCoordinatorFailure", "sanitizeCoordinatorFailureCategory",
-    "prepareOperationChildEvidence", "recordChildEvidence", "publicOperation",
+    "prepareOperationChildEvidence", "operationChildCloseObserved", "recordChildEvidence", "publicOperation",
     "validatePersistedOperation", "validatePersistedChild", "compactResult", "commandExitCode", "truncate",
     "persistOperation", "operationHistoryFile", "persistManagerActionOperation", "managerActionOperationFile",
     "ensureOperationEvidenceDirectory", "validId", "assertInside", "isPathInside", "assertNoRedirectedAncestors",
@@ -424,7 +426,7 @@ if (process.argv[2] === "--s32-disposition-fixture") {
   await producer.ensureCoordinator(context,legacy);
   assert.equal(legacy.execution_disposition,undefined);assert.equal(producer.publicOperation(legacy).execution_disposition,"UNKNOWN");
   await save("legacy-missing",legacy);
-  const failed=fresh();await producer.prepareOperationChildEvidence(context,failed,"fixture_spawn_admitted");
+  const failed=fresh();await producer.prepareOperationChildEvidence(context,failed,"fixture_spawn_admitted",process.execPath,["fixture"]);
   assert.equal(JSON.parse(fs.readFileSync(context.operationPath)).execution_disposition,"CHILD_ADMITTED");
   await assert.rejects(()=>producer.recordChildEvidence(context,failed,process.execPath,["fixture"],{pid:87654321}),/could not be read/);
   await producer.finishOperation(failed,{code:1,stdout:"",stderr:"capture unknown",timedOut:false});
@@ -432,30 +434,30 @@ if (process.argv[2] === "--s32-disposition-fixture") {
   assert.equal(failed.execution_disposition,"CHILD_ADMITTED");assert.equal(failed.child,null);
   await save("capture-failed",failed);
   failed.state="running";
-  await assert.rejects(()=>producer.prepareOperationChildEvidence(context,failed,"second"),/unresolved identity/);
+  await assert.rejects(()=>producer.prepareOperationChildEvidence(context,failed,"second",process.execPath,["fixture"]),/unresolved identity/);
   const admissionError=fresh();
-  await producer.prepareOperationChildEvidence(context,admissionError,"fixture_spawn_admitted");
+  await producer.prepareOperationChildEvidence(context,admissionError,"fixture_spawn_admitted",process.execPath,["fixture"]);
   await producer.finishOperation(admissionError,null,new Error("admission failed"));
   assert.equal(admissionError.result.output_overflow,false);
-  assert.equal(admissionError.result.output_drain_incomplete,false);
+  assert.equal(admissionError.result.output_drain_incomplete,true);
   assert.equal(admissionError.execution_disposition,"CHILD_ADMITTED");
   assert.equal(admissionError.child,null);
   admissionError.state="running";
-  await assert.rejects(()=>producer.prepareOperationChildEvidence(context,admissionError,"second"),/unresolved identity/);
-  const child=fresh();await producer.prepareOperationChildEvidence(context,child,"fixture_spawn_admitted");
+  await assert.rejects(()=>producer.prepareOperationChildEvidence(context,admissionError,"second",process.execPath,["fixture"]),/unresolved identity/);
+  const child=fresh();await producer.prepareOperationChildEvidence(context,child,"fixture_spawn_admitted",process.execPath,["fixture"]);
   sandbox.getProcessEvidence=async()=>({available:true,exists:true,pid:87654321,processStartIdentity:"638962990000000000",
     executablePath:process.execPath,argvSha256:crypto.createHash("sha256").update('["fixture"]').digest("hex"),commandLineSha256:"9".repeat(64)});
   await producer.recordChildEvidence(context,child,process.execPath,["fixture"],{pid:87654321});
   const prior=JSON.stringify(child.child);
-  await assert.rejects(()=>producer.prepareOperationChildEvidence(context,child,"second"),/live or unknown/);
+  await assert.rejects(()=>producer.prepareOperationChildEvidence(context,child,"second",process.execPath,["fixture"]),/live or unknown/);
   assert.equal(JSON.stringify(child.child),prior);
   sandbox.getProcessEvidence=async()=>({available:false,exists:true});
-  await assert.rejects(()=>producer.prepareOperationChildEvidence(context,child,"second"),/live or unknown/);
+  await assert.rejects(()=>producer.prepareOperationChildEvidence(context,child,"second",process.execPath,["fixture"]),/live or unknown/);
   assert.equal(JSON.stringify(child.child),prior);
   await producer.finishOperation(child,{code:0,stdout:"complete",stderr:"",timedOut:false});
   await save("identified-child",child);
   child.state="running";sandbox.getProcessEvidence=async()=>({available:true,exists:false});
-  await producer.prepareOperationChildEvidence(context,child,"second-after-proved-exit");
+  await producer.prepareOperationChildEvidence(context,child,"second-after-proved-exit",process.execPath,["fixture"]);
   assert.equal(child.execution_disposition,"CHILD_ADMITTED");assert.equal(child.child,null);
   await producer.finishOperation(child,{code:1,stdout:"",stderr:"second capture missing",timedOut:false});
   await save("second-capture-missing",child);

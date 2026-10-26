@@ -5320,7 +5320,7 @@ function Assert-ProjectInstallTerminalResult {
     # Package closures or inspect their processes.
     Assert-RemoveIntegrationJsonFields -Object $Document -Label 'Install Supervisor terminal' `
         -Required @('schema_version','managed_by','operation_id','key','request_id','name','lane','state','phase','owner_epoch','project_identity','root','runtime','selected_instance_id','selected_generation_id','runtime_contract_sha256','child','started_at_utc','completed_at_utc','result') `
-        -Optional @('manager_action_id','error','error_code','handoff_queued','handoff_reason','execution_disposition')
+        -Optional @('manager_action_id','error','error_code','handoff_queued','handoff_reason','execution_disposition','child_execution')
     if ($Document.lane -cne 'maintenance' -or $Document.request_id -isnot [string]) { throw 'Install Supervisor terminal request is malformed.' }
     $null = Get-RequiredJsonString -Object $Document -Name key -Label 'Install Supervisor terminal'
     $null = Get-RequiredJsonString -Object $Document -Name name -Label 'Install Supervisor terminal'
@@ -5339,8 +5339,13 @@ function Assert-ProjectInstallExecutionDisposition {
     $disposition = Get-SupervisorOperationExecutionDisposition -Document $Document
     if ($disposition -ceq 'UNKNOWN') { throw 'Install Supervisor execution disposition is unknown.' }
     if ($disposition -ceq 'NO_CHILD') {
+        if ($null -ne $Document.PSObject.Properties['child_execution']) { throw 'Supervisor NO_CHILD conflicts with execution evidence.' }
         if ($null -ne $Document.child) { throw 'Supervisor NO_CHILD conflicts with child evidence.' }
         return
+    }
+    if ($null -ne (Get-SupervisorOperationChildCloseEvidence -Document $Document)) { return }
+    if ($null -eq $Document.child) {
+        throw 'Install Supervisor execution disposition is incomplete: child evidence is missing.'
     }
     Assert-RemoveIntegrationJsonFields -Object $Document.child -Label 'Install Supervisor child' -Required @('schema_version','pid','process_start_identity','executable_path','argv_sha256','command_line_sha256','command','normalized_argv')
     $childPid = Get-RequiredJsonInt32 -Object $Document.child -Name pid -Label 'Install Supervisor child'

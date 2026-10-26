@@ -1340,7 +1340,9 @@ async function runDaemon(raw) {
         stderr: String(error.message || error),
         timedOut: false,
         outputOverflow: false,
-        outputDrainIncomplete: false
+        // A recovered/exceptional path has no original drained output. An
+        // observed close alone must not manufacture terminal completeness.
+        outputDrainIncomplete: value.child_execution !== undefined
       }
       : result);
     const exitCode = commandExitCode(value.result);
@@ -2033,13 +2035,14 @@ async function ensureCoordinator(context, operation = null) {
     "--exclusive-lifecycle", "false",
     "--startup-timeout-ms", String(context.startupTimeoutMs)
   ];
-  await prepareOperationChildEvidence(context, operation, "coordinator_start_admitted");
+  const executable = await prepareOperationChildEvidence(context, operation, "coordinator_start_admitted", process.execPath, args);
   const result = await runChild(
-    process.execPath,
+    executable || process.execPath,
     args,
     context.root,
     context.startupTimeoutMs + 5000,
-    (child) => queueChildEvidenceCapture(context, operation, process.execPath, args, child));
+    (child) => queueChildEvidenceCapture(context, operation, process.execPath, args, child),
+    null, operationChildCloseRecorder(context, operation));
   if (result.code !== 0) {
     const category = result.timedOut
       ? "STARTUP_TIMEOUT"
@@ -2088,9 +2091,9 @@ async function runWatchManager(context, action, request, operation = null) {
   if (request.require_new_owner === true) args.push("-RequireNewOwner");
   if (request.exclusive_owner === true) args.push("-ExclusiveOwner");
   const command = process.platform === "win32" ? "powershell.exe" : "pwsh";
-  await prepareOperationChildEvidence(context, operation, "watch_manager_admitted");
+  const executable = await prepareOperationChildEvidence(context, operation, "watch_manager_admitted", command, args);
   return runChild(
-    command,
+    executable || command,
     args,
     context.root,
     120000,
@@ -2098,7 +2101,7 @@ async function runWatchManager(context, action, request, operation = null) {
     {
       RICE_CODEDB_UNITY_ROOT: context.root,
       RICE_CODEDB_INSTANCE_ROOT: context.selectedInstance.instanceRoot
-    });
+    }, operationChildCloseRecorder(context, operation));
 }
 
 async function runProjectMaintenance(context, action, operation = null) {
@@ -2122,13 +2125,14 @@ async function runProjectMaintenance(context, action, operation = null) {
     ...specification.args
   ];
   const command = process.platform === "win32" ? "powershell.exe" : "pwsh";
-  await prepareOperationChildEvidence(context, operation, "project_maintenance_admitted");
+  const executable = await prepareOperationChildEvidence(context, operation, "project_maintenance_admitted", command, args);
   return runChild(
-    command,
+    executable || command,
     args,
     context.root,
     specification.timeoutMs,
-    (child) => queueChildEvidenceCapture(context, operation, command, args, child));
+    (child) => queueChildEvidenceCapture(context, operation, command, args, child),
+    null, operationChildCloseRecorder(context, operation));
 }
 
 async function runMaterializer(
@@ -2147,16 +2151,16 @@ async function runMaterializer(
   if (Number.isInteger(request.editor_process_id) && request.editor_process_id > 0) args.push("-EditorProcessId", String(request.editor_process_id));
   if (request.editor_process_start_ticks) args.push("-EditorProcessStartTicks", String(request.editor_process_start_ticks));
   const command = process.platform === "win32" ? "powershell.exe" : "pwsh";
-  await prepareOperationChildEvidence(context, operation, "materializer_admitted");
+  const executable = await prepareOperationChildEvidence(context, operation, "materializer_admitted", command, args);
   return runChild(
-    command,
+    executable || command,
     args,
     context.root,
     15 * 60 * 1000,
     (child) => queueChildEvidenceCapture(context, operation, command, args, child),
     operationalReadiness
       ? { [OPERATIONAL_READINESS_ENV]: JSON.stringify(operationalReadiness) }
-      : null);
+      : null, operationChildCloseRecorder(context, operation));
 }
 
 function resultResponse(result) {
@@ -2409,7 +2413,7 @@ function validatePersistedOperation(context, operation) {
   if (operation.execution_disposition !== undefined
       && !["UNKNOWN", "NO_CHILD", "CHILD_ADMITTED"].includes(operation.execution_disposition))
     throw new Error("Supervisor operation execution disposition is invalid.");
-  if (operation.execution_disposition === "NO_CHILD" && operation.child != null)
+  if (operation.execution_disposition === "NO_CHILD" && (operation.child != null || operation.child_execution !== undefined))
     throw new Error("Supervisor NO_CHILD disposition conflicts with child evidence.");
   if (operation.state === "running"
       && (operation.selected_instance_id !== context.selectedInstance.instanceId
@@ -2489,19 +2493,19 @@ async function finishRecoveredOperationAfterChildExit(operation, context, finish
 async function verifyRecoveredOperation(context, operation, operationalReadiness) {
   if (operation.name.startsWith("materialize:")) {
     const action = operation.name.slice("materialize:".length);
-    await prepareOperationChildEvidence(context, operation, "recovery_verify_admitted");
     const command = process.platform === "win32" ? "powershell.exe" : "pwsh";
     const args = ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", context.materializerScript,
       "-Action", "Verify", "-ProjectRoot", context.root, "-PayloadRoot", context.payloadRoot];
+    const executable = await prepareOperationChildEvidence(context, operation, "recovery_verify_admitted", command, args);
     const result = await runChild(
-      command,
+      executable || command,
       args,
       context.root,
       120000,
       (child) => queueChildEvidenceCapture(context, operation, command, args, child),
       operationalReadiness
         ? { [OPERATIONAL_READINESS_ENV]: JSON.stringify(operationalReadiness) }
-        : null);
+        : null, operationChildCloseRecorder(context, operation));
     return {
       ok: result.code === 0,
       result,
@@ -2529,7 +2533,7 @@ async function recordChildEvidence(context, operation, commandName, args, child)
     throw new Error(`The admitted child process identity could not be read: ${actual.error || `exists=${actual.exists}`}`);
   const expectedArgv = normalizeProcessArgv(args);
   const expectedHash = hashArgv(expectedArgv);
-  const expectedExecutable = await resolveCommandExecutable(commandName);
+  const expectedExecutable = operation.child_execution?.command || await resolveCommandExecutable(commandName);
   if (actual.argvSha256 !== expectedHash
       || !expectedExecutable
       || !pathsEqual(actual.executablePath, expectedExecutable))
@@ -2548,13 +2552,13 @@ async function recordChildEvidence(context, operation, commandName, args, child)
   persistOperation(context, operation);
 }
 
-async function prepareOperationChildEvidence(context, operation, phase) {
+async function prepareOperationChildEvidence(context, operation, phase, commandName, args) {
   if (!operation) return;
   if (operation.state !== "running")
     throw new Error("Supervisor operation is not running and cannot admit another child.");
   if (!["UNKNOWN", "NO_CHILD", "CHILD_ADMITTED"].includes(operation.execution_disposition))
     throw new Error("Supervisor operation lacks explicit execution admission; legacy execution stays unknown.");
-  if (operation.execution_disposition === "CHILD_ADMITTED") {
+  if (operation.execution_disposition === "CHILD_ADMITTED" && !operationChildCloseObserved(operation)) {
     if (!operation.child)
       throw new Error("Prior child admission has unresolved identity; another child is blocked.");
     validatePersistedChild(operation.child);
@@ -2564,13 +2568,71 @@ async function prepareOperationChildEvidence(context, operation, phase) {
       throw new Error("Prior admitted child is live or unknown; another child is blocked.");
     if (actual.exists && (!actual.processStartIdentity || !operation.child.process_start_identity))
       throw new Error("Prior admitted child PID reuse is unconfirmed.");
-  } else if (operation.child !== null) {
+  } else if (operation.execution_disposition !== "CHILD_ADMITTED" && operation.child !== null) {
     throw new Error("Supervisor operation disposition conflicts with prior child evidence.");
   }
+  const executable = await resolveCommandExecutable(commandName);
+  if (!executable || !Array.isArray(args) || args.length === 0 || args.some(value => typeof value !== "string"))
+    throw new Error("Supervisor child invocation is unavailable before admission.");
+  const argv = normalizeProcessArgv(args);
+  const execution = { schema_version: 1, attempt_id: crypto.randomUUID().replaceAll("-", ""),
+    operation_id: operation.operation_id, owner_epoch: operation.owner_epoch,
+    command: normalizeExecutable(executable), normalized_argv: argv,
+    argv_sha256: hashArgv(argv), close: null };
   operation.phase = phase;
   operation.execution_disposition = "CHILD_ADMITTED";
   operation.child = null;
+  operation.child_execution = execution;
   persistOperation(context, operation);
+  return execution.command;
+}
+
+function operationChildCloseObserved(operation) {
+  const execution = operation.child_execution;
+  if (execution === undefined) return false;
+  if (!execution || operation.execution_disposition !== "CHILD_ADMITTED"
+      || execution.schema_version !== 1 || typeof execution.attempt_id !== "string"
+      || !/^[0-9a-f]{32}$/.test(execution.attempt_id)
+      || execution.operation_id !== operation.operation_id || execution.owner_epoch !== operation.owner_epoch
+      || typeof execution.command !== "string" || !path.isAbsolute(execution.command)
+      || !Array.isArray(execution.normalized_argv) || execution.normalized_argv.length === 0
+      || execution.normalized_argv.some(value => typeof value !== "string")
+      || execution.argv_sha256 !== hashArgv(execution.normalized_argv))
+    throw new Error("Supervisor child execution binding is invalid.");
+  const close = execution.close;
+  if (close === null) return false;
+  if (operation.execution_disposition !== "CHILD_ADMITTED" || !close
+      || !Number.isInteger(close.pid) || close.pid <= 0
+      || !((Number.isInteger(close.exit_code) && close.signal === null)
+        || (close.exit_code === null && typeof close.signal === "string" && close.signal.length > 0))
+      || typeof close.observed_at_utc !== "string" || !Number.isFinite(Date.parse(close.observed_at_utc))
+      || !Number.isFinite(Date.parse(operation.started_at_utc))
+      || Date.parse(close.observed_at_utc) < Date.parse(operation.started_at_utc)
+      || (operation.child && (operation.child.pid !== close.pid
+        || operation.child.argv_sha256 !== execution.argv_sha256
+        || !pathsEqual(operation.child.command, execution.command))))
+    throw new Error("Supervisor child close observation is invalid.");
+  return true;
+}
+
+function operationChildCloseRecorder(context, operation) {
+  if (!operation) return null;
+  const execution = operation.child_execution;
+  return (child, code, signal) => {
+    if (!execution || operation.child_execution !== execution || execution.close !== null
+        || operation.state !== "running")
+      throw new Error("Supervisor child close has no unique current admission.");
+    execution.close = { pid: child.pid, exit_code: code, signal: signal ?? null,
+      observed_at_utc: new Date().toISOString() };
+    try {
+      operationChildCloseObserved(operation);
+      persistOperation(context, operation);
+    } catch (error) {
+      // A failed publication must not authorize a later child from memory.
+      execution.close = null;
+      throw error;
+    }
+  };
 }
 
 function queueChildEvidenceCapture(context, operation, commandName, args, child) {
@@ -3180,7 +3242,7 @@ function sanitizeCoordinatorStatus(status) {
   };
 }
 
-function runChild(commandName, args, cwd, timeoutMs, onSpawn = null, environment = null) {
+function runChild(commandName, args, cwd, timeoutMs, onSpawn = null, environment = null, onClose = null) {
   return new Promise((resolve) => {
     const child = spawn(commandName, args, {
       cwd,
@@ -3215,16 +3277,12 @@ function runChild(commandName, args, cwd, timeoutMs, onSpawn = null, environment
         outputDrainIncomplete: true, launchFailed: true, evidenceFailed: false });
     });
     let spawnEvidence = Promise.resolve();
-    try {
-      if (onSpawn) spawnEvidence = Promise.resolve(onSpawn(child));
-    } catch (error) {
-      try { child.kill(); } catch { /* only the just-admitted child */ }
-      spawnEvidence = Promise.reject(error);
-    }
     child.once("close", async (code, signal) => {
       clearTimeout(timer);
       let evidenceError = "";
       try { await spawnEvidence; } catch (error) { evidenceError = error instanceof Error ? error.message : String(error); }
+      try { if (onClose) onClose(child, code, signal); }
+      catch (error) { evidenceError = [evidenceError, String(error.message || error)].filter(Boolean).join("\n"); }
       finish({
         code: evidenceError ? 1 : (timedOut ? 124 : (code ?? 1)),
         signal,
@@ -3237,6 +3295,12 @@ function runChild(commandName, args, cwd, timeoutMs, onSpawn = null, environment
         evidenceFailed: Boolean(evidenceError)
       });
     });
+    try {
+      if (onSpawn) spawnEvidence = Promise.resolve(onSpawn(child));
+    } catch (error) {
+      try { child.kill(); } catch { /* only the just-admitted child */ }
+      spawnEvidence = Promise.reject(error);
+    }
   });
 }
 

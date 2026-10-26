@@ -97,6 +97,10 @@ try{& $module {
   $operation.result.output_drain_incomplete=$false;Record $history $operation;Reject $admit 'no current operation anchor' 'accepted pair cannot bypass canonical history anchor'
   $operation.execution_disposition='UNKNOWN';Record $history $operation;[IO.File]::WriteAllBytes($canonicalPath,[IO.File]::ReadAllBytes($history))
   Reject $admit 'execution disposition is unknown' 'accepted pair cannot bypass unknown child execution'
+  $operation.execution_disposition='CHILD_ADMITTED';$operation.state='failed';$operation.phase='failed';$operation.result.exit_code=1;Record $history $operation;[IO.File]::WriteAllBytes($canonicalPath,[IO.File]::ReadAllBytes($history))
+  $historyBefore=Get-FileSha256 $history
+  Reject $admit 'child evidence is missing' 'accepted pair rejects admitted history without child evidence'
+  Check ((Get-FileSha256 $history) -ceq $historyBefore -and (Get-FileSha256 $canonicalPath) -ceq $historyBefore) 'missing child refusal preserves canonical and historical evidence'
  }finally{[IO.File]::Delete($history);[IO.File]::Delete($canonicalPath)}
  $script:WriterAlive=$false;Reject $admit 'writer process identity' 'quarantine grants no writer ownership';$script:WriterAlive=$true
  $script:Rows+=,[pscustomobject]@{Name='node.exe';ProcessId=345678901;ParentProcessId=0;CommandLine=('node --root '+$root)};Reject $admit 'project-bound execution' 'quarantine cannot admit live competing project execution';$script:Rows=$script:Rows[0..1]

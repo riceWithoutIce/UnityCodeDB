@@ -97,7 +97,7 @@ namespace Rice.AI.Codedb.Editor
                         DateTimeStyles.None, out started)
                     && DateTimeOffset.TryParse(S(operation, "completed_at_utc"), CultureInfo.InvariantCulture,
                         DateTimeStyles.None, out completed) && completed >= started, "Invalid terminal timestamps.");
-                var child = AICodedbStrictJson.RequireObject(operation["child"], "Supervisor child");
+                var child = ReadChildInvocation(operation);
                 var argv = AICodedbStrictJson.GetRequiredStringArray(child, "normalized_argv", "Supervisor child");
                 var expectedArgv = new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File",
                     NormalizeArgument(Path.Combine(context.PackageRoot, "Tools~", "materialize-codedb-host-payload.ps1")),
@@ -148,6 +148,48 @@ namespace Rice.AI.Codedb.Editor
                 "Supervisor action/project/runtime identity differs.");
         }
 
+        private static Dictionary<string, object> ReadChildInvocation(Dictionary<string, object> operation)
+        {
+            object raw;
+            if (!operation.TryGetValue("child_execution", out raw))
+                return AICodedbStrictJson.RequireObject(operation["child"], "Supervisor child");
+            var execution = AICodedbStrictJson.RequireObject(raw, "Supervisor child execution");
+            Need(AICodedbStrictJson.GetRequiredInt32(execution, "schema_version", "Supervisor child execution") == 1
+                && Id(S(execution, "attempt_id")) && S(operation, "execution_disposition") == "CHILD_ADMITTED"
+                && S(execution, "operation_id") == S(operation, "operation_id")
+                && S(execution, "owner_epoch") == S(operation, "owner_epoch")
+                && Path.IsPathRooted(S(execution, "command"))
+                && string.Equals(Path.GetFileName(S(execution, "command")), "powershell.exe", StringComparison.OrdinalIgnoreCase)
+                && Hash(S(execution, "argv_sha256")), "Child execution binding is invalid.");
+            var close = AICodedbStrictJson.RequireObject(execution["close"], "Supervisor observed child close");
+            var pid = AICodedbStrictJson.GetRequiredInt32(close, "pid", "Supervisor observed child close");
+            DateTimeOffset observed, started, completed;
+            Need(pid > 0 && DateTimeOffset.TryParse(S(close, "observed_at_utc"), CultureInfo.InvariantCulture,
+                    DateTimeStyles.None, out observed) && observed.Offset == TimeSpan.Zero
+                && DateTimeOffset.TryParse(S(operation, "started_at_utc"), CultureInfo.InvariantCulture,
+                    DateTimeStyles.None, out started)
+                && DateTimeOffset.TryParse(S(operation, "completed_at_utc"), CultureInfo.InvariantCulture,
+                    DateTimeStyles.None, out completed) && observed >= started && observed <= completed,
+                "Child close timing or identity is invalid.");
+            var exit = close["exit_code"];
+            var signal = close["signal"];
+            if (exit != null)
+            {
+                AICodedbStrictJson.GetRequiredInt32(close, "exit_code", "Supervisor observed child close");
+                Need(signal == null, "Child close code and signal conflict.");
+            }
+            else Need(signal is string && !string.IsNullOrEmpty((string)signal), "Child close is incomplete.");
+            if (operation["child"] != null)
+            {
+                var captured = AICodedbStrictJson.RequireObject(operation["child"], "Supervisor child");
+                Need(AICodedbStrictJson.GetRequiredInt32(captured, "pid", "Supervisor child") == pid
+                    && S(captured, "argv_sha256") == S(execution, "argv_sha256")
+                    && PathEquals(S(captured, "command"), S(execution, "command")),
+                    "Observed close conflicts with captured process identity.");
+            }
+            return execution;
+        }
+
         private static void Match(Dictionary<string, object> record, string field, string expected)
         { Need(expected == null || S(record, field) == expected, "Authenticated original " + field + " differs."); }
         private static string S(Dictionary<string, object> record, string field)
@@ -172,6 +214,11 @@ namespace Rice.AI.Codedb.Editor
             foreach (var c in value)
             {
                 if (c == '"' || c == '\\') result.Append('\\').Append(c);
+                else if (c == '\b') result.Append("\\b");
+                else if (c == '\t') result.Append("\\t");
+                else if (c == '\n') result.Append("\\n");
+                else if (c == '\f') result.Append("\\f");
+                else if (c == '\r') result.Append("\\r");
                 else if (c < 32) result.Append("\\u").Append(((int)c).ToString("x4"));
                 else result.Append(c);
             }

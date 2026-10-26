@@ -10208,6 +10208,79 @@ function Get-SupervisorOperationExecutionDisposition {
     return $property.Value
 }
 
+function ConvertTo-SupervisorArgvJson {
+    param([string[]]$Arguments)
+    $strings = foreach ($argument in $Arguments) {
+        $text = [Text.StringBuilder]::new()
+        [void]$text.Append('"')
+        foreach ($character in $argument.ToCharArray()) {
+            switch ([int]$character) {
+                34 { [void]$text.Append('\"') }
+                92 { [void]$text.Append('\\') }
+                8  { [void]$text.Append('\b') }
+                9  { [void]$text.Append('\t') }
+                10 { [void]$text.Append('\n') }
+                12 { [void]$text.Append('\f') }
+                13 { [void]$text.Append('\r') }
+                default {
+                    if ([int]$character -lt 32) { [void]$text.Append(('\u{0:x4}' -f [int]$character)) }
+                    else { [void]$text.Append($character) }
+                }
+            }
+        }
+        [void]$text.Append('"')
+        $text.ToString()
+    }
+    return '[' + ($strings -join ',') + ']'
+}
+
+function Get-SupervisorOperationChildCloseEvidence {
+    param($Document)
+    $property = Get-ExactJsonProperty -Object $Document -Name 'child_execution' -Label 'Supervisor operation'
+    if ($null -eq $property) { return $null }
+    $execution = $property.Value
+    $label = 'Supervisor child execution'
+    Assert-RemoveIntegrationJsonFields -Object $execution -Label $label -Required @('schema_version','attempt_id','operation_id','owner_epoch','command','normalized_argv','argv_sha256','close')
+    if ((Get-RequiredJsonInt32 -Object $execution -Name schema_version -Label $label) -ne 1 -or
+        (Get-SupervisorOperationExecutionDisposition -Document $Document) -cne 'CHILD_ADMITTED' -or
+        $execution.attempt_id -isnot [string] -or $execution.attempt_id -cnotmatch '^[0-9a-f]{32}$' -or
+        $execution.operation_id -cne $Document.operation_id -or $execution.owner_epoch -cne $Document.owner_epoch -or
+        $execution.command -isnot [string] -or -not [IO.Path]::IsPathRooted($execution.command) -or
+        $execution.normalized_argv -isnot [array] -or $execution.normalized_argv.Count -eq 0 -or
+        @($execution.normalized_argv | Where-Object { $_ -isnot [string] }).Count -ne 0 -or
+        $execution.argv_sha256 -cne (Get-TextSha256 -Text (ConvertTo-SupervisorArgvJson -Arguments $execution.normalized_argv))) {
+        throw 'Supervisor child execution binding is invalid.'
+    }
+    if ($null -eq $execution.close) { return $null }
+    foreach ($flag in @('timed_out','output_overflow','output_drain_incomplete')) {
+        $value = Get-ExactJsonProperty -Object $Document.result -Name $flag -Label 'Supervisor terminal result'
+        if ($null -eq $value -or $value.Value -isnot [bool] -or $value.Value) { throw 'Supervisor child close has incomplete terminal observation.' }
+    }
+    $close = $execution.close
+    Assert-RemoveIntegrationJsonFields -Object $close -Label 'Supervisor observed child close' -Required @('pid','exit_code','signal','observed_at_utc')
+    $childPid = Get-RequiredJsonInt32 -Object $close -Name pid -Label $label
+    $exitCode = Get-RequiredJsonNullableInt32 -Object $close -Name exit_code -Label $label
+    $signal = Get-RequiredJsonNullableString -Object $close -Name signal -Label $label
+    [DateTimeOffset]$observed = [DateTimeOffset]::MinValue
+    [DateTimeOffset]$started = [DateTimeOffset]::MinValue
+    [DateTimeOffset]$completed = [DateTimeOffset]::MinValue
+    if ($childPid -le 0 -or (($null -eq $exitCode) -eq [string]::IsNullOrEmpty($signal)) -or
+        $close.observed_at_utc -isnot [string] -or
+        -not [DateTimeOffset]::TryParse($close.observed_at_utc, [ref]$observed) -or $observed.Offset -ne [TimeSpan]::Zero -or
+        -not [DateTimeOffset]::TryParse($Document.started_at_utc, [ref]$started) -or
+        -not [DateTimeOffset]::TryParse($Document.completed_at_utc, [ref]$completed) -or
+        $observed -lt $started -or $observed -gt $completed -or
+        $Document.state -cnotin @('completed','failed') -or $Document.phase -cne $Document.state) {
+        throw 'Supervisor observed child close is incomplete or inconsistent.'
+    }
+    if ($null -ne $Document.child -and ($Document.child.pid -ne $childPid -or
+        $Document.child.argv_sha256 -cne $execution.argv_sha256 -or
+        -not (Test-RemoveIntegrationPathEqual -Left $Document.child.command -Right $execution.command))) {
+        throw 'Supervisor observed child close conflicts with captured process identity.'
+    }
+    return $execution
+}
+
 function Add-SupervisorHistoryReferences {
     param($Value, [hashtable]$References, [int]$Depth = 0)
     if ($Depth -gt 32) { throw 'Supervisor retention reference depth exceeds its bound.' }
@@ -10315,7 +10388,8 @@ function Invoke-SupervisorHistoryRetention {
                 -not [string]::IsNullOrEmpty([string]$document.manager_action_id)) { continue }
             Assert-ProjectInstallTerminalResult -Document $document
             Assert-ProjectInstallExecutionDisposition -Document $document
-            if ($document.execution_disposition -ceq 'CHILD_ADMITTED') {
+            if ($document.execution_disposition -ceq 'CHILD_ADMITTED' -and
+                $null -eq (Get-SupervisorOperationChildCloseEvidence -Document $document)) {
                 Assert-RemoveIntegrationV2ProcessAbsent -ProcessId ([int]$document.child.pid) -RecordedStartIdentity $document.child.process_start_identity -Label 'retention child'
             }
             $eligible.Add([pscustomobject]@{Path=$record.FullName;Id=$record.BaseName;Sha256=(Get-FileSha256 -Path $record.FullName);Completed=$document.completed_at_utc})
@@ -10358,7 +10432,7 @@ function Assert-RemoveIntegrationTerminalOperation {
     $label = 'retained Supervisor operation'
     Assert-RemoveIntegrationJsonFields -Object $Document -Label $label `
         -Required @('schema_version','managed_by','operation_id','key','request_id','name','lane','state','phase','owner_epoch','project_identity','root','runtime','selected_instance_id','selected_generation_id','runtime_contract_sha256','child','started_at_utc','completed_at_utc','result') `
-        -Optional @('manager_action_id','error','error_code','handoff_queued','handoff_reason','execution_disposition')
+        -Optional @('manager_action_id','error','error_code','handoff_queued','handoff_reason','execution_disposition','child_execution')
     if ((Get-RequiredJsonInt32 -Object $Document -Name schema_version -Label $label) -ne 1 -or
         $Document.managed_by -cne $script:ManagedBy -or $Document.operation_id -cnotmatch '^[0-9a-f]{32}$' -or
         $Document.owner_epoch -cnotmatch '^[0-9a-f]{32}$' -or $Document.lane -cne 'maintenance' -or
@@ -10395,9 +10469,11 @@ function Assert-RemoveIntegrationTerminalOperation {
             ($null -ne $property -and ($property.Value -isnot [bool] -or $property.Value))) { throw 'Retained Supervisor output observation is incomplete.' }
     }
     if ($disposition -ceq 'NO_CHILD') {
+        if ($null -ne $Document.PSObject.Properties['child_execution']) { throw 'Supervisor NO_CHILD conflicts with execution evidence.' }
         if ($null -ne $Document.child) { throw 'Supervisor NO_CHILD conflicts with child evidence.' }
         return
     }
+    if ($null -ne (Get-SupervisorOperationChildCloseEvidence -Document $Document)) { return }
     # finishOperation overwrites phase even when interrupted child capture failed.
     # A null child can never prove that no child escaped the owning Supervisor.
     if ($null -eq $Document.child) { throw "Retained Supervisor operation $($Document.operation_id) child evidence is missing; termination cannot be proved." }
