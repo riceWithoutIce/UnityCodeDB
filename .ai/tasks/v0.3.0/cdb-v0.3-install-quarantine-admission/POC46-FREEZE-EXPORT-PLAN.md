@@ -1,6 +1,7 @@
 # poc.46 freeze and export plan
 
-Date: 2026-10-26. Status: `SCOPE_IDENTIFIED / NOT_COMMITTED`.
+Date: 2026-10-26. Current checkpoint: 2026-10-27,
+`FROZEN / FIRST_EXPORT_REJECTED / BYTE_POLICY_REPAIR_AUTHORIZED`.
 
 ## Candidate boundary
 
@@ -61,3 +62,39 @@ No Unity project mutation, Install/Uninstall, process control, MCP query,
 history deletion, board update, push, tag or release is included. Consumer
 delivery and the real lifecycle remain separate gates after this candidate is
 reviewed and exported.
+
+## Byte-policy repair authorized on 2026-10-27
+
+Frozen candidate `cfefbca98e2f5e44a2d8a683008ae20164aeaa03` failed its
+first export at production payload admission. The failed export directory
+`export-cfefbca` remains retained, without a valid delivery ZIP. Git's existing
+`*.ps1 text eol=lf` filter removed three CR bytes from the committed copies of
+`scripts/codedb-project-common.ps1` in both poc.45 and poc.46. Their manifests
+still describe the original working bytes. No other Package file differed
+between the 736-file working inventory and the frozen commit inventory.
+
+The user selected option 1: preserve poc.46 bytes and mark generated payloads
+`-text`, then perform one new export verification. Apply the attribute only
+under `com.rice.ai-codedb/Payload~/Generations/**`, using the Package-owned
+`.gitattributes` after its existing text rules and historical byte exceptions.
+The repository root attribute file is unchanged. Restage poc.45 and poc.46
+under this policy; the expected blob changes are the two common scripts only.
+Preserve all working Package bytes, generation identities, manifests, previous
+commits, failure artifacts and unrelated files. Record the repair in a new
+commit rather than amending the rejected snapshot. No runtime code or exporter
+change is required. The newly exported Package must match every frozen Git
+blob and pass both production admission and byte closure. Run the affected
+59-check handoff HARNESS on the extracted bytes after export succeeds.
+
+The two inherited EOF whitespace warnings in generated strict-json scripts are
+retained because their exact bytes are manifest-bound. The earlier general
+diff-check PASS above does not describe the cfefbca staged freeze: that freeze
+retained these two warnings. Do not rewrite immutable payloads to remove them.
+Restaging original common-script bytes additionally exposes six CR-at-EOL
+whitespace warnings (three per generation); these are the intended preserved
+bytes, not source edits. Keep those warnings explicit in the repair result.
+
+Local preflight and execution evidence is owned by
+`.artifacts/tests/install-handoff/git-byte-policy-20261027/`. This additional
+grant includes the byte-policy repair commit, one new export, focused extracted
+HARNESS and concise result recording. All exclusions above remain in effect.

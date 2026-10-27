@@ -14,3 +14,6 @@ Payload~/Generations/poc.42/generation-manifest.json -text
 Payload~/Generations/poc.42/scripts/codedb-project-common.ps1 -text
 Payload~/Generations/poc.43/scripts/codedb-project-common.ps1 -text
 Payload~/Generations/poc.44/scripts/codedb-project-common.ps1 -text
+
+# Every immutable generation is manifest-bound; preserve its exact bytes.
+Payload~/Generations/** -text
