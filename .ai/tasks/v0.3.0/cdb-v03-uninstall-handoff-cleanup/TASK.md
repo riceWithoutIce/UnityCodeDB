@@ -2,7 +2,8 @@
 
 Date: 2026-10-27 (Asia/Shanghai)
 
-Status: FOCUSED_OBSERVER_REPAIR_COMPLETE / CONSUMER_VALIDATION_NOT_RUN.
+Status: CLOSED_FOR_THIS_SCOPE / EXACT_EXPORT_PASS /
+TEST6_BOUNDED_OBSERVER_PASS.
 
 Objective: classify the Test6 `UNINSTALLED + CLEANUP_PENDING +
 SUPERVISOR_HANDOFF_UNCONFIRMED` result and determine whether the retained
@@ -40,4 +41,7 @@ focused fixture and parse checks with Windows PowerShell 5.1.
 
 The result is recorded in `RESULT.md`. The authorized repair is limited to
 cleanup-scheduling observation input hashing; consumer, Unity, Install and
-Uninstall validation remain separate gates.
+Uninstall validation remain separate gates. A later explicit user grant
+authorized Test6 delivery/Unity acceptance; its exact execution and bounded
+read-only result are recorded in `TEST6-DELIVERY-RESULT.md`. No new
+Install/Uninstall cycle has been executed in this observer repair task.
