@@ -6184,7 +6184,12 @@ function Get-InstanceCleanupSchedulingInputs {
             }
             if ($names.Count -gt 512) { throw 'Cleanup scheduling inventory bound exceeded.' }
             $names.Sort([StringComparer]::Ordinal)
-            $value = Get-TextSha256 -Text ($names -join "`n")
+            # Empty directory inventories are valid and must still produce a
+            # deterministic digest. Get-TextSha256 rejects an empty mandatory
+            # string parameter, while Get-BytesSha256 explicitly allows an
+            # empty byte array and preserves the same UTF-8 text digest.
+            $inventoryText = [string]($names -join "`n")
+            $value = Get-BytesSha256 -Bytes ([Text.Encoding]::UTF8.GetBytes($inventoryText))
         } elseif (Test-Path -LiteralPath $path -PathType Leaf) {
             if ((Get-Item -LiteralPath $path).Length -gt 1048576) { throw 'Cleanup scheduling file bound exceeded.' }
             $kind = 'file'
@@ -6293,30 +6298,50 @@ function Write-InstanceCleanupSchedulingObservation {
     param([string]$ProjectRoot, $Manifest, $CurrentInstance)
 
     $inputs = @(); $disposition = 'Unresolved'; $detail = ''
+    $phase = 'INPUTS_BEFORE'; $errorCode = ''; $errorPhase = ''; $errorType = ''
     try {
         $inputs = @(Get-InstanceCleanupSchedulingInputs -ProjectRoot $ProjectRoot -Manifest $Manifest)
+        $phase = 'CLASSIFY'
         try { $disposition = Get-InstanceCleanupSchedulingDisposition -ProjectRoot $ProjectRoot -Manifest $Manifest -CurrentInstance $CurrentInstance }
-        catch { $detail = $_.Exception.Message }
+        catch {
+            $errorCode = 'CLEANUP_OBSERVATION_AUTHORITY_UNRESOLVED'; $errorPhase = $phase
+            $errorType = $_.Exception.GetType().FullName
+            $detail = 'Cleanup scheduling authority could not be classified.'
+        }
+        $phase = 'INPUTS_AFTER'
         $after = @(Get-InstanceCleanupSchedulingInputs -ProjectRoot $ProjectRoot -Manifest $Manifest)
+        $phase = 'COMPARE_INPUTS'
         if ((ConvertTo-InstanceJsonText -Value $inputs) -cne (ConvertTo-InstanceJsonText -Value $after)) {
+            $errorCode = 'CLEANUP_OBSERVATION_INPUT_CHANGED'
             throw 'Cleanup scheduling inputs changed during observation.'
         }
     } catch {
-        $inputs = @(); $disposition = 'Unresolved'; $detail = $_.Exception.Message
+        $inputs = @(); $disposition = 'Unresolved'
+        if ($phase -cne 'COMPARE_INPUTS' -or $errorCode -cne 'CLEANUP_OBSERVATION_INPUT_CHANGED') {
+            $errorCode = 'CLEANUP_OBSERVATION_INPUT_INVALID'
+        }
+        $errorPhase = $phase; $errorType = $_.Exception.GetType().FullName
+        # Exception messages can contain absolute paths, document values, or
+        # localized OS text. Emit only stable stage/code/type diagnostics.
+        $detail = 'Cleanup scheduling input observation could not be completed.'
     }
     $record = [ordered]@{
         schema_version = 1
         disposition = $disposition
         detail = if ($detail) { $detail.Substring(0, [Math]::Min($detail.Length, 2048)) } else { '' }
+        error_code = $errorCode
+        error_phase = $errorPhase
+        error_type = $errorType
         inputs = @($inputs)
     }
     $json = ConvertTo-Json -InputObject $record -Depth 8 -Compress
     if ([Text.Encoding]::UTF8.GetByteCount($json) -gt 131072) {
-        $json = '{"schema_version":1,"disposition":"Unresolved","inputs":[]}'
+        $errorCode = 'CLEANUP_OBSERVATION_OUTPUT_BOUND'; $errorPhase = 'SERIALIZE'; $errorType = ''
+        $json = '{"schema_version":1,"disposition":"Unresolved","detail":"Cleanup scheduling observation bound exceeded.","error_code":"CLEANUP_OBSERVATION_OUTPUT_BOUND","error_phase":"SERIALIZE","error_type":"","inputs":[]}'
         $detail = 'Cleanup scheduling observation bound exceeded.'
     }
     Write-Host "[CLEANUP_SCHEDULING] $json"
-    if ($detail) { Write-Host "[CLEANUP_DIAGNOSTIC] $detail" }
+    if ($detail) { Write-Host "[CLEANUP_DIAGNOSTIC] $errorCode phase=$errorPhase type=$errorType" }
 }
 
 function Write-InstanceProductStatus {
