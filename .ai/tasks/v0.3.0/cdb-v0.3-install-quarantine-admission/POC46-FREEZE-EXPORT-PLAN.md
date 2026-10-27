@@ -1,7 +1,8 @@
 # poc.46 freeze and export plan
 
 Date: 2026-10-26. Current checkpoint: 2026-10-27,
-`FROZEN / FIRST_EXPORT_REJECTED / BYTE_POLICY_REPAIR_AUTHORIZED`.
+`COMPLETE / REPAIRED_LOCAL_EXPORT_AND_EXTRACTED_HARNESS_PASS`.
+See `POC46-FREEZE-EXPORT-RESULT.md` for the final candidate and evidence.
 
 ## Candidate boundary
 
