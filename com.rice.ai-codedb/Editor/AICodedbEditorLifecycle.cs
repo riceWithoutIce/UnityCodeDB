@@ -176,7 +176,10 @@ namespace Rice.AI.Codedb.Editor
                 _leasePath = string.Empty;
                 _editorPid = 0;
                 _processStartTicks = string.Empty;
-                _initializationWork = Task.Run(() => PrepareLifecycleInitialization(_projectRoot));
+                var diagnosticSession = _sessionId;
+                var diagnosticContext = _executionContext;
+                _initializationWork = Task.Run(() => PrepareLifecycleInitialization(
+                    _projectRoot, diagnosticContext, diagnosticSession));
                 QueueInitializationCompletion();
             }
             catch (Exception exception)
@@ -304,7 +307,8 @@ namespace Rice.AI.Codedb.Editor
             }
         }
 
-        private static LifecycleInitializationData PrepareLifecycleInitialization(string projectRoot)
+        private static LifecycleInitializationData PrepareLifecycleInitialization(string projectRoot,
+            AICodedbEditorExecutionContext diagnosticContext, string diagnosticSession)
         {
             AICodedbLifecycleEvidence.RecordWork(AICodedbLifecycleWorkKind.FileSystem);
             AICodedbLifecycleEvidence.RecordWork(AICodedbLifecycleWorkKind.Hash);
@@ -313,6 +317,17 @@ namespace Rice.AI.Codedb.Editor
             var projectIdentity = CreateProjectIdentityFromCanonicalPath(validatedRoot);
             using (var process = Process.GetCurrentProcess())
             {
+                try
+                {
+                    var contract = AICodedbPackageRuntimeContractStore.Read(diagnosticContext.PackageRoot);
+                    var evidence = new AICodedbShutdownEvidence(validatedRoot, projectIdentity,
+                        diagnosticSession, process.Id,
+                        process.StartTime.ToUniversalTime().Ticks.ToString(CultureInfo.InvariantCulture),
+                        contract.Target.PackageVersion, contract.Target.GenerationId);
+                    Interlocked.Exchange(ref AICodedbShutdownEvidence.Current, evidence);
+                    evidence.Enqueue("session", "initialized");
+                }
+                catch { /* Diagnostics must never defer lifecycle initialization. */ }
                 return new LifecycleInitializationData(
                     validatedRoot,
                     projectIdentity,
@@ -569,6 +584,17 @@ namespace Rice.AI.Codedb.Editor
 
         private static void OnEditorQuitting()
         {
+            var shutdownTrace = AICodedbShutdownEvidence.Begin("editor_quitting",
+                "reconcile=" + Volatile.Read(ref _reconcileInFlight)
+                + ";lease_refresh=" + Volatile.Read(ref _leaseRefreshInFlight)
+                + ";observation=" + Volatile.Read(ref _operationalObservationInFlight));
+            var cachedShutdownSnapshot = Volatile.Read(ref _cachedLifecycleSupervisorSnapshot);
+            if (cachedShutdownSnapshot != null)
+                AICodedbShutdownEvidence.Capture("cached_runtime", "observation_only",
+                    "instance=" + cachedShutdownSnapshot.SelectedInstanceId
+                    + ";epoch=" + cachedShutdownSnapshot.ActivationEpoch
+                    + ";generation=" + cachedShutdownSnapshot.SelectedGenerationId
+                    + ";supervisor_pid=" + cachedShutdownSnapshot.SupervisorProcessId);
             AICodedbLifecycleEvidence.RecordEditorQuittingBoundary(
                 true,
                 Volatile.Read(ref _reconcileInFlight) != 0,
@@ -578,11 +604,11 @@ namespace Rice.AI.Codedb.Editor
             try
             {
                 _quitting = true;
-                CancelBackgroundMaintenanceForBoundary();
-                QueueEditorLeaseDeletion();
-                QueueOwnedSupervisorShutdown();
-                SupervisorBridge.Dispose();
-                SupervisorIntentAdapter.Dispose();
+                AICodedbShutdownEvidence.Step("cancel_maintenance", CancelBackgroundMaintenanceForBoundary);
+                AICodedbShutdownEvidence.Step("queue_lease_delete", QueueEditorLeaseDeletion);
+                AICodedbShutdownEvidence.Step("queue_supervisor_shutdown", QueueOwnedSupervisorShutdown);
+                AICodedbShutdownEvidence.Step("bridge_dispose", SupervisorBridge.Dispose);
+                AICodedbShutdownEvidence.Step("intent_dispose", SupervisorIntentAdapter.Dispose);
                 EditorApplication.update -= CompleteDeferredInitialization;
                 _initializationCompletionQueued = false;
                 EditorApplication.update -= OnEditorUpdate;
@@ -595,7 +621,9 @@ namespace Rice.AI.Codedb.Editor
                     false,
                     Volatile.Read(ref _reconcileInFlight) != 0,
                     SupervisorIntentAdapter.Snapshot);
-                AICodedbLifecycleEvidence.PersistAndEmit("editor_quitting");
+                AICodedbShutdownEvidence.Step("legacy_evidence_persist",
+                    () => AICodedbLifecycleEvidence.PersistAndEmit("editor_quitting"));
+                AICodedbShutdownEvidence.Capture("editor_quitting", "return", operation: shutdownTrace);
             }
         }
 
@@ -2876,8 +2904,16 @@ namespace Rice.AI.Codedb.Editor
                 var task = SupervisorBridge.RequestOwnedShutdownAsync(
                     _projectRoot,
                     "unity-bridge");
+                AICodedbShutdownEvidence.Capture("supervisor_shutdown", "scheduled");
                 _ = task.ContinueWith(
-                    completed => AICodedbLifecycleEvidence.RecordShutdownDisposition(completed.Result),
+                    completed =>
+                    {
+                        AICodedbShutdownEvidence.Capture("supervisor_shutdown", "response",
+                            "succeeded=" + completed.Result.Succeeded
+                            + ";code=" + completed.Result.ErrorCode
+                            + ";external_retirement=not_confirmed");
+                        AICodedbLifecycleEvidence.RecordShutdownDisposition(completed.Result);
+                    },
                     CancellationToken.None,
                     TaskContinuationOptions.OnlyOnRanToCompletion | TaskContinuationOptions.ExecuteSynchronously,
                     TaskScheduler.Default);
@@ -2887,6 +2923,7 @@ namespace Rice.AI.Codedb.Editor
                         // Observe a fault without touching Unity APIs. The
                         // Supervisor also has a coordinator-offline fallback.
                         _ = completed.Exception;
+                        AICodedbShutdownEvidence.Capture("supervisor_shutdown", "task_fault");
                     },
                     CancellationToken.None,
                     TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
@@ -2894,6 +2931,7 @@ namespace Rice.AI.Codedb.Editor
             }
             catch
             {
+                AICodedbShutdownEvidence.Capture("supervisor_shutdown", "schedule_failed");
                 // Final shutdown is best-effort and must never block Editor exit.
             }
         }
@@ -4476,7 +4514,8 @@ namespace Rice.AI.Codedb.Editor
             // Unity's quitting callback must not wait on filesystem metadata or
             // deletion. Capture the exact path before the domain starts to
             // unload and let the lease worker perform best-effort cleanup.
-            _ = BackgroundScheduler.QueueLease(() => DeleteEditorLeaseAtPath(leasePath));
+            _ = BackgroundScheduler.QueueLease(() => AICodedbShutdownEvidence.Step(
+                "lease_delete_worker", () => DeleteEditorLeaseAtPath(leasePath)));
         }
 
         internal static string TakeEditorLeasePathForDeletion(ref string leasePath)

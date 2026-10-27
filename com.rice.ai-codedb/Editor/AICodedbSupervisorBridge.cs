@@ -1991,6 +1991,7 @@ namespace Rice.AI.Codedb.Editor
             string managerActionId = null)
         {
             var requestDispatched = false;
+            var shutdownDiagnostic = string.Equals(command, "shutdown", StringComparison.Ordinal);
             AICodedbLifecycleEvidence.RecordWork(AICodedbLifecycleWorkKind.FileSystem);
             AICodedbLifecycleEvidence.RecordWork(AICodedbLifecycleWorkKind.SynchronousIpc);
             AICodedbLifecycleEvidence.RecordWork(AICodedbLifecycleWorkKind.PowerShellOrNode);
@@ -2108,12 +2109,14 @@ namespace Rice.AI.Codedb.Editor
                     }
                 }
 
+                if (shutdownDiagnostic) AICodedbShutdownEvidence.Capture("shutdown_worker", "identity_read_begin");
                 var observedIdentity = ReadSupervisorRuntimeIdentity(
                     normalizedRoot,
                     statePath,
                     context.PackageRoot,
                     runtimeContract);
                 var identity = observedIdentity;
+                if (shutdownDiagnostic) AICodedbShutdownEvidence.Capture("shutdown_worker", "identity_read_end");
                 if (!string.Equals(command, "shutdown", StringComparison.Ordinal)
                     && !TryEnsureCurrentSupervisorProtocol(
                         observedIdentity,
@@ -2144,8 +2147,13 @@ namespace Rice.AI.Codedb.Editor
                     confirmedProjectMutation,
                     managerActionId);
                 requestDispatched = true;
-                var responseLine = SendPipeRequest(identity.PipeName, request, cancellationToken,
-                    new IpcExchangeDiagnostic("command", command, action, originalRequestId, null));
+                var diagnostic = new IpcExchangeDiagnostic("command", command, action, originalRequestId, null);
+                if (shutdownDiagnostic)
+                    AICodedbShutdownEvidence.Capture("shutdown_ipc", "begin",
+                        "request_id=" + originalRequestId);
+                var responseLine = SendPipeRequest(identity.PipeName, request, cancellationToken, diagnostic);
+                if (shutdownDiagnostic)
+                    AICodedbShutdownEvidence.Capture("shutdown_ipc", "response");
                 if (string.IsNullOrWhiteSpace(responseLine))
                     throw new InvalidOperationException("The project Supervisor closed the command without a response.");
                 responseLine = WaitForAcceptedOperation(
@@ -2299,6 +2307,8 @@ namespace Rice.AI.Codedb.Editor
             }
             catch (TimeoutException exception)
             {
+                if (shutdownDiagnostic)
+                    AICodedbShutdownEvidence.Capture("shutdown_worker", "timeout", exception.GetType().Name);
                 var uncertain = requestDispatched
                     && AICodedbSupervisorProtocol.IsManagerActionId(managerActionId);
                 return new AICodedbSupervisorCommandResponse(
@@ -2317,6 +2327,8 @@ namespace Rice.AI.Codedb.Editor
             }
             catch (Exception exception)
             {
+                if (shutdownDiagnostic)
+                    AICodedbShutdownEvidence.Capture("shutdown_worker", "fault", exception.GetType().Name);
                 var uncertain = requestDispatched
                     && AICodedbSupervisorProtocol.IsManagerActionId(managerActionId);
                 return new AICodedbSupervisorCommandResponse(
