@@ -1,0 +1,19 @@
+{
+  "captured_utc": "2026-10-27T10:09:28.4745384Z",
+  "worktree": "G:\\RiceProgram\\UnityCodeDB\\.worktrees\\cdb-v03-install-quarantine-admission",
+  "branch": "codex/install-quarantine-admission",
+  "head": "4d2f60a583fe4c8d0046335e5c25f81ea3002306",
+  "package_tree": "4351b0a5ca946bde8ca53a4d336a17fdfb9ebf83",
+  "generation": "poc.48",
+  "generation_manifest_sha256": "d31c2fe829041274bcf89cb6f197bbc0ae0f5c81149ebcc1a9ab3cf80b891c7f",
+  "host_current_sha256": "181bc8721e30d4dc58bcca90a2af7b9989a25e1ec91f89180d91093f691923fc",
+  "payload_manifest_sha256": "c806c6ad56b5c386f86d137f500b066ff12e679e2371db1eb453cf469403a03a",
+  "p47_p48_payload_comparison": "all 31 files equal except generation-manifest.json",
+  "release_state": "NOT_RELEASE_ACCEPTED",
+  "real_r4": "NOT_RUN",
+  "notes": [
+    "poc.46 remains protected",
+    "poc.47 and poc.48 retained",
+    "export/commit/install not performed"
+  ]
+}

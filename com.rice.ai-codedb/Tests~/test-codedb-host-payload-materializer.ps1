@@ -799,8 +799,9 @@ function Invoke-RetainedCandidateRecoveryCase {
     $watchConfig="[storage]`ndir = `"$relative/index`"`n[logging]`nfile = `"$relative/logs/codedb-watch.log`"`n"
     [IO.File]::WriteAllText((Join-Path $root 'config/codedb-mcp.watch.toml'),$watchConfig,$utf8)
     $adapterRoot=Join-Path $root 'adapter/text-index';New-Item -ItemType Directory -Force -Path $adapterRoot|Out-Null
-    foreach($name in @('files.jsonl','index.jsonl')){[IO.File]::WriteAllText((Join-Path $adapterRoot $name),'',$utf8)}
-    Write-PhaseCRecord -Path (Join-Path $adapterRoot 'manifest.json') -Document ([ordered]@{schemaVersion=1;adapter='shader-hlsl-text-index';providerName=$providerName;output="$relative/adapter/text-index";files=@();fileCount=0;aggregateSha256=Get-FileSha256 -Path (Join-Path $adapterRoot 'files.jsonl')})
+    # Actual schema-2 producer output, retained as capture bytes (not readiness evidence).
+    . (Join-Path $PackageRoot 'Tools~/codedb-text-adapter-snapshot.ps1')
+    $null = Invoke-CodedbAdapterSnapshot -Action build -Request @{root=$ProjectRoot;outputRoot=$adapterRoot;snapshotId=('fixture-'+[guid]::NewGuid().ToString('N'));providerName=$providerName;output="$relative/adapter/text-index"}
     $index=[ordered]@{version=1;config_hash='0'*64;payload_file='index.1791454689784.51364.0.bin';outlines_file='outlines.1791454689784.51364.0.bin';outlines_index_file='outlines_index.1791454689784.51364.0.bin';fingerprints_file='fingerprints.1791454689784.51364.0.bin';deps_file='deps.1791454689784.51364.0.bin';bm25_postings_file='bm25.1791454689784.51364.0.postings'}
     foreach($key in @('payload_file','outlines_file','outlines_index_file','fingerprints_file','deps_file')){[IO.File]::WriteAllText((Join-Path $root ('index/'+$index[$key])),'capture',$utf8)}
     Write-PhaseCRecord -Path (Join-Path $root 'index/manifest.json') -Document $index

@@ -1828,7 +1828,7 @@ function Get-InstanceDesiredState {
 
 function Get-FailedPreparationGeneratedFiles {
     param([string]$ProjectRoot, [string]$InstanceId)
-    # Exact poc.40 generation writers and pinned Provider cache.rs declarations.
+    # Versioned adapter projections and pinned Provider cache.rs declarations.
     # Capture bytes are retained effects, never execution/readiness evidence.
     $root = "$($script:InstancesRelativePath)/$InstanceId"
     $allowed = @{'instance.json' = $true; 'watch/management.lock' = $true; 'watch/coordinator/coordinator.log' = $true}
@@ -1857,7 +1857,7 @@ function Get-FailedPreparationGeneratedFiles {
         Assert-NoReparsePoint -Path $path -Root $ProjectRoot -Label 'failed candidate adapter'
         $doc = (Read-BoundedJsonDocument -Path $path -Label 'failed candidate adapter' -MaximumBytes 131072).Document
         $slug = ConvertTo-MaterializerProjectSlug -Value (Split-Path -Leaf ([IO.Path]::GetFullPath($ProjectRoot).TrimEnd('\', '/')))
-        if ((Get-RequiredJsonInt32 -Object $doc -Name 'schemaVersion' -Label 'failed candidate adapter') -ne 1 -or
+        if ((Get-RequiredJsonInt32 -Object $doc -Name 'schemaVersion' -Label 'failed candidate adapter') -notin @(1, 2) -or
             (Get-RequiredJsonString -Object $doc -Name 'adapter' -Label 'failed candidate adapter') -cne 'shader-hlsl-text-index' -or
             (Get-RequiredJsonString -Object $doc -Name 'output' -Label 'failed candidate adapter') -cne "$root/$adapterRelative" -or
             (Get-RequiredJsonString -Object $doc -Name 'providerName' -Label 'failed candidate adapter') -cne "codedb-$slug-$($InstanceId.Substring(0, 8))") {

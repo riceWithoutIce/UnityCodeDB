@@ -1,0 +1,26 @@
+{
+  "schema_version": 2,
+  "policy": {
+    "roots": ["Assets", "Packages", "ProjectSettings"],
+    "extensions": [".shader", ".hlsl", ".compute", ".cginc"],
+    "exclude_prefixes": ["Library/", "Temp/", "Logs/", "UserSettings/", "obj/", "bin/", "Build/", "Builds/", "AIWork/.runtime/"],
+    "exclude_fragments": ["/Library/PackageCache/", "/AIWork/.runtime/"],
+    "path_comparison": "windows-ordinal-ignore-case",
+    "reparse": "do-not-follow",
+    "encoding": "strict-utf8-or-bom-utf16",
+    "newline": "dotnet-readline"
+  },
+  "budgets": {
+    "snapshot_bytes": 67108864,
+    "record_bytes": 1048576,
+    "snapshot_files": 8192,
+    "snapshot_lines": 500000,
+    "source_file_bytes": 4194304,
+    "query_entries": 16384,
+    "query_files": 1024,
+    "query_source_bytes": 16777216,
+    "chunk_bytes": 65536,
+    "query_ms": 1000,
+    "build_ms": 120000
+  }
+}

@@ -9,9 +9,9 @@
                          },
     "owner_identity_version":  2,
     "package_version":  "0.3.0-preview.5",
-    "payload_version":  "poc.46",
-    "payload_sequence":  46,
-    "generation_id":  "poc.46",
+    "payload_version":  "poc.49",
+    "payload_sequence":  49,
+    "generation_id":  "poc.49",
     "bootstrap_protocol":  1,
     "bootstrap_transitions":  [
                                   {
@@ -213,6 +213,51 @@
                                       "source_flat_closure_sha256":  "06427e50b4149320e36dff6f6d3c242b6df72af2273b324001c8723b86eca58b",
                                       "source_stable_wrapper_sha256":  "a54bbd3abaa2007597757b568877be8f86b1334e27c54fd186a3b1f3c853bb8e",
                                       "source_runtime_contract_sha256":  "ea5798f2aad4c1036f1c1c3e306de7acefe42ee51f97beeed6b4e051ffd6111f"
+                                  },
+                                  {
+                                      "source_tag":  "v0.3.0-preview.5",
+                                      "source_package_version":  "0.3.0-preview.5",
+                                      "source_payload_version":  "poc.46",
+                                      "source_payload_sequence":  46,
+                                      "source_generation_id":  "poc.46",
+                                      "source_bootstrap_protocol":  1,
+                                      "source_marker_schema_version":  2,
+                                      "source_host_use_gate_version":  1,
+                                      "source_generation_lease_version":  2,
+                                      "source_flat_file_count":  30,
+                                      "source_flat_closure_sha256":  "dc23602d733eed08f871fe0c71d4f1ca8f50ee0772c075a1d85eee23cba8b5e2",
+                                      "source_stable_wrapper_sha256":  "a54bbd3abaa2007597757b568877be8f86b1334e27c54fd186a3b1f3c853bb8e",
+                                      "source_runtime_contract_sha256":  "6a66678c743a378cc30b06b61e21365d31944ac230d7c02a9f1e3dee28267eac"
+                                  },
+                                  {
+                                      "source_tag":  "v0.3.0-preview.5",
+                                      "source_package_version":  "0.3.0-preview.5",
+                                      "source_payload_version":  "poc.47",
+                                      "source_payload_sequence":  47,
+                                      "source_generation_id":  "poc.47",
+                                      "source_bootstrap_protocol":  1,
+                                      "source_marker_schema_version":  2,
+                                      "source_host_use_gate_version":  1,
+                                      "source_generation_lease_version":  2,
+                                      "source_flat_file_count":  30,
+                                      "source_flat_closure_sha256":  "710d2f868a3d3ce91ce482a300bea88eee9bcad7bed8f5de51d0f5ca8f0c0096",
+                                      "source_stable_wrapper_sha256":  "a54bbd3abaa2007597757b568877be8f86b1334e27c54fd186a3b1f3c853bb8e",
+                                      "source_runtime_contract_sha256":  "da3784dac8ff7f460b0755b7a55d734098ba19fb8b02599771ae7708e904564f"
+                                  },
+                                  {
+                                      "source_tag":  "v0.3.0-preview.5",
+                                      "source_package_version":  "0.3.0-preview.5",
+                                      "source_payload_version":  "poc.48",
+                                      "source_payload_sequence":  48,
+                                      "source_generation_id":  "poc.48",
+                                      "source_bootstrap_protocol":  1,
+                                      "source_marker_schema_version":  2,
+                                      "source_host_use_gate_version":  1,
+                                      "source_generation_lease_version":  2,
+                                      "source_flat_file_count":  30,
+                                      "source_flat_closure_sha256":  "c295ad20963ac83a59cee1b9f63810fd274c6b6ecd5371d19393374ae98c388a",
+                                      "source_stable_wrapper_sha256":  "a54bbd3abaa2007597757b568877be8f86b1334e27c54fd186a3b1f3c853bb8e",
+                                      "source_runtime_contract_sha256":  "c806c6ad56b5c386f86d137f500b066ff12e679e2371db1eb453cf469403a03a"
                                   }
                               ],
     "current_pointer_target":  "AIWork/.runtime/codedb/host/current.json",
@@ -688,18 +733,111 @@
                             "AIWork/.runtime/codedb/host/generations/poc.45/shared/codedb-mcp-registration-contract.ps1",
                             "AIWork/.runtime/codedb/host/generations/poc.45/shared/codedb-strict-json.ps1",
                             "AIWork/.runtime/codedb/host/generations/poc.45/shared/codedb-text-adapter-output-contract.ps1",
-                            "AIWork/.runtime/codedb/host/generations/poc.45/wrapper/codedb-project-instance-worker.mjs"
+                            "AIWork/.runtime/codedb/host/generations/poc.45/wrapper/codedb-project-instance-worker.mjs",
+                            "AIWork/.runtime/codedb/host/generations/poc.46/codedbignore.example",
+                            "AIWork/.runtime/codedb/host/generations/poc.46/codedb-mcp.runtime.example.toml",
+                            "AIWork/.runtime/codedb/host/generations/poc.46/coordinator/codedb-watch-coordinator.mjs",
+                            "AIWork/.runtime/codedb/host/generations/poc.46/generation-manifest.json",
+                            "AIWork/.runtime/codedb/host/generations/poc.46/native/win-x64/build-manifest.json",
+                            "AIWork/.runtime/codedb/host/generations/poc.46/native/win-x64/codedb-daemon-launch.exe",
+                            "AIWork/.runtime/codedb/host/generations/poc.46/scripts/build-codedb-project-text-adapter.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.46/scripts/check-codedb-project-freshness.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.46/scripts/clear-codedb-project-index.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.46/scripts/codedb-project-common.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.46/scripts/emit-codedb-mcp-registration-draft.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.46/scripts/manage-codedb-project-watch.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.46/scripts/prepare-codedb-project-runtime.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.46/scripts/prepare-codedb-project-watch-config.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.46/scripts/probe-codedb-project-index.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.46/scripts/probe-codedb-project-text-adapter.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.46/scripts/refresh-codedb-project.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.46/scripts/refresh-codedb-project-if-stale.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.46/scripts/run-codedb-project-text-adapter-worker.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.46/scripts/show-codedb-project-provider-guidance.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.46/scripts/validate-codedb-mcp-project-config.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.46/scripts/verify-codedb-project.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.46/shared/codedb-daemon-launch.mjs",
+                            "AIWork/.runtime/codedb/host/generations/poc.46/shared/codedb-host-use-gate.mjs",
+                            "AIWork/.runtime/codedb/host/generations/poc.46/shared/codedb-instance-manifest-contract.mjs",
+                            "AIWork/.runtime/codedb/host/generations/poc.46/shared/codedb-instance-manifest-contract.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.46/shared/codedb-machine-provider-contract.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.46/shared/codedb-mcp-registration-contract.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.46/shared/codedb-strict-json.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.46/shared/codedb-text-adapter-output-contract.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.46/wrapper/codedb-project-instance-worker.mjs",
+                            "AIWork/.runtime/codedb/host/generations/poc.47/codedbignore.example",
+                            "AIWork/.runtime/codedb/host/generations/poc.47/codedb-mcp.runtime.example.toml",
+                            "AIWork/.runtime/codedb/host/generations/poc.47/coordinator/codedb-watch-coordinator.mjs",
+                            "AIWork/.runtime/codedb/host/generations/poc.47/generation-manifest.json",
+                            "AIWork/.runtime/codedb/host/generations/poc.47/native/win-x64/build-manifest.json",
+                            "AIWork/.runtime/codedb/host/generations/poc.47/native/win-x64/codedb-daemon-launch.exe",
+                            "AIWork/.runtime/codedb/host/generations/poc.47/scripts/build-codedb-project-text-adapter.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.47/scripts/check-codedb-project-freshness.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.47/scripts/clear-codedb-project-index.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.47/scripts/codedb-project-common.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.47/scripts/emit-codedb-mcp-registration-draft.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.47/scripts/manage-codedb-project-watch.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.47/scripts/prepare-codedb-project-runtime.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.47/scripts/prepare-codedb-project-watch-config.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.47/scripts/probe-codedb-project-index.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.47/scripts/probe-codedb-project-text-adapter.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.47/scripts/refresh-codedb-project.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.47/scripts/refresh-codedb-project-if-stale.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.47/scripts/run-codedb-project-text-adapter-worker.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.47/scripts/show-codedb-project-provider-guidance.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.47/scripts/validate-codedb-mcp-project-config.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.47/scripts/verify-codedb-project.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.47/shared/codedb-daemon-launch.mjs",
+                            "AIWork/.runtime/codedb/host/generations/poc.47/shared/codedb-host-use-gate.mjs",
+                            "AIWork/.runtime/codedb/host/generations/poc.47/shared/codedb-instance-manifest-contract.mjs",
+                            "AIWork/.runtime/codedb/host/generations/poc.47/shared/codedb-instance-manifest-contract.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.47/shared/codedb-machine-provider-contract.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.47/shared/codedb-mcp-registration-contract.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.47/shared/codedb-strict-json.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.47/shared/codedb-text-adapter-output-contract.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.47/wrapper/codedb-project-instance-worker.mjs",
+                            "AIWork/.runtime/codedb/host/generations/poc.48/codedbignore.example",
+                            "AIWork/.runtime/codedb/host/generations/poc.48/codedb-mcp.runtime.example.toml",
+                            "AIWork/.runtime/codedb/host/generations/poc.48/coordinator/codedb-watch-coordinator.mjs",
+                            "AIWork/.runtime/codedb/host/generations/poc.48/generation-manifest.json",
+                            "AIWork/.runtime/codedb/host/generations/poc.48/native/win-x64/build-manifest.json",
+                            "AIWork/.runtime/codedb/host/generations/poc.48/native/win-x64/codedb-daemon-launch.exe",
+                            "AIWork/.runtime/codedb/host/generations/poc.48/scripts/build-codedb-project-text-adapter.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.48/scripts/check-codedb-project-freshness.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.48/scripts/clear-codedb-project-index.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.48/scripts/codedb-project-common.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.48/scripts/emit-codedb-mcp-registration-draft.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.48/scripts/manage-codedb-project-watch.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.48/scripts/prepare-codedb-project-runtime.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.48/scripts/prepare-codedb-project-watch-config.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.48/scripts/probe-codedb-project-index.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.48/scripts/probe-codedb-project-text-adapter.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.48/scripts/refresh-codedb-project.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.48/scripts/refresh-codedb-project-if-stale.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.48/scripts/run-codedb-project-text-adapter-worker.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.48/scripts/show-codedb-project-provider-guidance.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.48/scripts/validate-codedb-mcp-project-config.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.48/scripts/verify-codedb-project.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.48/shared/codedb-daemon-launch.mjs",
+                            "AIWork/.runtime/codedb/host/generations/poc.48/shared/codedb-host-use-gate.mjs",
+                            "AIWork/.runtime/codedb/host/generations/poc.48/shared/codedb-instance-manifest-contract.mjs",
+                            "AIWork/.runtime/codedb/host/generations/poc.48/shared/codedb-instance-manifest-contract.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.48/shared/codedb-machine-provider-contract.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.48/shared/codedb-mcp-registration-contract.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.48/shared/codedb-strict-json.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.48/shared/codedb-text-adapter-output-contract.ps1",
+                            "AIWork/.runtime/codedb/host/generations/poc.48/wrapper/codedb-project-instance-worker.mjs"
                         ],
     "files":  [
-                  {
-                      "source":  "AIWork/codedb/codedb-mcp.runtime.example.toml",
-                      "target":  "AIWork/codedb/codedb-mcp.runtime.example.toml",
-                      "sha256":  "2e5a9a5a61a234dceb7b651d3d2d297fc68f418865b616cda35d8f99df5d183b"
-                  },
                   {
                       "source":  "AIWork/codedb/codedbignore.example",
                       "target":  "AIWork/codedb/codedbignore.example",
                       "sha256":  "e5fcd177542bd42bea58549bc9726fff43975f8d950353e420663abf69770265"
+                  },
+                  {
+                      "source":  "AIWork/codedb/codedb-mcp.runtime.example.toml",
+                      "target":  "AIWork/codedb/codedb-mcp.runtime.example.toml",
+                      "sha256":  "2e5a9a5a61a234dceb7b651d3d2d297fc68f418865b616cda35d8f99df5d183b"
                   },
                   {
                       "source":  "AIWork/codedb/coordinator/codedb-watch-coordinator.mjs",
@@ -767,14 +905,14 @@
                       "sha256":  "122a09545c19596f7ae0597d80273d32545400f0f1bd4c43cc2e08a7fb502b6e"
                   },
                   {
-                      "source":  "AIWork/codedb/scripts/refresh-codedb-project-if-stale.ps1",
-                      "target":  "AIWork/codedb/scripts/refresh-codedb-project-if-stale.ps1",
-                      "sha256":  "59227ae1bb7bd0e9746941cf79ec410a04e9c70438394a718cbe38f963a2e466"
-                  },
-                  {
                       "source":  "AIWork/codedb/scripts/refresh-codedb-project.ps1",
                       "target":  "AIWork/codedb/scripts/refresh-codedb-project.ps1",
                       "sha256":  "867f60230873ed62a38a5afb514bbae17f4c5f9d6376fb1ce57beabea1fd7b84"
+                  },
+                  {
+                      "source":  "AIWork/codedb/scripts/refresh-codedb-project-if-stale.ps1",
+                      "target":  "AIWork/codedb/scripts/refresh-codedb-project-if-stale.ps1",
+                      "sha256":  "59227ae1bb7bd0e9746941cf79ec410a04e9c70438394a718cbe38f963a2e466"
                   },
                   {
                       "source":  "AIWork/codedb/scripts/run-codedb-project-text-adapter-worker.ps1",
@@ -842,164 +980,179 @@
                       "sha256":  "a54bbd3abaa2007597757b568877be8f86b1334e27c54fd186a3b1f3c853bb8e"
                   },
                   {
-                      "source":  "Generations/poc.46/codedb-mcp.runtime.example.toml",
-                      "target":  "AIWork/.runtime/codedb/host/generations/poc.46/codedb-mcp.runtime.example.toml",
-                      "sha256":  "2e5a9a5a61a234dceb7b651d3d2d297fc68f418865b616cda35d8f99df5d183b"
+                      "source":  "host-current.json",
+                      "target":  "AIWork/.runtime/codedb/host/current.json",
+                      "sha256":  "197ab58a8beaf899b09ca76b007e4244199ef9d931250c39276ffd6b4074bc8c"
                   },
                   {
-                      "source":  "Generations/poc.46/codedbignore.example",
-                      "target":  "AIWork/.runtime/codedb/host/generations/poc.46/codedbignore.example",
-                      "sha256":  "e5fcd177542bd42bea58549bc9726fff43975f8d950353e420663abf69770265"
-                  },
-                  {
-                      "source":  "Generations/poc.46/coordinator/codedb-watch-coordinator.mjs",
-                      "target":  "AIWork/.runtime/codedb/host/generations/poc.46/coordinator/codedb-watch-coordinator.mjs",
-                      "sha256":  "928a58b3e181417b4e70e6b8d23fe90da43147e50319f113b185674ee26baa09"
-                  },
-                  {
-                      "source":  "Generations/poc.46/generation-manifest.json",
-                      "target":  "AIWork/.runtime/codedb/host/generations/poc.46/generation-manifest.json",
-                      "sha256":  "fcf62785e22adf18068c16483e17d5318f50cc09cf291ac79c6d215313e96c58"
-                  },
-                  {
-                      "source":  "Generations/poc.46/native/win-x64/build-manifest.json",
-                      "target":  "AIWork/.runtime/codedb/host/generations/poc.46/native/win-x64/build-manifest.json",
-                      "sha256":  "bf3aea66660562dfa25ac0441ed5117efabdb80ddc0330281517cb93910588b5"
-                  },
-                  {
-                      "source":  "Generations/poc.46/native/win-x64/codedb-daemon-launch.exe",
-                      "target":  "AIWork/.runtime/codedb/host/generations/poc.46/native/win-x64/codedb-daemon-launch.exe",
-                      "sha256":  "6d1ec230841951f2c80e8b8a0ffd3a385a4abff394690cc69e367a102f3544a3"
-                  },
-                  {
-                      "source":  "Generations/poc.46/scripts/build-codedb-project-text-adapter.ps1",
-                      "target":  "AIWork/.runtime/codedb/host/generations/poc.46/scripts/build-codedb-project-text-adapter.ps1",
-                      "sha256":  "9baad71471cdef2999000fb8c487a9b253e6db85eaa5caba263acfda7c1afb15"
-                  },
-                  {
-                      "source":  "Generations/poc.46/scripts/check-codedb-project-freshness.ps1",
-                      "target":  "AIWork/.runtime/codedb/host/generations/poc.46/scripts/check-codedb-project-freshness.ps1",
-                      "sha256":  "9439f0dc19c7123a0eb77b046204f7007aa70dd0e739f176abe9166efb9f8319"
-                  },
-                  {
-                      "source":  "Generations/poc.46/scripts/clear-codedb-project-index.ps1",
-                      "target":  "AIWork/.runtime/codedb/host/generations/poc.46/scripts/clear-codedb-project-index.ps1",
-                      "sha256":  "7c9a5cb5053f9d915387adb0099818424b6e66d3cf81117700481ae615e18895"
-                  },
-                  {
-                      "source":  "Generations/poc.46/scripts/codedb-project-common.ps1",
-                      "target":  "AIWork/.runtime/codedb/host/generations/poc.46/scripts/codedb-project-common.ps1",
-                      "sha256":  "21208a16e7f65007200995f3fc81e6b8a8695199e72eaa6fa06d1b77ba71e311"
-                  },
-                  {
-                      "source":  "Generations/poc.46/scripts/emit-codedb-mcp-registration-draft.ps1",
-                      "target":  "AIWork/.runtime/codedb/host/generations/poc.46/scripts/emit-codedb-mcp-registration-draft.ps1",
-                      "sha256":  "5487c0c70dee13cc1a9080d492bf8e8b64cce1aeefc54389e694e735f6572267"
-                  },
-                  {
-                      "source":  "Generations/poc.46/scripts/manage-codedb-project-watch.ps1",
-                      "target":  "AIWork/.runtime/codedb/host/generations/poc.46/scripts/manage-codedb-project-watch.ps1",
-                      "sha256":  "b8dbe56b90a73624585d5e6c904c179bfb02a7d822ff09d027c9f5d42650b7fb"
-                  },
-                  {
-                      "source":  "Generations/poc.46/scripts/prepare-codedb-project-runtime.ps1",
-                      "target":  "AIWork/.runtime/codedb/host/generations/poc.46/scripts/prepare-codedb-project-runtime.ps1",
-                      "sha256":  "8d78f0a95bb02acfa17dce5a24b8115355e31d175749596712af0c3c5baecd4b"
-                  },
-                  {
-                      "source":  "Generations/poc.46/scripts/prepare-codedb-project-watch-config.ps1",
-                      "target":  "AIWork/.runtime/codedb/host/generations/poc.46/scripts/prepare-codedb-project-watch-config.ps1",
-                      "sha256":  "9c8842604f8c6f08c7ba7472b89200c65a722577956d4b4f05735937812202bf"
-                  },
-                  {
-                      "source":  "Generations/poc.46/scripts/probe-codedb-project-index.ps1",
-                      "target":  "AIWork/.runtime/codedb/host/generations/poc.46/scripts/probe-codedb-project-index.ps1",
-                      "sha256":  "fa11c21247a031cbbef0f0278663e218cf7c7aa4bdc00171279b880a1d8996ac"
-                  },
-                  {
-                      "source":  "Generations/poc.46/scripts/probe-codedb-project-text-adapter.ps1",
-                      "target":  "AIWork/.runtime/codedb/host/generations/poc.46/scripts/probe-codedb-project-text-adapter.ps1",
-                      "sha256":  "122a09545c19596f7ae0597d80273d32545400f0f1bd4c43cc2e08a7fb502b6e"
-                  },
-                  {
-                      "source":  "Generations/poc.46/scripts/refresh-codedb-project-if-stale.ps1",
-                      "target":  "AIWork/.runtime/codedb/host/generations/poc.46/scripts/refresh-codedb-project-if-stale.ps1",
-                      "sha256":  "59227ae1bb7bd0e9746941cf79ec410a04e9c70438394a718cbe38f963a2e466"
-                  },
-                  {
-                      "source":  "Generations/poc.46/scripts/refresh-codedb-project.ps1",
-                      "target":  "AIWork/.runtime/codedb/host/generations/poc.46/scripts/refresh-codedb-project.ps1",
-                      "sha256":  "867f60230873ed62a38a5afb514bbae17f4c5f9d6376fb1ce57beabea1fd7b84"
-                  },
-                  {
-                      "source":  "Generations/poc.46/scripts/run-codedb-project-text-adapter-worker.ps1",
-                      "target":  "AIWork/.runtime/codedb/host/generations/poc.46/scripts/run-codedb-project-text-adapter-worker.ps1",
-                      "sha256":  "e47fba2fa4704d96f9fb9ea7a081d224cb1c5335906743de52fcb76bc1c6b170"
-                  },
-                  {
-                      "source":  "Generations/poc.46/scripts/show-codedb-project-provider-guidance.ps1",
-                      "target":  "AIWork/.runtime/codedb/host/generations/poc.46/scripts/show-codedb-project-provider-guidance.ps1",
-                      "sha256":  "50635b8b02ea206f099e82b4ea95074b0401f33cd68d945650d70b96e9a956a5"
-                  },
-                  {
-                      "source":  "Generations/poc.46/scripts/validate-codedb-mcp-project-config.ps1",
-                      "target":  "AIWork/.runtime/codedb/host/generations/poc.46/scripts/validate-codedb-mcp-project-config.ps1",
-                      "sha256":  "4857579b0b945fb772bbc404aad6993530d2b31d2278b9680f03c1691eaff050"
-                  },
-                  {
-                      "source":  "Generations/poc.46/scripts/verify-codedb-project.ps1",
-                      "target":  "AIWork/.runtime/codedb/host/generations/poc.46/scripts/verify-codedb-project.ps1",
-                      "sha256":  "58525fda55dc4209bd491e061669a055a3246f4707acc571cc56870f58975fe5"
-                  },
-                  {
-                      "source":  "Generations/poc.46/shared/codedb-daemon-launch.mjs",
-                      "target":  "AIWork/.runtime/codedb/host/generations/poc.46/shared/codedb-daemon-launch.mjs",
-                      "sha256":  "9d606df32b90136944cfc446778c1e3d391a96efabfb735a8207fa592b6fe118"
-                  },
-                  {
-                      "source":  "Generations/poc.46/shared/codedb-host-use-gate.mjs",
-                      "target":  "AIWork/.runtime/codedb/host/generations/poc.46/shared/codedb-host-use-gate.mjs",
+                      "source":  "Generations/poc.49/shared/codedb-host-use-gate.mjs",
+                      "target":  "AIWork/.runtime/codedb/host/generations/poc.49/shared/codedb-host-use-gate.mjs",
                       "sha256":  "384c56f7202e9d3e35085a5c89956d57d952535143d35f1b9e86a71cec942618"
                   },
                   {
-                      "source":  "Generations/poc.46/shared/codedb-instance-manifest-contract.mjs",
-                      "target":  "AIWork/.runtime/codedb/host/generations/poc.46/shared/codedb-instance-manifest-contract.mjs",
-                      "sha256":  "de2366310169830738ceef4cba4d24e2b54da72f6a8a11ec8c564b4dc298d07f"
+                      "source":  "Generations/poc.49/shared/codedb-daemon-launch.mjs",
+                      "target":  "AIWork/.runtime/codedb/host/generations/poc.49/shared/codedb-daemon-launch.mjs",
+                      "sha256":  "9d606df32b90136944cfc446778c1e3d391a96efabfb735a8207fa592b6fe118"
                   },
                   {
-                      "source":  "Generations/poc.46/shared/codedb-instance-manifest-contract.ps1",
-                      "target":  "AIWork/.runtime/codedb/host/generations/poc.46/shared/codedb-instance-manifest-contract.ps1",
+                      "source":  "Generations/poc.49/shared/codedb-instance-manifest-contract.ps1",
+                      "target":  "AIWork/.runtime/codedb/host/generations/poc.49/shared/codedb-instance-manifest-contract.ps1",
                       "sha256":  "1475c473e5fba702841caf1d8973c6e9af0bd3330d5dabee46c8189adfa94eb2"
                   },
                   {
-                      "source":  "Generations/poc.46/shared/codedb-machine-provider-contract.ps1",
-                      "target":  "AIWork/.runtime/codedb/host/generations/poc.46/shared/codedb-machine-provider-contract.ps1",
+                      "source":  "Generations/poc.49/shared/codedb-instance-manifest-contract.mjs",
+                      "target":  "AIWork/.runtime/codedb/host/generations/poc.49/shared/codedb-instance-manifest-contract.mjs",
+                      "sha256":  "de2366310169830738ceef4cba4d24e2b54da72f6a8a11ec8c564b4dc298d07f"
+                  },
+                  {
+                      "source":  "Generations/poc.49/scripts/show-codedb-project-provider-guidance.ps1",
+                      "target":  "AIWork/.runtime/codedb/host/generations/poc.49/scripts/show-codedb-project-provider-guidance.ps1",
+                      "sha256":  "50635b8b02ea206f099e82b4ea95074b0401f33cd68d945650d70b96e9a956a5"
+                  },
+                  {
+                      "source":  "Generations/poc.49/scripts/run-codedb-project-text-adapter-worker.ps1",
+                      "target":  "AIWork/.runtime/codedb/host/generations/poc.49/scripts/run-codedb-project-text-adapter-worker.ps1",
+                      "sha256":  "e47fba2fa4704d96f9fb9ea7a081d224cb1c5335906743de52fcb76bc1c6b170"
+                  },
+                  {
+                      "source":  "Generations/poc.49/scripts/verify-codedb-project.ps1",
+                      "target":  "AIWork/.runtime/codedb/host/generations/poc.49/scripts/verify-codedb-project.ps1",
+                      "sha256":  "58525fda55dc4209bd491e061669a055a3246f4707acc571cc56870f58975fe5"
+                  },
+                  {
+                      "source":  "Generations/poc.49/scripts/validate-codedb-mcp-project-config.ps1",
+                      "target":  "AIWork/.runtime/codedb/host/generations/poc.49/scripts/validate-codedb-mcp-project-config.ps1",
+                      "sha256":  "e99af9a2554296978cf3df92bcf21ece1b3635a4c67ea768f810011562cc7342"
+                  },
+                  {
+                      "source":  "Generations/poc.49/shared/codedb-machine-provider-contract.ps1",
+                      "target":  "AIWork/.runtime/codedb/host/generations/poc.49/shared/codedb-machine-provider-contract.ps1",
                       "sha256":  "ebcaf8792a5f759ed9639c7250d1d411362ec4a90a32dcbf506020b10fd872be"
                   },
                   {
-                      "source":  "Generations/poc.46/shared/codedb-mcp-registration-contract.ps1",
-                      "target":  "AIWork/.runtime/codedb/host/generations/poc.46/shared/codedb-mcp-registration-contract.ps1",
-                      "sha256":  "24e93f8ad95f9a5662c1e4cda7c1330288fbda2705c6a81e739bb1406b607644"
+                      "source":  "Generations/poc.49/shared/codedb-text-adapter-snapshot.ps1",
+                      "target":  "AIWork/.runtime/codedb/host/generations/poc.49/shared/codedb-text-adapter-snapshot.ps1",
+                      "sha256":  "28f2469fabdd4a050fb1d389b974678d9d22a727e515e6228df1751d381217c0"
                   },
                   {
-                      "source":  "Generations/poc.46/shared/codedb-strict-json.ps1",
-                      "target":  "AIWork/.runtime/codedb/host/generations/poc.46/shared/codedb-strict-json.ps1",
+                      "source":  "Generations/poc.49/shared/codedb-text-adapter-snapshot.mjs",
+                      "target":  "AIWork/.runtime/codedb/host/generations/poc.49/shared/codedb-text-adapter-snapshot.mjs",
+                      "sha256":  "bda837e62b257b2299d2d1d733dd08e27aa6257d2c4c4b90e10ef510c4ec5271"
+                  },
+                  {
+                      "source":  "Generations/poc.49/generation-manifest.json",
+                      "target":  "AIWork/.runtime/codedb/host/generations/poc.49/generation-manifest.json",
+                      "sha256":  "43e9ea35867156415d2a035b3d2b89b1af5e27ba5e149adc5b6f5fefedd2f652"
+                  },
+                  {
+                      "source":  "Generations/poc.49/wrapper/codedb-project-instance-worker.mjs",
+                      "target":  "AIWork/.runtime/codedb/host/generations/poc.49/wrapper/codedb-project-instance-worker.mjs",
+                      "sha256":  "fd68aa35ed18ad9613b463589dcbb842fa2af54b052f95d8001a48d07bb0a2ed"
+                  },
+                  {
+                      "source":  "Generations/poc.49/shared/codedb-strict-json.ps1",
+                      "target":  "AIWork/.runtime/codedb/host/generations/poc.49/shared/codedb-strict-json.ps1",
                       "sha256":  "cf30671af81fdf06be2a45be2749e35667032324c40005e59ab516aa853e42a4"
                   },
                   {
-                      "source":  "Generations/poc.46/shared/codedb-text-adapter-output-contract.ps1",
-                      "target":  "AIWork/.runtime/codedb/host/generations/poc.46/shared/codedb-text-adapter-output-contract.ps1",
+                      "source":  "Generations/poc.49/shared/codedb-mcp-registration-contract.ps1",
+                      "target":  "AIWork/.runtime/codedb/host/generations/poc.49/shared/codedb-mcp-registration-contract.ps1",
+                      "sha256":  "24e93f8ad95f9a5662c1e4cda7c1330288fbda2705c6a81e739bb1406b607644"
+                  },
+                  {
+                      "source":  "Generations/poc.49/shared/codedb-text-adapter-snapshot-contract.json",
+                      "target":  "AIWork/.runtime/codedb/host/generations/poc.49/shared/codedb-text-adapter-snapshot-contract.json",
+                      "sha256":  "acc39eef9600194d45cb0a669c668b95d39fb493ac6cb8b3daffd0b689a60984"
+                  },
+                  {
+                      "source":  "Generations/poc.49/shared/codedb-text-adapter-output-contract.ps1",
+                      "target":  "AIWork/.runtime/codedb/host/generations/poc.49/shared/codedb-text-adapter-output-contract.ps1",
                       "sha256":  "af7b59e570fb9382e59859bfe0922fe09131fc0060ae153d5ec41315b5da600e"
                   },
                   {
-                      "source":  "Generations/poc.46/wrapper/codedb-project-instance-worker.mjs",
-                      "target":  "AIWork/.runtime/codedb/host/generations/poc.46/wrapper/codedb-project-instance-worker.mjs",
-                      "sha256":  "5578c9baec9968402296351c86dbecd14691871488aa73539a99e98735a94ea1"
+                      "source":  "Generations/poc.49/scripts/build-codedb-project-text-adapter.ps1",
+                      "target":  "AIWork/.runtime/codedb/host/generations/poc.49/scripts/build-codedb-project-text-adapter.ps1",
+                      "sha256":  "e59b10e16a5833cb9f145c4098493e14186b83cf0aec1fe58f1651426189fed6"
                   },
                   {
-                      "source":  "host-current.json",
-                      "target":  "AIWork/.runtime/codedb/host/current.json",
-                      "sha256":  "db58da9316199566a8aecbdcb06cc5a96e566f27624581763620a759cff85c65"
+                      "source":  "Generations/poc.49/native/win-x64/codedb-daemon-launch.exe",
+                      "target":  "AIWork/.runtime/codedb/host/generations/poc.49/native/win-x64/codedb-daemon-launch.exe",
+                      "sha256":  "6d1ec230841951f2c80e8b8a0ffd3a385a4abff394690cc69e367a102f3544a3"
+                  },
+                  {
+                      "source":  "Generations/poc.49/scripts/clear-codedb-project-index.ps1",
+                      "target":  "AIWork/.runtime/codedb/host/generations/poc.49/scripts/clear-codedb-project-index.ps1",
+                      "sha256":  "7c9a5cb5053f9d915387adb0099818424b6e66d3cf81117700481ae615e18895"
+                  },
+                  {
+                      "source":  "Generations/poc.49/scripts/check-codedb-project-freshness.ps1",
+                      "target":  "AIWork/.runtime/codedb/host/generations/poc.49/scripts/check-codedb-project-freshness.ps1",
+                      "sha256":  "dbb874808bbf9a46983588dec8146a647af6d82bc29087bca5fa2fdf34df7ea7"
+                  },
+                  {
+                      "source":  "Generations/poc.49/codedbignore.example",
+                      "target":  "AIWork/.runtime/codedb/host/generations/poc.49/codedbignore.example",
+                      "sha256":  "e5fcd177542bd42bea58549bc9726fff43975f8d950353e420663abf69770265"
+                  },
+                  {
+                      "source":  "Generations/poc.49/codedb-mcp.runtime.example.toml",
+                      "target":  "AIWork/.runtime/codedb/host/generations/poc.49/codedb-mcp.runtime.example.toml",
+                      "sha256":  "2e5a9a5a61a234dceb7b651d3d2d297fc68f418865b616cda35d8f99df5d183b"
+                  },
+                  {
+                      "source":  "Generations/poc.49/native/win-x64/build-manifest.json",
+                      "target":  "AIWork/.runtime/codedb/host/generations/poc.49/native/win-x64/build-manifest.json",
+                      "sha256":  "bf3aea66660562dfa25ac0441ed5117efabdb80ddc0330281517cb93910588b5"
+                  },
+                  {
+                      "source":  "Generations/poc.49/coordinator/codedb-watch-coordinator.mjs",
+                      "target":  "AIWork/.runtime/codedb/host/generations/poc.49/coordinator/codedb-watch-coordinator.mjs",
+                      "sha256":  "30157ad64bbdc12297ff5671b24bce3bf230b2e0dcfaefdea048ade13f363dd3"
+                  },
+                  {
+                      "source":  "Generations/poc.49/scripts/codedb-project-common.ps1",
+                      "target":  "AIWork/.runtime/codedb/host/generations/poc.49/scripts/codedb-project-common.ps1",
+                      "sha256":  "5588705bc3530fcf31791f8d373b98929c45935b4349cea76cbc600137737254"
+                  },
+                  {
+                      "source":  "Generations/poc.49/scripts/probe-codedb-project-text-adapter.ps1",
+                      "target":  "AIWork/.runtime/codedb/host/generations/poc.49/scripts/probe-codedb-project-text-adapter.ps1",
+                      "sha256":  "790f08130c9a2c582798bd413c337cb30e3152ed6a4aa8638870ccea197e9edf"
+                  },
+                  {
+                      "source":  "Generations/poc.49/scripts/probe-codedb-project-index.ps1",
+                      "target":  "AIWork/.runtime/codedb/host/generations/poc.49/scripts/probe-codedb-project-index.ps1",
+                      "sha256":  "fa11c21247a031cbbef0f0278663e218cf7c7aa4bdc00171279b880a1d8996ac"
+                  },
+                  {
+                      "source":  "Generations/poc.49/scripts/refresh-codedb-project.ps1",
+                      "target":  "AIWork/.runtime/codedb/host/generations/poc.49/scripts/refresh-codedb-project.ps1",
+                      "sha256":  "867f60230873ed62a38a5afb514bbae17f4c5f9d6376fb1ce57beabea1fd7b84"
+                  },
+                  {
+                      "source":  "Generations/poc.49/scripts/refresh-codedb-project-if-stale.ps1",
+                      "target":  "AIWork/.runtime/codedb/host/generations/poc.49/scripts/refresh-codedb-project-if-stale.ps1",
+                      "sha256":  "b183aad7cd523d6abe6a93720fbf14dc5ce44ef8d3fd6deab92fa385821ca26b"
+                  },
+                  {
+                      "source":  "Generations/poc.49/scripts/manage-codedb-project-watch.ps1",
+                      "target":  "AIWork/.runtime/codedb/host/generations/poc.49/scripts/manage-codedb-project-watch.ps1",
+                      "sha256":  "4161abfb6571b234c03455fea19ae3079ee38506f63897c28a651c6e4a7ff99c"
+                  },
+                  {
+                      "source":  "Generations/poc.49/scripts/emit-codedb-mcp-registration-draft.ps1",
+                      "target":  "AIWork/.runtime/codedb/host/generations/poc.49/scripts/emit-codedb-mcp-registration-draft.ps1",
+                      "sha256":  "5487c0c70dee13cc1a9080d492bf8e8b64cce1aeefc54389e694e735f6572267"
+                  },
+                  {
+                      "source":  "Generations/poc.49/scripts/prepare-codedb-project-watch-config.ps1",
+                      "target":  "AIWork/.runtime/codedb/host/generations/poc.49/scripts/prepare-codedb-project-watch-config.ps1",
+                      "sha256":  "9c8842604f8c6f08c7ba7472b89200c65a722577956d4b4f05735937812202bf"
+                  },
+                  {
+                      "source":  "Generations/poc.49/scripts/prepare-codedb-project-runtime.ps1",
+                      "target":  "AIWork/.runtime/codedb/host/generations/poc.49/scripts/prepare-codedb-project-runtime.ps1",
+                      "sha256":  "8d78f0a95bb02acfa17dce5a24b8115355e31d175749596712af0c3c5baecd4b"
                   }
               ]
 }

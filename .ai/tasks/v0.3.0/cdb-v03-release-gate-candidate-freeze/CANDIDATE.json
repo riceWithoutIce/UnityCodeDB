@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "status": "CANDIDATE_BYTES_FROZEN_NOT_RELEASE_ACCEPTED",
+  "captured_utc": "2026-10-27T07:27:08.449Z",
+  "repository_context": {
+    "worktree": "<repository-root>/.worktrees/cdb-v03-install-quarantine-admission",
+    "branch": "codex/install-quarantine-admission",
+    "administrative_head": "4d2f60a583fe4c8d0046335e5c25f81ea3002306",
+    "source_commit": "5218091daee807a0000866987c553c2a898b8792",
+    "package_tree": "4351b0a5ca946bde8ca53a4d336a17fdfb9ebf83",
+    "package_clean": true,
+    "primary_checkout": {
+      "head": "11056964da1143955ed69a067361622799e3d6f2",
+      "branch": "codex/v0.3.0-legacy-workflow",
+      "modified_or_staged": 1,
+      "untracked_files": 44,
+      "preserved": true
+    }
+  },
+  "package": {
+    "name": "com.rice.ai-codedb",
+    "version": "0.3.0-preview.5",
+    "generation": "poc.46",
+    "sequence": 46,
+    "bootstrap_protocol": 1,
+    "file_count": 738,
+    "declared_payload_files": 62,
+    "bindings": [
+      {
+        "path": "package.json",
+        "bytes": 723,
+        "sha256": "fcb67de746dd681b4194ac2003a867a7be69079d9027fe81a4743b475352402a"
+      },
+      {
+        "path": "Payload~/payload-manifest.json",
+        "bytes": 93330,
+        "sha256": "6a66678c743a378cc30b06b61e21365d31944ac230d7c02a9f1e3dee28267eac"
+      },
+      {
+        "path": "Payload~/host-current.json",
+        "bytes": 424,
+        "sha256": "db58da9316199566a8aecbdcb06cc5a96e566f27624581763620a759cff85c65"
+      },
+      {
+        "path": "Payload~/Generations/poc.46/generation-manifest.json",
+        "bytes": 6737,
+        "sha256": "fcf62785e22adf18068c16483e17d5318f50cc09cf291ac79c6d215313e96c58"
+      },
+      {
+        "path": "Payload~/AIWork/codedb/wrapper/codedb-project-wrapper.mjs",
+        "bytes": 18016,
+        "sha256": "a54bbd3abaa2007597757b568877be8f86b1334e27c54fd186a3b1f3c853bb8e"
+      },
+      {
+        "path": "Payload~/Generations/poc.46/wrapper/codedb-project-instance-worker.mjs",
+        "bytes": 83104,
+        "sha256": "5578c9baec9968402296351c86dbecd14691871488aa73539a99e98735a94ea1"
+      },
+      {
+        "path": "Editor/AICodedbSupervisorBridge.cs",
+        "bytes": 159270,
+        "sha256": "8d1d7202a7d4a16a8836aaec7a2ee10d42757cd4d3b56f4f302db8fc781d3d1c"
+      },
+      {
+        "path": "Editor/AICodedbEditorLifecycle.cs",
+        "bytes": 267061,
+        "sha256": "c9eb24f6ed5dfb21243e59405936a2a0db96db579378cd5698ea13589997c068"
+      },
+      {
+        "path": "Editor/AICodedbShutdownEvidence.cs",
+        "bytes": 8137,
+        "sha256": "070779a1d28417b42239873ab83c9be77427d39fb276279f4f69c780fecef28f"
+      },
+      {
+        "path": "Tools~/codedb-instance-engine.ps1",
+        "bytes": 401198,
+        "sha256": "4ebd0ae6014aa8a7f95870cc24a26a87ffba43f27d32382d4b428bc9756d58b8"
+      }
+    ]
+  },
+  "artifact": {
+    "path": ".artifacts/tests/cdb-v03-uninstall-handoff-cleanup/export-5218091/com.rice.ai-codedb.zip",
+    "bytes": 3905217,
+    "sha256": "2ae9323583efb8ca866014e44c6ac815a56bd53192443ab7e9964c6df76cbc35",
+    "files": 738
+  },
+  "byte_comparison": {
+    "committed_git_blobs": "PASS",
+    "worktree": "PASS",
+    "existing_extraction": "PASS",
+    "existing_zip": "PASS",
+    "mismatches": 0,
+    "production_admission": "REUSED_PRIOR_EXPORT_RECEIPT_NOT_RERUN"
+  },
+  "earlier_acceptance": {
+    "baseline_ref": "e7b65d5",
+    "changed_package_paths": [
+      "com.rice.ai-codedb/Editor/AICodedbEditorLifecycle.cs",
+      "com.rice.ai-codedb/Editor/AICodedbShutdownEvidence.cs",
+      "com.rice.ai-codedb/Editor/AICodedbShutdownEvidence.cs.meta",
+      "com.rice.ai-codedb/Editor/AICodedbSupervisorBridge.cs",
+      "com.rice.ai-codedb/Tools~/codedb-instance-engine.ps1"
+    ],
+    "same_generation_not_same_package": true,
+    "external_query_instance": "0beb8fc386634013b3f21cd402a8d8c7",
+    "later_installed_instance": "649381f080514f1d85776391ff528f19",
+    "query_result_not_transferred": true
+  },
+  "local_preview_tags": [
+    "v0.3.0-preview.2",
+    "v0.3.0-preview.3"
+  ],
+  "not_run": [
+    "Unity",
+    "EditMode",
+    "MCP",
+    "IPC",
+    "Install",
+    "Uninstall",
+    "export",
+    "cleanup",
+    "process_inspection",
+    "remote_query",
+    "commit",
+    "push",
+    "tag",
+    "release",
+    "board_update"
+  ]
+}

@@ -5,6 +5,7 @@ param(
     [Parameter(Mandatory = $false)][string]$PackageRoot = (Join-Path $PSScriptRoot ".."),
     [string]$AdmissionProjectRoot = '',
     [switch]$RepairCanonicalMetadata,
+    [switch]$ResealSelectedGeneration,
     [string]$SuccessorGenerationId = '',
     [string]$PredecessorPackageRoot = ''
 )
@@ -393,6 +394,9 @@ function New-CanonicalSuccessorGeneration {
     [IO.File]::WriteAllText((Join-Path $nextRoot 'scripts\manage-codedb-project-watch.ps1'), $watchManager, [Text.UTF8Encoding]::new($false))
     [IO.File]::WriteAllText((Join-Path $nextRoot 'wrapper\codedb-project-instance-worker.mjs'), $worker, [Text.UTF8Encoding]::new($false))
     foreach ($helper in $helpers) { Copy-Item -LiteralPath (Join-Path $canonicalShared $helper) -Destination (Join-Path $nextRoot ('shared\' + $helper)) }
+    foreach ($helper in @('codedb-text-adapter-snapshot-contract.json', 'codedb-text-adapter-snapshot.mjs', 'codedb-text-adapter-snapshot.ps1')) {
+        Copy-Item -LiteralPath (Join-Path $Root ('Tools~/' + $helper)) -Destination (Join-Path $nextRoot ('shared/' + $helper))
+    }
     [IO.File]::WriteAllText((Join-Path $nextRoot 'coordinator/codedb-watch-coordinator.mjs'), $coordinator, [Text.UTF8Encoding]::new($false))
     Copy-Item -LiteralPath (Join-Path $canonicalShared 'codedb-daemon-launch.mjs') -Destination (Join-Path $nextRoot 'shared/codedb-daemon-launch.mjs')
     $nativeTarget = Join-Path $nextRoot 'native/win-x64'
@@ -464,6 +468,23 @@ if (-not [string]::IsNullOrEmpty($SuccessorGenerationId)) {
 }
 
 if ($RepairCanonicalMetadata) {
+    if ($ResealSelectedGeneration) {
+        # Explicit source-authoring operation for an unexported selected successor.
+        # Historical generations and stable bootstrap entries are never rehashed here.
+        $selectedRoot = Split-Path -Parent $generationPath
+        foreach ($helper in @('codedb-text-adapter-snapshot-contract.json', 'codedb-text-adapter-snapshot.mjs', 'codedb-text-adapter-snapshot.ps1')) {
+            Copy-Item -LiteralPath (Join-Path $root ('Tools~/' + $helper)) -Destination (Join-Path $selectedRoot ('shared/' + $helper))
+        }
+        [string[]]$selectedPaths = @(Get-ChildItem -LiteralPath $selectedRoot -Recurse -File | Where-Object { $_.FullName -cne $generationPath } | ForEach-Object { $_.FullName.Substring($selectedRoot.Length + 1).Replace('\', '/') })
+        [Array]::Sort($selectedPaths, [StringComparer]::Ordinal)
+        $generation.files = @($selectedPaths | ForEach-Object { [ordered]@{ path = $_; sha256 = Get-Sha256 -Path (Join-Path $selectedRoot $_) } })
+        $generationPrefix = 'Generations/' + $generationId + '/'
+        $preserved = @($payload.files | Where-Object { -not ([string]$_.source).StartsWith($generationPrefix, [StringComparison]::Ordinal) })
+        $payload.files = $preserved + @($generation.files | ForEach-Object {
+            [ordered]@{ source = $generationPrefix + $_.path; target = 'AIWork/.runtime/codedb/host/generations/' + $generationId + '/' + $_.path; sha256 = $_.sha256 }
+        }) + @([ordered]@{ source = $generationPrefix + 'generation-manifest.json'; target = 'AIWork/.runtime/codedb/host/generations/' + $generationId + '/generation-manifest.json'; sha256 = '' })
+        $payload.files = @($payload.files | Sort-Object source -CaseSensitive)
+    }
     Repair-CanonicalMetadata -Root $root -Payload $payload -HostCurrent $hostCurrent -Generation $generation `
         -PayloadManifestPath $payloadManifestPath -HostCurrentPath $hostCurrentPath -GenerationPath $generationPath
     $payload = Read-JsonObject -Path $payloadManifestPath
@@ -557,6 +578,11 @@ Assert-Closure ($null -ne $runtimeIdentityFixture.status.operational_readiness) 
 Assert-EqualValue ([string]$runtimeIdentityFixture.status.runtime_contract_sha256).ToLowerInvariant() $runtimeContractHash "Runtime contract identity"
 Assert-EqualValue ([string]$runtimeIdentityFixture.status.operational_readiness.runtime_contract_sha256).ToLowerInvariant() $runtimeContractHash "Operational runtime contract identity"
 $generationSources = @($generation.files | ForEach-Object { Safe-RelativePath ([string]$_.path) "Generation file" })
+if ($generationSources -contains 'shared/codedb-text-adapter-snapshot.mjs') {
+    foreach ($helper in @('codedb-text-adapter-snapshot-contract.json', 'codedb-text-adapter-snapshot.mjs', 'codedb-text-adapter-snapshot.ps1')) {
+        Assert-EqualValue (Get-Sha256 -Path (Join-Path $root ('Tools~/' + $helper))) (Get-Sha256 -Path (Join-Path (Split-Path $generationPath -Parent) ('shared/' + $helper))) "Canonical adapter helper $helper"
+    }
+}
 foreach ($entry in @($generation.files)) {
     $relative = Safe-RelativePath ([string]$entry.path) "Generation file"
     $path = Join-Path $payloadRoot ("Generations\$generationId\" + $relative.Replace('/', '\'))

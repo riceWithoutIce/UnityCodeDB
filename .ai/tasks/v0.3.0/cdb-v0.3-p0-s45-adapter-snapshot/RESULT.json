@@ -1,0 +1,72 @@
+{
+  "status": "FOCUSED_IMPLEMENTATION_INTEGRATION_PASS",
+  "generation": "poc.49",
+  "package_version": "0.3.0-preview.5",
+  "test_case_groups": 26,
+  "source_hash_binding": "PASS",
+  "runs": [
+    {
+      "path": "G:\\RiceProgram\\UnityCodeDB\\.worktrees\\cdb-v03-install-quarantine-admission\\.artifacts\\tests\\cdb-v03-adapter-snapshot\\2026-10-27T13-42-55.093Z-512e00",
+      "receipt_sha256": "bbae7fd3aa034e7797b92a2e5f84ae0ff1f70af1cb64c35d50dba7c3e93535cd",
+      "scenarios": [
+        "codec",
+        "atomic",
+        "coordinator"
+      ],
+      "elapsed_ms": 12840
+    }
+  ],
+  "hashes": {
+    "Payload~/Generations/poc.49/generation-manifest.json": "43e9ea35867156415d2a035b3d2b89b1af5e27ba5e149adc5b6f5fefedd2f652",
+    "Payload~/host-current.json": "197ab58a8beaf899b09ca76b007e4244199ef9d931250c39276ffd6b4074bc8c",
+    "Payload~/payload-manifest.json": "0541e04577b0b403b9712a5d35ed11a5484d50fd3fca0515bed073daf76c110e",
+    "Tools~/codedb-instance-engine.ps1": "b9ccd4b58da72af37012da728c60cc45ad8992657ed472fa077fc7c5a0964eae",
+    "Tools~/materialize-codedb-host-payload.ps1": "c22f64a79ba99a0742da28eafecd9f9f24fe89e6e769692e58f804df64d461f6"
+  },
+  "package_byte_closure": "PASS",
+  "production_payload_admission": "PASS",
+  "protected_generations": [
+    "poc.46",
+    "poc.47",
+    "poc.48"
+  ],
+  "provider_evidence": "SYNTHETIC_FIXTURE_ONLY",
+  "unity_evidence": "NOT_RUN",
+  "real_mcp_evidence": "NOT_RUN",
+  "commit": "NOT_AUTHORIZED_NOT_CREATED",
+  "export": "NOT_AUTHORIZED_NOT_RUN",
+  "delivery": "NOT_AUTHORIZED_NOT_RUN",
+  "full_R4": "OPEN",
+  "first_failure": ".artifacts/tests/cdb-v03-adapter-snapshot/2026-10-27T13-28-23.793Z-073500/result.json",
+  "first_failure_reason": "Harness decoded WinPS OEM output as UTF-8; corrected harness console OutputEncoding, preserved failure receipt",
+  "final_source_hashes": {
+    "shared/codedb-text-adapter-snapshot.mjs": "bda837e62b257b2299d2d1d733dd08e27aa6257d2c4c4b90e10ef510c4ec5271",
+    "shared/codedb-text-adapter-snapshot.ps1": "28f2469fabdd4a050fb1d389b974678d9d22a727e515e6228df1751d381217c0",
+    "shared/codedb-text-adapter-snapshot-contract.json": "acc39eef9600194d45cb0a669c668b95d39fb493ac6cb8b3daffd0b689a60984",
+    "scripts/build-codedb-project-text-adapter.ps1": "e59b10e16a5833cb9f145c4098493e14186b83cf0aec1fe58f1651426189fed6",
+    "scripts/probe-codedb-project-text-adapter.ps1": "790f08130c9a2c582798bd413c337cb30e3152ed6a4aa8638870ccea197e9edf",
+    "wrapper/codedb-project-instance-worker.mjs": "fd68aa35ed18ad9613b463589dcbb842fa2af54b052f95d8001a48d07bb0a2ed",
+    "coordinator/codedb-watch-coordinator.mjs": "30157ad64bbdc12297ff5671b24bce3bf230b2e0dcfaefdea048ade13f363dd3"
+  },
+  "pre_freeze_followup": {
+    "date": "2026-10-27",
+    "path_provenance_initial": "FAIL_FIXED_MACHINE_DRIVE_PATH_IN_HARNESS",
+    "repair": "TEST_ONLY_SYSTEMROOT_DERIVED_POWERSHELL",
+    "path_provenance_final": "PASS",
+    "nearest_regression": {
+      "status": "PASS",
+      "scenario": "atomic",
+      "case_groups": 3,
+      "receipt": ".artifacts/tests/cdb-v03-adapter-snapshot/2026-10-27T13-48-25.453Z-2f5167/result.json",
+      "receipt_sha256": "f34f78b11d207cc06fb617aba0c02ed332495cbcfe568aaf8f1bf2707a9313f1"
+    },
+    "production_hashes": "UNCHANGED_MATCH",
+    "package_git_normalization": {
+      "files": 107,
+      "changed_bytes": 0
+    },
+    "independent_review": "NOT_RUN",
+    "commit": "NOT_CREATED",
+    "export": "NOT_RUN"
+  }
+}
