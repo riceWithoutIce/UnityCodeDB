@@ -244,3 +244,53 @@ unchanged; C# compilation and Unity EditMode were not run. The fixture proves
 the empty-inventory failure mechanism, but the original Test6 runtime exception
 has no captured stack; it does not establish that every historical
 `Unresolved` result had this cause.
+
+## Local freeze and exact export
+
+The user-approved local freeze/export stage completed after the focused repair.
+It did not modify a consumer project, start Unity, run MCP, perform Install or
+Uninstall, control processes, delete leases, push, tag, publish, or update a
+board.
+
+Candidate commit:
+
+```text
+5218091daee807a0000866987c553c2a898b8792
+```
+
+The commit's staged tree was `b4bc0ad4950565ad5df8636a26a4322bcf23c788`.
+The Package subtree contains 738 files and differs from the pre-repair parent
+only at `Tools~/codedb-instance-engine.ps1`; all generation/payload metadata and
+immutable `poc.46` bytes are unchanged. The Package path-provenance gate passed
+before staging.
+
+Export evidence under `.artifacts/tests/cdb-v03-uninstall-handoff-cleanup/`:
+
+- Commit-stage production payload admission: PASS, 62 declared payload files.
+- Commit-stage Package byte closure: PASS, zero mismatches.
+- Exact ZIP production payload admission: PASS, 62 declared payload files.
+- Exact ZIP byte closure: PASS, zero mismatches.
+- Complete Git blob inventory: 738 files, zero mismatches for the staged tree,
+  extracted Package and ZIP entries.
+- ZIP: 3,905,217 bytes; SHA-256
+  `2ae9323583efb8ca866014e44c6ac815a56bd53192443ab7e9964c6df76cbc35`.
+- Package tree: `4351b0a5ca946bde8ca53a4d336a17fdfb9ebf83`.
+- Generation manifest SHA-256:
+  `fcf62785e22adf18068c16483e17d5318f50cc09cf291ac79c6d215313e96c58`.
+- Host-current SHA-256:
+  `db58da9316199566a8aecbdcb06cc5a96e566f27624581763620a759cff85c65`.
+- Payload manifest SHA-256:
+  `6a66678c743a378cc30b06b61e21365d31944ac230d7c02a9f1e3dee28267eac`.
+
+The exact committed focused fixture was staged beside the extracted Package
+and passed once on Windows PowerShell `5.1.19041.6456` with 65 assertions.
+Its manifest binds the extracted Package sources and records zero Unity, MCP,
+Provider, native-process or external-client calls. The parent commit is used
+only to retrieve the explicitly named pre-repair baseline for defect
+reproduction.
+
+The post-export record is documentation-only and leaves the Package tree
+unchanged. The exported candidate is therefore suitable for a separately
+authorized consumer delivery gate. Unity compile/Ready, real Install and
+MCP, lifecycle shutdown, physical cleanup, formal Supervisor handoff and
+release acceptance remain unrun.
