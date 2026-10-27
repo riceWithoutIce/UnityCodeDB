@@ -262,16 +262,18 @@ function result(state, reason, availability, snapshot, scope, started, extra = {
     scope, validation: 'scoped_content_validation', observed_start_utc: started, observed_end_utc: new Date().toISOString() };
   return { entries: [], hasMore: false, availability, freshness: { schema_version: 1, overall: state, lanes: [lane], reason, snapshot_id: lane.snapshot_id }, ...extra };
 }
-export async function querySnapshot({ root, indexPath, query = '', pathGlob = '', regex = false, limit = 20, buildState = '', includeContext = false }, seam = {}) {
+// Queries and startup reconciliation observe sources through this single boundary.
+// Startup does not select hits or mistake a clipped query for a complete scope proof.
+async function inspectSnapshot({ root, indexPath, pathGlob = '', buildState = '' }, seam = {}) {
   const w = work('query', seam), started = new Date().toISOString(); let snapshot;
   let scope;
   try { scope = scopeMatcher(pathGlob); }
-  catch { return result('UNKNOWN', 'SCOPE_UNSUPPORTED', 'unavailable', null, pathGlob, started); }
+  catch { return { failure: result('UNKNOWN', 'SCOPE_UNSUPPORTED', 'unavailable', null, pathGlob, started) }; }
   try { snapshot = await decodeSnapshot(indexPath, {}, w); }
   catch (error) {
     const reason = error.code === 'ENOENT' ? 'INDEX_MISSING' : ['INDEX_INVALID', 'INDEX_LEGACY_UNATTESTED', 'INDEX_READ_BUDGET_EXCEEDED'].includes(error.code) ? error.code
       : error.code === 'VALIDATION_BUDGET_EXCEEDED' ? 'INDEX_READ_BUDGET_EXCEEDED' : 'INDEX_UNREADABLE';
-    return result(reason === 'INDEX_MISSING' ? 'STARTING' : 'UNKNOWN', reason, reason === 'INDEX_MISSING' ? 'missing' : 'unavailable', null, scope.scope, started);
+    return { failure: result(reason === 'INDEX_MISSING' ? 'STARTING' : 'UNKNOWN', reason, reason === 'INDEX_MISSING' ? 'missing' : 'unavailable', null, scope.scope, started) };
   }
   let state = 'FRESH', reason = 'SCOPED_CONTENT_VERIFIED', stale = false, exhausted = false;
   const indexed = new Map(snapshot.files.filter(file => scope.matches(file.path)).map(file => [key(file.path), file]));
@@ -301,6 +303,21 @@ export async function querySnapshot({ root, indexPath, query = '', pathGlob = ''
     if (stale) { state = 'STALE'; if (reason !== 'SOURCE_CHANGED_DURING_VALIDATION') reason = 'SOURCE_CHANGED'; }
     else if (state === 'FRESH' && ['pending', 'building'].includes(buildState)) { state = 'STALE'; reason = 'ADAPTER_BUILD_PENDING'; }
   }
+  return { w, started, snapshot, scope, state, reason, exhausted, indexed };
+}
+
+export async function assessSnapshot({ root, indexPath }, seam = {}) {
+  const view = await inspectSnapshot({ root, indexPath }, seam);
+  if (view.failure) return view.failure;
+  const { state, reason, snapshot, scope, started, exhausted } = view;
+  return result(state, reason, 'usable', snapshot, scope.scope, started, { budget_exhausted: exhausted });
+}
+
+export async function querySnapshot({ root, indexPath, query = '', pathGlob = '', regex = false, limit = 20, buildState = '', includeContext = false }, seam = {}) {
+  const view = await inspectSnapshot({ root, indexPath, pathGlob, buildState }, seam);
+  if (view.failure) return view.failure;
+  const { w, started, snapshot, scope, indexed } = view;
+  let { state, reason, exhausted } = view;
   const entries = []; let hasMore = false;
   try {
     const pattern = regex ? new RegExp(query, 'i') : null;

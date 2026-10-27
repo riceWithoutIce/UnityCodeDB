@@ -1,0 +1,123 @@
+{
+  "status": "COMPLETE_SCOPED_REPAIR_REVIEW_PASS",
+  "date": "2026-10-27T14:39:08.195Z",
+  "base_commit": "a7c8efe00fddf76a397a28c7c605a8773efceea0",
+  "generation": "poc.50",
+  "full_R4": "OPEN",
+  "F1": "CLOSED_FOR_SCOPED_SOURCE",
+  "F2": "CLOSED_FOR_SCOPED_SOURCE",
+  "hashes": {
+    "Tools~/codedb-text-adapter-snapshot.mjs": "b335239b628d2aec4666b9a05f518473bb21f9de1d4ab2de3039d94c802f417a",
+    "Tests~/test-codedb-adapter-snapshot.mjs": "fc20b2400ddfb014ce9f2802a21d6642bb59c7174258489c3f78c87cb2a4332c",
+    "Payload~/host-current.json": "7b1adf97b1b51b9f8320424507d7554b4ad40b76e338c4842afaf2668ea4de80",
+    "Payload~/payload-manifest.json": "289e4875a4c41ac1e0d35237299de8dbd4ed6e23dddd7cfefc01457451a1cee4",
+    "Payload~/Generations/poc.50/generation-manifest.json": "fd1df641fe83a5ed559121a0a8e38b3ed6c9c417214f5a24254d12f0df330fab",
+    "Payload~/Generations/poc.50/coordinator/codedb-watch-coordinator.mjs": "e37d8ef378f93b448b5b4f06449f785246af467964a53cd235f9ace448e8d425",
+    "Payload~/Generations/poc.50/scripts/probe-codedb-project-text-adapter.ps1": "378df2757e713eaaf09063bc5431861ae443463753d82d11ccb7e1636702bd8f"
+  },
+  "authoring_byte_closure": "PASS",
+  "production_payload_admission": "PASS",
+  "package_path_provenance": "PASS",
+  "protected_generations": {
+    "files": 127,
+    "byte_mismatches": [],
+    "archive_sha256": "000ea7c86125cc7138065d75bd633235c9299babc08d761ed8b359e7d454d80e"
+  },
+  "passed_scenarios": [
+    {
+      "scenario": "codec",
+      "case_groups": 20,
+      "receipt": ".artifacts/t/8c9943/c/result.json"
+    },
+    {
+      "scenario": "atomic",
+      "case_groups": 3,
+      "receipt": ".artifacts/t/8c9943/a/result.json"
+    },
+    {
+      "scenario": "coordinator",
+      "case_groups": 3,
+      "receipt": ".artifacts/t/8c9943/w/result.json"
+    },
+    {
+      "scenario": "ensureChanged",
+      "case_groups": 1,
+      "receipt": ".artifacts/t/8c9943/e/result.json"
+    }
+  ],
+  "passed_case_groups": 36,
+  "final_check_continuation": {
+    "authority": "User said continue after explicit test-only expectation-correction and two-check proposal",
+    "correction": "Only startupFailure log expectation changed to STALE/SOURCE_CHANGED; retained failure/one-attempt/index-byte assertions unchanged",
+    "startupFailure": {"status":"PASS","receipt":".artifacts/t/58c675/f/result.json","case_groups":1,"elapsed_ms":3662},
+    "probeRead": {"status":"PASS","receipt":".artifacts/t/d42b13/r/result.json","case_groups":6,"elapsed_ms":5868},
+    "stable_snapshot": "FIX-F1-F2-REVIEW-SNAPSHOT.json",
+    "evidence_class": "7 scenario results / 36 passed groups across preserved and follow-up receipts, not a replayed whole-suite PASS",
+    "production_changes": "NONE; hashes unchanged, 33 generation files and 127 protected prior files verified; earlier authoring closure covered 65 package entries",
+    "next": "Targeted original F1/F2 child Verifier review; Coder stopped"
+  },
+  "authorized_continuation": {
+    "authority": "User agreed to test-only waiting-condition correction and sequential remaining scenarios; stop at first unexpected failure",
+    "production_changes": "NONE; no reseal",
+    "ensureCurrent": {
+      "status": "PASS",
+      "case_groups": 2,
+      "receipt": ".artifacts/t/a6561f/u/result.json",
+      "process_receipt": ".artifacts/t/a6561f/result.json",
+      "process_receipt_sha256": "e18d726e8cd6be69d25d154f25f5613a81802b8b7fd14d31be3158cdf117d711",
+      "elapsed_ms": 11517,
+      "correction": "Stable ready/watching state plus retained FRESH/current startup log; byte offset captured before each startup prevents first-start evidence reuse"
+    },
+    "startupFailure": {
+      "status": "FAIL_EXPECTATION_MISMATCH",
+      "receipt": ".artifacts/t/e94abc/f/result.json",
+      "process_receipt": ".artifacts/t/e94abc/result.json",
+      "process_receipt_sha256": "20e09e5571337f28c0730b37ee39e56988f08496d7b8622db1a1cc3ff30dc153",
+      "elapsed_ms": 3717,
+      "expected": "UNKNOWN / SOURCE_VALIDATION_UNAVAILABLE / queued",
+      "observed": "STALE / SOURCE_CHANGED / queued, followed by adapter_build_failed invalid UTF-8",
+      "assertions_before_failure": "failed state, one attempt, zero completions, old bytes retained, error present, no pending paths",
+      "classification": "Canonical inspection marks stale on changed bytes, catches invalid encoding, then established stale precedence returns SOURCE_CHANGED; test expected the catch reason to take precedence",
+      "cleanup": "Scenario finally executed owned daemon tree fallback; exact recorded coordinator/worker/provider PIDs 17364/73820/2404 absent at post-run check; no external process stop"
+    },
+    "probeRead": "NOT_RUN_FIRST_FAILURE_STOP",
+    "review": "NOT_STARTED_UNSTABLE_EVIDENCE"
+  },
+  "suite": {
+    "receipt": ".artifacts/t/8c9943/result.json",
+    "receipt_sha256": "228a32c3e36cbd60b83d69ba32a06e722f1f322caeba4adb420b530599604f32",
+    "status": "FAIL",
+    "elapsed_ms": 50826,
+    "timeout_scenario": "ensureCurrent",
+    "scenario_budget_ms": 30000
+  },
+  "unrun": [],
+  "first_failures": [
+    {
+      "receipt": ".artifacts/tests/cdb-v03-adapter-snapshot/2026-10-27T14-29-09.113Z-707de1/result.json",
+      "classification": "fixture prerequisite helper replacement removed required hash utility"
+    },
+    {
+      "receipt": ".artifacts/tests/cdb-v03-adapter-snapshot/2026-10-27T14-29-41.274Z-beaeb7/result.json",
+      "classification": "native launcher exists but 264-character executable path returned ENOENT"
+    }
+  ],
+  "same_scope_reassessment": "test-owned compact root .artifacts/t/<6hex>/<scenario>, full consumer/publication guard <=258 chars; no product path change or alternate root",
+  "prior_classified_terminal_cause": "Earlier continuation stopped at startupFailure expectation mismatch; corrected final checks now passed. Original timeout/failure receipts remain preserved.",
+  "prior_timeout_cleanup": "timed-out controller killed by owned scenario watchdog; Coordinator log confirms last_editor_lease_gone and coordinator_stop exit_code=0; no generic/external process stop",
+  "next_proposal": "User accepts scoped source result and decides the separate poc.50 commit/local export gate. No more review or tests in this repair window.",
+  "review": {
+    "status": "PASS",
+    "recommendation": "ACCEPT_SCOPED_SOURCE",
+    "agent": "/root/s45_readonly_verifier",
+    "report": "S45-F1-F2-REVERIFICATION.md",
+    "sha256": "251ac676e3627038f9726636475c7bb08e51b76cbf48a653504cb98bdcbb9c61",
+    "material_nearest_regressions": 0,
+    "tests_replayed": false,
+    "coder_and_verifier": "STOPPED",
+    "boundary": "Source and isolated focused evidence only; uncommitted/unexported poc.50. Full R4, real Unity/Provider/MCP, response identity and release OPEN."
+  },
+  "commit": "NOT_RUN",
+  "export": "NOT_RUN",
+  "real_unity_provider_mcp": "NOT_RUN"
+}

@@ -49,9 +49,23 @@ async function power(script, env = {}) {
   return execute(ps, ['-NoProfile','-ExecutionPolicy','Bypass','-EncodedCommand',Buffer.from(script, 'utf16le').toString('base64')], { env: { ...process.env, ...env } });
 }
 function fixture(name) {
-  const project = path.join(root, name), instanceId = crypto.randomUUID().replaceAll('-', '');
+  // Each isolated scenario owns exactly one project. Keep its real consumer
+  // paths short enough for the Windows native launcher and PowerShell writers.
+  const project = root, instanceId = crypto.randomUUID().replaceAll('-', '');
   const relative = 'AIWork/.runtime/codedb/instances/' + instanceId;
   const instance = path.join(project, relative), gen = path.join(project, 'AIWork/.runtime/codedb/host/generations', generation);
+  const runtime=path.join(instance,'watch/coordinator'), buildRoot=path.join(instance,'adapter/text-index/tmp','build-4294967295-'+'a'.repeat(32));
+  const consumerPaths=[
+    path.join(gen,'native/win-x64/codedb-daemon-launch.exe'),
+    path.join(gen,'scripts/fixture-real-builder.ps1'),
+    path.join(gen,'coordinator/codedb-watch-coordinator.mjs'),
+    path.join(instance,'watch/lifecycle/editor-leases/s45.json'),
+    path.join(runtime,'.coordinator-state.json.4294967295.'+'a'.repeat(36)+'.tmp'),
+    path.join(instance,'watch/lifecycle','.manual-runtime.json.4294967295.'+'a'.repeat(36)+'.tmp'),
+    path.join(buildRoot,'manifest.json.previous'),path.join(buildRoot,'files.jsonl.previous'),path.join(buildRoot,'index.jsonl.previous')
+  ];
+  assert.ok(consumerPaths.every(p=>p.length<260),'Fixture full consumer/publication path exceeds Windows budget: '+JSON.stringify(consumerPaths));
+  json(path.join(root,'fixture-layout.json'),{name,project,max_consumer_chars:Math.max(...consumerPaths.map(p=>p.length)),consumer_paths:consumerPaths,authority:'scenario-owned root derived from current execution context; no alternate root'});
   fs.cpSync(sourceGeneration, gen, { recursive: true });
   for (const directory of ['Assets', 'Packages', 'ProjectSettings']) fs.mkdirSync(path.join(project, directory), { recursive: true });
   text(path.join(project, 'Packages/manifest.json'), '{}\n');
@@ -280,25 +294,141 @@ public static class P { public static void Main() { var timer=new Timer(_=>Envir
   }
 }
 
+async function ensureFixture(name) {
+  const f=fixture(name);
+  text(path.join(f.project,'Assets/a.shader'),'OLD MARKER');
+  await build(f);
+  const ticks=(await power(`(Get-Process -Id ${process.pid}).StartTime.ToUniversalTime().Ticks.ToString([Globalization.CultureInfo]::InvariantCulture)`)).stdout.trim();
+  const now=new Date().toISOString(), lifecycle=path.join(f.instance,'watch/lifecycle');
+  json(path.join(lifecycle,'editor-leases/s45.json'),{schema_version:1,managed_by:'com.rice.ai-codedb',session_id:'s45',editor_pid:process.pid,process_start_ticks:ticks,project_root:f.project,project_identity:f.projectIdentity,created_at_utc:now,heartbeat_at_utc:now});
+  json(path.join(lifecycle,'desired-state.json'),{schema_version:1,managed_by:'com.rice.ai-codedb',desired_state:'enabled',project_root:f.project,project_identity:f.projectIdentity,updated_at_utc:now});
+  const provider=path.join(f.project,'fixture-provider.exe'), source=path.join(f.project,'fixture-provider.cs');
+  // Synthetic downstream Provider only. Actual Ensure/config/freshness/auth stay enabled.
+  text(source,`using System; using System.Web.Script.Serialization; using System.Collections.Generic; using System.Threading;
+public static class P { public static void Main() { var timer=new Timer(_=>Environment.Exit(90),null,28000,Timeout.Infinite); var j=new JavaScriptSerializer(); string line; while((line=Console.ReadLine())!=null) { var q=j.Deserialize<Dictionary<string,object>>(line); if(!q.ContainsKey("id"))continue; object result=q["method"].ToString()=="initialize"?(object)new {serverInfo=new {name="S45-SYNTHETIC-PROVIDER"}}:new {tools=new[]{new {name="codedb_text_search"}}}; Console.WriteLine(j.Serialize(new {jsonrpc="2.0",id=q["id"],result=result})); } timer.Dispose(); } }`);
+  await power(`$env:TEMP=${quoted(root)}; $env:TMP=${quoted(root)}; & (Join-Path ([Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()) 'csc.exe') /nologo /target:exe /r:System.Web.Extensions.dll ${quoted('/out:'+provider)} ${quoted(source)}; if($LASTEXITCODE){exit $LASTEXITCODE}`);
+  // Substitute exactly the external machine-prerequisite resolver in this fixture.
+  // Never read a user's machine Provider or claim its hash admission was exercised.
+  const resolver=path.join(f.gen,'shared/codedb-machine-provider-contract.ps1');
+  text(resolver,fs.readFileSync(resolver,'utf8')+`\nfunction Assert-CodedbMachineProvider { [pscustomobject]@{ ExecutablePath=${quoted(provider)}; ManifestPath=${quoted(source)} } }\n`);
+  const config=fs.readFileSync(path.join(f.gen,'codedb-mcp.runtime.example.toml'),'utf8').replaceAll('__CODEDB_PROVIDER_SLUG__',f.relative.slice('AIWork/.runtime/codedb/'.length));
+  text(path.join(f.instance,'config/codedb-mcp.toml'),config);
+  json(path.join(f.instance,'index/manifest.json'),{created_unix_ms:Date.now()});
+  const runtime=path.join(f.instance,'watch/coordinator'); fs.mkdirSync(runtime,{recursive:true});
+  return {...f,provider,runtime,statePath:path.join(runtime,'coordinator-state.json')};
+}
+async function ensure(f) {
+  return execute(ps,['-NoProfile','-ExecutionPolicy','Bypass','-File',path.join(f.gen,'scripts/manage-codedb-project-watch.ps1'),'-Action','Ensure','-LifecycleId','s45-fixture','-AdapterDebounceMilliseconds','100'],{cwd:f.project,env:{...process.env,...f.env}});
+}
+async function stopFixture(f) {
+  return execute(process.execPath,[path.join(f.gen,'coordinator/codedb-watch-coordinator.mjs'),'stop','--runtime',f.runtime,'--root',f.project,'--expected-lifecycle-id','s45-fixture'],{cwd:f.project,env:{...process.env,...f.env}});
+}
+async function ensureChanged() {
+  const f=await ensureFixture('ensure-changed'), old=fs.readFileSync(f.indexPath);
+  const oldId=(await api.decodeSnapshot(f.indexPath)).header.snapshot_id;
+  text(path.join(f.project,'Assets/a.shader'),'NEW MARKER'); // Offline change; no daemon yet.
+  const pipeName='s45-fix-'+crypto.randomUUID(), pipe='\\\\.\\pipe\\'+pipeName;
+  let admitted, connection;
+  const barrier=new Promise(resolve=>{admitted=resolve;});
+  const server=net.createServer(socket=>{connection=socket;socket.once('data',admitted);});
+  await new Promise(resolve=>server.listen(pipe,resolve));
+  const builder=path.join(f.gen,'scripts/build-codedb-project-text-adapter.ps1');
+  const real=path.join(f.gen,'scripts/fixture-real-builder.ps1'); fs.copyFileSync(builder,real);
+  text(builder,`param([string]$Reason)\n$p=[IO.Pipes.NamedPipeClientStream]::new('.','${pipeName}',[IO.Pipes.PipeDirection]::InOut); $p.Connect(10000); $w=[IO.StreamWriter]::new($p); $w.AutoFlush=$true; $w.WriteLine('BUILD_ADMITTED'); $r=[IO.StreamReader]::new($p); if($r.ReadLine() -ne 'RELEASE'){throw 'barrier cancelled'}; $p.Dispose(); & ${quoted(real)} -Reason $Reason\n`);
+  const states=eventState(f.statePath);
+  try {
+    const starting=ensure(f);
+    await Promise.race([barrier,starting.then(()=>barrier)]);
+    const building=await states.wait(s=>s.adapter_state==='building');
+    await starting;
+    assert.equal(building.adapter_build_attempt_count,1);
+    assert.deepEqual(fs.readFileSync(f.indexPath),old);
+    check(await query(f),'STALE');
+    await ensure(f); // Operational shortcut while the one owner is still building.
+    const still=await rpc(f,{...building,statePath:f.statePath},'status');
+    assert.equal(still.status.adapter_build_attempt_count,1);
+    const completion=states.wait(s=>s.adapter_build_count===1 && s.adapter_state==='watching');
+    connection.end('RELEASE\n'); const completed=await completion;
+    const found=await query(f); check(found,'FRESH'); assert.equal(found.entries[0].text,'NEW MARKER');
+    assert.notEqual(found.freshness.snapshot_id,oldId);
+    await ensure(f);
+    const stable=await rpc(f,{...completed,statePath:f.statePath},'status');
+    assert.equal(stable.status.adapter_build_attempt_count,1); assert.equal(stable.status.adapter_build_count,1);
+    const log=fs.readFileSync(path.join(f.runtime,'coordinator.log'),'utf8');
+    assert.match(log,/adapter_startup_reconcile state=STALE reason=SOURCE_CHANGED .*disposition=queued/);
+    receipt('actual-Ensure-offline-change-single-owner',{build_attempts:1,build_completions:1,ensure_calls:3,old_retained_while_building:true,prerequisite:'synthetic machine Provider resolver only',source_events_after_start:0});
+  } finally { connection?.destroy(); server.close(); states.close(); await stopFixture(f); }
+}
+async function ensureCurrent() {
+  const f=await ensureFixture('ensure-current'), old=fs.readFileSync(f.indexPath);
+  for(const auxiliaryLoss of [false,true]) {
+    if(auxiliaryLoss){fs.unlinkSync(path.join(f.output,'manifest.json'));fs.unlinkSync(path.join(f.output,'files.jsonl'));}
+    const logPath=path.join(f.runtime,'coordinator.log');
+    const logOffset=fs.existsSync(logPath)?fs.statSync(logPath).size:0;
+    const startupLog=()=>fs.readFileSync(logPath).subarray(logOffset).toString('utf8');
+    const states=eventState(f.statePath);
+    try {
+      await ensure(f);
+      const state=await states.wait(s=>s.provider_state==='ready' && s.adapter_state==='watching'
+        && /adapter_startup_reconcile state=FRESH .*disposition=current/.test(startupLog()));
+      assert.equal(state.adapter_build_attempt_count,0); assert.equal(state.adapter_build_count,0);
+      check(await query(f),'FRESH'); assert.deepEqual(fs.readFileSync(f.indexPath),old);
+      assert.match(startupLog(),/adapter_startup_reconcile state=FRESH .*disposition=current/);
+      receipt(auxiliaryLoss?'actual-Ensure-auxiliary-loss-no-build':'actual-Ensure-current-no-build',{build_attempts:0,prerequisite:'synthetic machine Provider resolver only'});
+    } finally { states.close(); await stopFixture(f); }
+  }
+}
+async function startupFailure() {
+  const f=await ensureFixture('startup-failure'), old=fs.readFileSync(f.indexPath);
+  text(path.join(f.project,'Assets/a.shader'),Buffer.from([0xff]));
+  const states=eventState(f.statePath);
+  const daemon=launch(process.execPath,[path.join(f.gen,'coordinator/codedb-watch-coordinator.mjs'),'daemon','--runtime',f.runtime,'--root',f.project,'--provider',f.provider,'--config',path.join(f.instance,'config/codedb-mcp.toml'),'--generation-id',generation,'--lifecycle-id','s45-fixture','--adapter-builder',path.join(f.gen,'scripts/build-codedb-project-text-adapter.ps1'),'--adapter-worker',path.join(f.gen,'scripts/run-codedb-project-text-adapter-worker.ps1'),'--adapter-manifest',path.join(f.output,'manifest.json'),'--adapter-debounce-ms','1'],{cwd:f.project,env:{...process.env,...f.env}});
+  let stopped=false;
+  try {
+    const failed=await Promise.race([states.wait(s=>s.adapter_state==='failed' && s.adapter_build_attempt_count===1),daemon.done.then(r=>{throw new Error(JSON.stringify(r));})]);
+    assert.equal(failed.adapter_build_count,0); assert.ok(failed.adapter_last_error);
+    assert.deepEqual(fs.readFileSync(f.indexPath),old);
+    const status=await rpc(f,{...failed,statePath:f.statePath},'status');
+    assert.equal(status.status.adapter_build_attempt_count,1); assert.equal(status.status.adapter_pending_paths.length,0);
+    assert.match(fs.readFileSync(path.join(f.runtime,'coordinator.log'),'utf8'),/adapter_startup_reconcile state=STALE reason=SOURCE_CHANGED .*disposition=queued/);
+    await rpc(f,{...failed,statePath:f.statePath},'stop'); assert.equal((await daemon.done).code,0); stopped=true;
+    receipt('startup-unconfirmed-build-failure-retains-old-without-requeue',{build_attempts:1,build_completions:0,cleanup:'authenticated stop'});
+  } finally {states.close();if(!stopped && daemon.child.exitCode===null)await execute('taskkill.exe',['/PID',String(daemon.child.pid),'/T','/F']);}
+}
+async function probeRead() {
+  const f=fixture('probe-read'); text(path.join(f.project,'Assets/a.shader'),'MARKER');
+  const run=(extra=[])=>execute(ps,['-NoProfile','-ExecutionPolicy','Bypass','-File',path.join(f.gen,'scripts/probe-codedb-project-text-adapter.ps1'),'-Check','Read','-Query','ABSENT',...extra],{cwd:f.project,env:{...process.env,...f.env}});
+  let r=await run(); assert.match(r.stdout,/\[INCOMPLETE\].*INDEX_MISSING/);assert.doesNotMatch(r.stdout,/\[NO HIT\]/);receipt('PS-Read-missing-not-no-hit');
+  await build(f); r=await run();assert.match(r.stdout,/\[NO HIT\].*ABSENT/);assert.doesNotMatch(r.stdout,/\[INCOMPLETE\]/);receipt('PS-Read-fresh-complete-zero');
+  text(path.join(f.project,'Assets/a.shader'),'CHANGED MARKER');r=await run();assert.match(r.stdout,/\[INCOMPLETE\].*SOURCE_CHANGED/);assert.doesNotMatch(r.stdout,/\[NO HIT\]/);receipt('PS-Read-stale-not-no-hit');
+  text(f.indexPath,'{}\n');r=await run();assert.match(r.stdout,/\[INCOMPLETE\].*INDEX_LEGACY_UNATTESTED/);assert.doesNotMatch(r.stdout,/\[NO HIT\]/);receipt('PS-Read-invalid-not-no-hit');
+  r=await run(['-Path','Assets/a.shader']);assert.match(r.stdout,/CHANGED MARKER/);assert.doesNotMatch(r.stdout,/\[INCOMPLETE\]/);receipt('PS-Read-explicit-path-unchanged');
+  await build(f);
+  const assessed=await api.assessSnapshot({root:f.project,indexPath:f.indexPath},{limits:{query_entries:1}});check(assessed,'UNKNOWN','VALIDATION_BUDGET_EXCEEDED');receipt('startup-assessment-budget-does-not-attest-fresh');
+}
+
+const scenarios={codec,atomic,coordinator,ensureChanged,ensureCurrent,startupFailure,probeRead};
+const scenarioDirectories={codec:'c',atomic:'a',coordinator:'w',ensureChanged:'e',ensureCurrent:'u',startupFailure:'f',probeRead:'r'};
 const mode=process.argv[2];
 if(mode==='--scenario') {
   root=path.resolve(process.argv[4]); fs.mkdirSync(root,{recursive:true});
   try {
-    await ({codec,atomic,coordinator}[process.argv[3]])();
+    await scenarios[process.argv[3]]();
     json(path.join(root,'result.json'),{status:'PASS',scenario:process.argv[3],cases:reports});
   } catch(error) { json(path.join(root,'result.json'),{status:'FAIL',scenario:process.argv[3],cases:reports,error:error.stack}); process.stderr.write(error.stack+'\n'); process.exitCode=1; }
 } else {
-  root=path.resolve('.artifacts/tests/cdb-v03-adapter-snapshot',new Date().toISOString().replaceAll(':','-')+'-'+crypto.randomUUID().slice(0,6));
-  fs.mkdirSync(root,{recursive:true});
+  root=path.resolve('.artifacts/t',crypto.randomUUID().replaceAll('-','').slice(0,6));
+  fs.mkdirSync(path.dirname(root),{recursive:true});
+  fs.mkdirSync(root,{recursive:false});
   const started=Date.now(); const cases=[];
-  const selected=mode==='--only'?[process.argv[3]]:['codec','atomic','coordinator'];
-  assert.ok(selected.every(name=>['codec','atomic','coordinator'].includes(name)));
+  const selected=mode==='--only'?[process.argv[3]]:Object.keys(scenarios);
+  assert.ok(selected.every(name=>Object.hasOwn(scenarios,name)));
   for(const name of selected) {
-    const run=launch(process.execPath,[self,'--scenario',name,path.join(root,name)]);
+    const run=launch(process.execPath,[self,'--scenario',name,path.join(root,scenarioDirectories[name])]);
     let timedOut=false;
     const timer=setTimeout(()=>{timedOut=true; void execute('taskkill.exe',['/PID',String(run.child.pid),'/T','/F']).catch(()=>{});},Math.min(30000,180000-(Date.now()-started)));
     const result=await run.done; clearTimeout(timer);
-    json(path.join(root,name+'-process.json'),{...result,timedOut}); cases.push({scenario:name,...result,timedOut});
+    json(path.join(root,name+'-process.json'),{...result,timedOut}); cases.push({scenario:name,directory:scenarioDirectories[name],...result,timedOut});
     if(result.code!==0||timedOut) { process.exitCode=1; break; }
   }
   const result={status:process.exitCode?'FAIL':'PASS',generation,source_hashes:sourceHashes,elapsed_ms:Date.now()-started,scenario_budget_ms:30000,suite_budget_ms:180000,cases};

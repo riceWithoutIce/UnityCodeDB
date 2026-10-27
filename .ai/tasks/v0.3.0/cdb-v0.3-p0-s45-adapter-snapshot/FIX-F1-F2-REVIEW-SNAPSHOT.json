@@ -1,0 +1,50 @@
+{
+  "state": "CODER_STOPPED_READY_FOR_TARGETED_REVIEW",
+  "created_at_utc": "2026-10-27T14:46:04.9957940Z",
+  "base_commit": "a7c8efe00fddf76a397a28c7c605a8773efceea0",
+  "generation": "poc.50",
+  "harness_sha256": "fc20b2400ddfb014ce9f2802a21d6642bb59c7174258489c3f78c87cb2a4332c",
+  "production_hashes": {
+    "Tools~/codedb-text-adapter-snapshot.mjs": "b335239b628d2aec4666b9a05f518473bb21f9de1d4ab2de3039d94c802f417a",
+    "Payload~/host-current.json": "7b1adf97b1b51b9f8320424507d7554b4ad40b76e338c4842afaf2668ea4de80",
+    "Payload~/payload-manifest.json": "289e4875a4c41ac1e0d35237299de8dbd4ed6e23dddd7cfefc01457451a1cee4",
+    "Payload~/Generations/poc.50/generation-manifest.json": "fd1df641fe83a5ed559121a0a8e38b3ed6c9c417214f5a24254d12f0df330fab",
+    "Payload~/Generations/poc.50/coordinator/codedb-watch-coordinator.mjs": "e37d8ef378f93b448b5b4f06449f785246af467964a53cd235f9ace448e8d425",
+    "Payload~/Generations/poc.50/scripts/probe-codedb-project-text-adapter.ps1": "378df2757e713eaaf09063bc5431861ae443463753d82d11ccb7e1636702bd8f"
+  },
+  "production_hashes_note": "Production hashes freshly verified; current harness bound separately by harness_sha256",
+  "generation_file_count": 33,
+  "generation_mismatches": 0,
+  "protected_files": 127,
+  "protected_mismatches": 0,
+  "protected_zip_sha256": "000ea7c86125cc7138065d75bd633235c9299babc08d761ed8b359e7d454d80e",
+  "receipts": [
+    {
+      "path": ".artifacts/t/8c9943/result.json",
+      "sha256": "228a32c3e36cbd60b83d69ba32a06e722f1f322caeba4adb420b530599604f32",
+      "status": "FAIL",
+      "elapsed_ms": 50826
+    },
+    {
+      "path": ".artifacts/t/a6561f/result.json",
+      "sha256": "e18d726e8cd6be69d25d154f25f5613a81802b8b7fd14d31be3158cdf117d711",
+      "status": "PASS",
+      "elapsed_ms": 11517
+    },
+    {
+      "path": ".artifacts/t/58c675/result.json",
+      "sha256": "a4df168cf47220c7b013ed1e6acb13ff0b8cc246ea7f0e4d634664aaf857e3d6",
+      "status": "PASS",
+      "elapsed_ms": 3662
+    },
+    {
+      "path": ".artifacts/t/d42b13/result.json",
+      "sha256": "ae12f6745cc8424a21eecc7298ccde9128c5eafd622d084ce7693865c4e85ad4",
+      "status": "PASS",
+      "elapsed_ms": 5868
+    }
+  ],
+  "passed_case_groups": 36,
+  "history_note": "Original combined suite stopped at ensureCurrent; reuse only c/a/w/e passed receipts plus current follow-up receipts; no full-suite PASS claim",
+  "runtime_release": "NOT_RUN_OPEN"
+}
