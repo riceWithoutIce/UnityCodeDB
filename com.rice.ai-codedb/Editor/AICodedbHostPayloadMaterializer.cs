@@ -10,6 +10,7 @@ namespace Rice.AI.Codedb.Editor
 {
     internal enum AICodedbHostPayloadAction
     {
+        ObserveIntegration,
         DryRun,
         Probe,
         Verify,
@@ -30,6 +31,12 @@ namespace Rice.AI.Codedb.Editor
     {
         private const int ReadTimeoutMilliseconds = 120000;
         private const int MutationTimeoutMilliseconds = 600000;
+
+        internal static AICodedbCommandResult ObserveIntegration(
+            AICodedbEditorExecutionContext context, CancellationToken cancellationToken)
+        {
+            return Run(context, AICodedbHostPayloadAction.ObserveIntegration, false, cancellationToken);
+        }
 
         internal static AICodedbCommandResult ReadStatus()
         {
@@ -800,6 +807,7 @@ namespace Rice.AI.Codedb.Editor
 
     internal readonly struct AICodedbProductStatus
     {
+        internal AICodedbIntegrationObservation Observation { get; }
         internal AICodedbProductState State { get; }
         internal AICodedbProductLayerState Prerequisite { get; }
         internal AICodedbProductLayerState Installed { get; }
@@ -827,7 +835,8 @@ namespace Rice.AI.Codedb.Editor
             AICodedbProductAttentionReason attentionReason = AICodedbProductAttentionReason.None,
             string diagnosticDetail = "",
             bool removalPreflightPassed = false,
-            AICodedbCleanupSchedulingDisposition cleanupSchedulingDisposition = AICodedbCleanupSchedulingDisposition.Unknown)
+            AICodedbCleanupSchedulingDisposition cleanupSchedulingDisposition = AICodedbCleanupSchedulingDisposition.Unknown,
+            AICodedbIntegrationObservation observation = null)
             : this(
                 state,
                 AICodedbProductLayerState.Unknown,
@@ -839,7 +848,7 @@ namespace Rice.AI.Codedb.Editor
                 attentionReason,
                 diagnosticDetail,
                 removalPreflightPassed,
-                cleanupSchedulingDisposition)
+                cleanupSchedulingDisposition, observation)
         {
         }
 
@@ -854,8 +863,10 @@ namespace Rice.AI.Codedb.Editor
             AICodedbProductAttentionReason attentionReason = AICodedbProductAttentionReason.None,
             string diagnosticDetail = "",
             bool removalPreflightPassed = false,
-            AICodedbCleanupSchedulingDisposition cleanupSchedulingDisposition = AICodedbCleanupSchedulingDisposition.Unknown)
+            AICodedbCleanupSchedulingDisposition cleanupSchedulingDisposition = AICodedbCleanupSchedulingDisposition.Unknown,
+            AICodedbIntegrationObservation observation = null)
         {
+            Observation = observation;
             State = state;
             Prerequisite = prerequisite;
             Installed = installed;

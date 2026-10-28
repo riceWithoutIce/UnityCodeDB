@@ -130,6 +130,14 @@ let validatedDaemonContext = null;
 
 async function main() {
   try {
+    if (command === "observe") {
+      const context = buildManagementContext(options);
+      const result = await runMaterializer(context, "ObserveIntegration", {});
+      process.stdout.write(result.stdout || "");
+      process.stderr.write(result.stderr || "");
+      process.exitCode = commandExitCode(result);
+      return;
+    }
     if (command === "start") {
       await runStart(options);
       return;
@@ -146,7 +154,7 @@ async function main() {
       await runStop(options);
       return;
     }
-    throw new Error("Usage: codedb-project-supervisor.mjs <start|daemon|status|stop> --root <path> --runtime <path> ...");
+    throw new Error("Usage: codedb-project-supervisor.mjs <observe|start|daemon|status|stop> --root <path> --runtime <path> ...");
   } catch (error) {
     if (command === "daemon" && validatedDaemonContext) {
       try {
@@ -228,19 +236,20 @@ function readControlContract(manifest, label) {
   return { id, version, schemaVersion, sha256 };
 }
 
-function buildContext(raw) {
-  for (const key of ["root", "runtime", "packageRoot"]) {
+function buildManagementContext(raw) {
+  for (const key of ["root", "packageRoot"]) {
     if (!raw[key]) {
       throw new Error(`--${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)} is required.`);
     }
   }
   const root = realDirectory(raw.root, "project root");
-  const runtime = path.resolve(raw.runtime);
+
   const packageRoot = realDirectory(raw.packageRoot, "Package root");
   const payloadRoot = path.join(packageRoot, "Payload~");
   assertReviewedPath(packageRoot, payloadRoot, "Package payload root", "directory");
   const runtimeContract = readPackageRuntimeContract(payloadRoot);
   const controlNamespace = getSupervisorRuntimePath(root, runtimeContract.controlContract);
+  const runtime = raw.runtime ? path.resolve(raw.runtime) : controlNamespace;
   if (!pathsEqual(runtime, controlNamespace))
     throw new Error("Supervisor runtime does not match the Package-derived control namespace.");
   assertNoRedirectedAncestors(root, runtime, "Supervisor runtime");
@@ -249,6 +258,14 @@ function buildContext(raw) {
   const provider = raw.provider ? path.resolve(raw.provider) : "";
   if (provider && !isFile(provider)) throw new Error("Provider executable was not found.");
   const identity = createProjectIdentity(root);
+  return { root, runtime, packageRoot, payloadRoot, runtimeContract,
+    controlNamespace, materializerScript, provider, projectIdentity: identity };
+}
+
+function buildContext(raw) {
+  const management = buildManagementContext(raw);
+  const { root, runtime, packageRoot, payloadRoot, runtimeContract,
+    controlNamespace, materializerScript, provider, projectIdentity: identity } = management;
   const selectedInstance = readSelectedInstance(root, runtimeContract);
   const coordinatorScript = path.join(selectedInstance.generationRoot, "coordinator", "codedb-watch-coordinator.mjs");
   const watchManager = path.join(selectedInstance.generationRoot, "scripts", "manage-codedb-project-watch.ps1");
@@ -329,6 +346,27 @@ function buildWatchServiceProfile(root, selectedInstance) {
     legacyAdapterWorker: path.join(root, "AIWork", "codedb", "scripts", "run-codedb-project-text-adapter-worker.ps1"),
     adapterDebounceMs: 750
   };
+}
+
+function buildActivatedExecutionBinding(context) {
+  const selected = context.selectedInstance;
+  if (!selected || selected.disposition !== "CURRENT")
+    throw new Error("Runtime execution requires a current authenticated selected instance.");
+  return Buffer.from(JSON.stringify({
+    schema_version: 1, kind: "activated", project_root: context.root,
+    project_identity: context.projectIdentity, instance_root: selected.instanceRoot,
+    instance_id: selected.instanceId, generation_id: selected.generationId,
+    generation_manifest_sha256: selected.generationManifestSha256,
+    runtime_contract_sha256: context.runtimeContract.sha256,
+    control_contract: {
+      id: context.runtimeContract.controlContract.id,
+      version: context.runtimeContract.controlContract.version,
+      schema_version: context.runtimeContract.controlContract.schemaVersion,
+      sha256: context.runtimeContract.controlContract.sha256
+    },
+    lifecycle_id: context.lifecycleId, action_id: null, operation_id: null,
+    activation_epoch: selected.activationEpoch
+  }), "utf8").toString("base64");
 }
 
 function buildProjectChildEnvironment(context) {
@@ -1635,6 +1673,13 @@ async function runDaemon(raw) {
     }
     if (name === "materialize") {
       const action = String(request.action || "");
+      if (action === "ObserveIntegration") {
+        // This read neither admits maintenance nor starts a Coordinator. The
+        // current authenticated runtime observation is an optional input to PS.
+        return resultResponse(await queueQuery(
+          () => runMaterializer(context, action, request, null, state.operational_readiness),
+          queryRequestKey(name, request)));
+      }
       if (!["DryRun", "Probe", "Verify", "Upgrade", "Redeploy", "Sync", "Remove", "Repair", "Reinstall", "Uninstall", "Install"].includes(action)) {
         return { ok: false, error_code: "INVALID_ARGUMENT", error: "Unsupported materializer action." };
       }
@@ -2075,6 +2120,7 @@ async function ensureCoordinator(context, operation = null) {
     "--runtime", context.coordinatorRuntime,
     "--lifecycle-id", context.lifecycleId,
     "--exclusive-lifecycle", "false",
+    "--execution-binding", buildActivatedExecutionBinding(context),
     "--startup-timeout-ms", String(context.startupTimeoutMs)
   ];
   const executable = await prepareOperationChildEvidence(context, operation, "coordinator_start_admitted", process.execPath, args);
@@ -2125,7 +2171,7 @@ function sanitizeCoordinatorFailureCategory(value) {
 }
 
 async function runWatchManager(context, action, request, operation = null) {
-  const args = ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", context.watchManager, "-Action", action];
+  const args = ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", context.watchManager, "-Action", action, "-ExecutionBinding", buildActivatedExecutionBinding(context)];
   if (["Ensure", "Enable", "Start", "Restart"].includes(action)) {
     args.push("-LifecycleId", context.lifecycleId);
   }
@@ -2164,7 +2210,8 @@ async function runProjectMaintenance(context, action, operation = null) {
     "Bypass",
     "-File",
     script,
-    ...specification.args
+    ...specification.args,
+    "-ExecutionBinding", buildActivatedExecutionBinding(context)
   ];
   const command = process.platform === "win32" ? "powershell.exe" : "pwsh";
   const executable = await prepareOperationChildEvidence(context, operation, "project_maintenance_admitted", command, args);
@@ -3587,6 +3634,7 @@ function readSelectedInstance(root, contract) {
     disposition,
     ownerIdentityVersion,
     activationEpoch,
+    generationManifestSha256: requiredHash(instance, "generation_manifest_sha256", "selected instance manifest"),
     stableWrapperPath,
     stableWrapperSha256: expectedStableWrapperSha256
   };

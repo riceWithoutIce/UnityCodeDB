@@ -1,0 +1,155 @@
+{
+  "schema_version": 1,
+  "managed_by": "com.rice.ai-codedb",
+  "generation_id": "poc.52",
+  "package_version": "0.3.0-preview.5",
+  "payload_version": "poc.52",
+  "payload_sequence": 52,
+  "bootstrap_protocol": 1,
+  "files": [
+    {
+      "path": "codedb-mcp.runtime.example.toml",
+      "sha256": "2e5a9a5a61a234dceb7b651d3d2d297fc68f418865b616cda35d8f99df5d183b"
+    },
+    {
+      "path": "codedbignore.example",
+      "sha256": "e5fcd177542bd42bea58549bc9726fff43975f8d950353e420663abf69770265"
+    },
+    {
+      "path": "coordinator/codedb-watch-coordinator.mjs",
+      "sha256": "6db2594259dc0ffdfbb6876f7b71bed41f2010785e9d8365cdb4da19a4b03567"
+    },
+    {
+      "path": "native/win-x64/build-manifest.json",
+      "sha256": "bf3aea66660562dfa25ac0441ed5117efabdb80ddc0330281517cb93910588b5"
+    },
+    {
+      "path": "native/win-x64/codedb-daemon-launch.exe",
+      "sha256": "6d1ec230841951f2c80e8b8a0ffd3a385a4abff394690cc69e367a102f3544a3"
+    },
+    {
+      "path": "scripts/build-codedb-project-text-adapter.ps1",
+      "sha256": "bcc26345eadc77ba944ef2cf4957bd243b04af9a0c7adfafe48f6ad3b73147f3"
+    },
+    {
+      "path": "scripts/check-codedb-project-freshness.ps1",
+      "sha256": "d4033b66b7cf31f460c8f9eddef329e4ed1f2eec67ac76feba4285bf87962d48"
+    },
+    {
+      "path": "scripts/clear-codedb-project-index.ps1",
+      "sha256": "99f3f544088282b2d4f5b444031e0513309ab8b581b4001ccbf483257df2ec7f"
+    },
+    {
+      "path": "scripts/codedb-project-common.ps1",
+      "sha256": "ca170d58b89bf53dc381a715144e8435d4be0fece2c07dd160ec995a7024c04e"
+    },
+    {
+      "path": "scripts/emit-codedb-mcp-registration-draft.ps1",
+      "sha256": "97c0d1cde48fbc2451827bf105da36f2aa6a1b449df52fd440d042c32c6f3e99"
+    },
+    {
+      "path": "scripts/manage-codedb-project-watch.ps1",
+      "sha256": "dda15bb04af38d7920bdf4be901ba524184ada99474847a3c07fc00575dafda3"
+    },
+    {
+      "path": "scripts/prepare-codedb-project-runtime.ps1",
+      "sha256": "8b68dd8363e5b88598c79f8db8f18c06933fdd36976f45894619cec4c769bb00"
+    },
+    {
+      "path": "scripts/prepare-codedb-project-watch-config.ps1",
+      "sha256": "ce5160073ab7690d8761feff29cb8011ff85c1ac8b8aebc0d0b6707153f7be45"
+    },
+    {
+      "path": "scripts/probe-codedb-project-index.ps1",
+      "sha256": "d90ecc05952762a84d7e4c040bd2317168b63171916dbf1f57751813ae5e5d8c"
+    },
+    {
+      "path": "scripts/probe-codedb-project-text-adapter.ps1",
+      "sha256": "ef76e72601caa12e5cbd706d60082d9696c226adeb92217b9869be096145a34f"
+    },
+    {
+      "path": "scripts/refresh-codedb-project-if-stale.ps1",
+      "sha256": "e0a0db8d26dd42cde52db74f499d702e04f04e6735b49737e05571b5d81e2794"
+    },
+    {
+      "path": "scripts/refresh-codedb-project.ps1",
+      "sha256": "473236918814c40295947f5106dfbdfaed19ec13523cf2602cf72879a36386ae"
+    },
+    {
+      "path": "scripts/run-codedb-project-text-adapter-worker.ps1",
+      "sha256": "d186b22294ef092bd5d08372abfbfc689ffb06a915098ec223d12022de240383"
+    },
+    {
+      "path": "scripts/show-codedb-project-provider-guidance.ps1",
+      "sha256": "183f798a5bf0573e3d50def9f8677a3c74c00dafbbb2ddeb71ba7b238190cae6"
+    },
+    {
+      "path": "scripts/validate-codedb-mcp-project-config.ps1",
+      "sha256": "c074e5051a85a19b3d0b59ddfed28ec88d5091b96fb5a6e8f846f9ba41c3df46"
+    },
+    {
+      "path": "scripts/verify-codedb-project.ps1",
+      "sha256": "748a4ddbef1e4ff456dec3bde7c3d666300e0ab64e6966d9f08c85253d64c196"
+    },
+    {
+      "path": "shared/codedb-daemon-launch.mjs",
+      "sha256": "9d606df32b90136944cfc446778c1e3d391a96efabfb735a8207fa592b6fe118"
+    },
+    {
+      "path": "shared/codedb-execution-binding-contract.json",
+      "sha256": "f3bb9608935e4d22688ce4d8de2bf823e1169569bd072ebc861cbae12434a6c0"
+    },
+    {
+      "path": "shared/codedb-execution-binding.mjs",
+      "sha256": "782fe6e8368fd7e6be539411a10c1c0df7118cc2642ef3a5f4877ce052153933"
+    },
+    {
+      "path": "shared/codedb-execution-binding.ps1",
+      "sha256": "253e2efc7f98ccdfd40a5e7290280426f091f5a2c75e2813941404fc8738b5d2"
+    },
+    {
+      "path": "shared/codedb-host-use-gate.mjs",
+      "sha256": "384c56f7202e9d3e35085a5c89956d57d952535143d35f1b9e86a71cec942618"
+    },
+    {
+      "path": "shared/codedb-instance-manifest-contract.mjs",
+      "sha256": "de2366310169830738ceef4cba4d24e2b54da72f6a8a11ec8c564b4dc298d07f"
+    },
+    {
+      "path": "shared/codedb-instance-manifest-contract.ps1",
+      "sha256": "1475c473e5fba702841caf1d8973c6e9af0bd3330d5dabee46c8189adfa94eb2"
+    },
+    {
+      "path": "shared/codedb-machine-provider-contract.ps1",
+      "sha256": "ebcaf8792a5f759ed9639c7250d1d411362ec4a90a32dcbf506020b10fd872be"
+    },
+    {
+      "path": "shared/codedb-mcp-registration-contract.ps1",
+      "sha256": "24e93f8ad95f9a5662c1e4cda7c1330288fbda2705c6a81e739bb1406b607644"
+    },
+    {
+      "path": "shared/codedb-strict-json.ps1",
+      "sha256": "cf30671af81fdf06be2a45be2749e35667032324c40005e59ab516aa853e42a4"
+    },
+    {
+      "path": "shared/codedb-text-adapter-output-contract.ps1",
+      "sha256": "af7b59e570fb9382e59859bfe0922fe09131fc0060ae153d5ec41315b5da600e"
+    },
+    {
+      "path": "shared/codedb-text-adapter-snapshot-contract.json",
+      "sha256": "acc39eef9600194d45cb0a669c668b95d39fb493ac6cb8b3daffd0b689a60984"
+    },
+    {
+      "path": "shared/codedb-text-adapter-snapshot.mjs",
+      "sha256": "b335239b628d2aec4666b9a05f518473bb21f9de1d4ab2de3039d94c802f417a"
+    },
+    {
+      "path": "shared/codedb-text-adapter-snapshot.ps1",
+      "sha256": "28f2469fabdd4a050fb1d389b974678d9d22a727e515e6228df1751d381217c0"
+    },
+    {
+      "path": "wrapper/codedb-project-instance-worker.mjs",
+      "sha256": "3401b5bd3d25ee67e10b7aa35c47621fd9f036331961b5e004cba69ea9949ccf"
+    }
+  ]
+}

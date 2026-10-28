@@ -2,7 +2,7 @@
 
 [CmdletBinding()]
 param(
-    [ValidateSet("ValidatePayload", "DryRun", "Probe", "Verify", "Upgrade", "Redeploy", "Sync", "Remove", "RemoveIntegration", "RemoveIntegrationPreflight", "UninstallPreflight", "Repair", "Reinstall", "Uninstall", "Install", "ReconcileHistoricalUnknown")]
+    [ValidateSet("ValidatePayload", "ObserveIntegration", "DryRun", "Probe", "Verify", "Upgrade", "Redeploy", "Sync", "Remove", "RemoveIntegration", "RemoveIntegrationPreflight", "UninstallPreflight", "Repair", "Reinstall", "Uninstall", "Install", "ReconcileHistoricalUnknown")]
     [string]$Action = "DryRun",
 
     [Parameter(Mandatory = $true)]
@@ -160,6 +160,9 @@ foreach ($allowedTarget in @(
     "AIWork/codedb/shared/codedb-strict-json.ps1",
     "AIWork/codedb/shared/codedb-instance-manifest-contract.ps1",
     "AIWork/codedb/shared/codedb-instance-manifest-contract.mjs",
+    "AIWork/codedb/shared/codedb-execution-binding.ps1",
+    "AIWork/codedb/shared/codedb-execution-binding.mjs",
+    "AIWork/codedb/shared/codedb-execution-binding-contract.json",
     "AIWork/codedb/shared/codedb-host-use-gate.mjs",
     "AIWork/codedb/wrapper/codedb-project-wrapper.mjs",
     "AIWork/codedb/scripts/build-codedb-project-text-adapter.ps1",
@@ -214,6 +217,9 @@ foreach ($generationTarget in @(
     "shared/codedb-strict-json.ps1",
     "shared/codedb-instance-manifest-contract.ps1",
     "shared/codedb-instance-manifest-contract.mjs",
+    "shared/codedb-execution-binding.ps1",
+    "shared/codedb-execution-binding.mjs",
+    "shared/codedb-execution-binding-contract.json",
     "shared/codedb-host-use-gate.mjs",
     "wrapper/codedb-project-instance-worker.mjs"
 )) {
@@ -10499,7 +10505,13 @@ function Get-RemoveIntegrationV2NamespaceProof {
     $delete = New-Object System.Collections.Generic.List[object]
     $preserved = New-Object System.Collections.Generic.List[object]
     $stale = @{}; $history = @{}; $canonical = $null; [int64]$bytes = 0
-    $entries = @(Get-ChildItem -LiteralPath $NamespacePath -Force -ErrorAction Stop | Sort-Object Name)
+    # A committed v2 selection may precede the first Supervisor launch. Absence
+    # is an empty namespace observation, not permission to skip selection,
+    # activation, holder or lock-time evidence below.
+    $entries = if (Test-Path -LiteralPath $NamespacePath) {
+        @(Get-ChildItem -LiteralPath $NamespacePath -Force -ErrorAction Stop | Sort-Object Name)
+    } else { @() }
+    $entries = @($entries)
     if ($entries.Count -gt 70) { throw 'Supervisor namespace entry count exceeds its bounded limit.' }
     foreach ($item in $entries) {
         Assert-NoReparsePoint -Path $item.FullName -Root $NamespacePath -Label 'Supervisor namespace proof'
@@ -11099,6 +11111,22 @@ function Get-RemoveIntegrationAuthority {
             RelativePath = $candidate.RelativePath
             Path = $namespacePath
         }) | Out-Null
+    }
+    if ($present.Count -eq 0) {
+        # Namespace existence does not determine the owner-identity version.
+        # Use the exact existing decoder; malformed v2 bytes also fail the
+        # subsequent exact v1 path and can never become an absent integration.
+        $v2Selection = $null
+        try { $v2Selection = Get-ValidatedRemoveIntegrationSelection -Manifest $Manifest -ProjectRoot $ProjectRoot -OwnerIdentityVersion 2 -AllowMissing }
+        catch { $v2Selection = $null }
+        if ($null -ne $v2Selection) {
+            $v2 = $candidates[1]
+            $present.Add([pscustomobject]@{
+                Kind = $v2.Kind; OwnerIdentityVersion = $v2.OwnerIdentityVersion
+                RelativePath = $v2.RelativePath
+                Path = ConvertTo-AbsoluteChildPath -Root $ProjectRoot -RelativePath $v2.RelativePath -Label 'unstarted v2 Supervisor namespace'
+            }) | Out-Null
+        }
     }
     if ($present.Count -eq 0) {
         $selection = Get-ValidatedRemoveIntegrationSelection `
@@ -12470,6 +12498,7 @@ function Invoke-Remove {
 }
 
 . (Join-Path $PSScriptRoot "codedb-instance-engine.ps1")
+. (Join-Path $PSScriptRoot "codedb-integration-control.ps1")
 
 try {
     # Package admission uses a caller-owned logical projection only. It returns
@@ -12573,6 +12602,10 @@ try {
         $PayloadRoot = Join-Path $packageRoot "Payload~"
     }
     $payload = Read-PayloadManifest -Root $PayloadRoot -ProjectRoot $projectRootPath
+    if ($Action -eq 'ObserveIntegration') {
+        Write-IntegrationObservation -Manifest $payload -ProjectRoot $projectRootPath
+        exit 0
+    }
     if ($Action -eq 'DryRun') {
         $observation = Get-InstanceRetainedEffectsObservation -Manifest $payload -ProjectRoot $projectRootPath -PackageRoot ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..')))
         Write-Host ('[RETAINED_EFFECTS] ' + ($observation | ConvertTo-Json -Depth 8 -Compress))
@@ -12582,6 +12615,12 @@ try {
     }
     $targetRoot = ConvertTo-AbsoluteChildPath -Root $projectRootPath -RelativePath "AIWork/codedb" -Label "host payload root"
     $markerPath = ConvertTo-AbsoluteChildPath -Root $projectRootPath -RelativePath $script:MarkerRelativePath -Label "installed payload marker"
+    if ($Action -in @('Install', 'Uninstall', 'RemoveIntegration')) {
+        $intent = if ($Action -eq 'Install') { 'Install' } else { 'Remove' }
+        Invoke-IntegrationIntent -Manifest $payload -ProjectRoot $projectRootPath -Intent $intent -MarkerPath $markerPath -PreflightHandoff $RemovalPreflightHandoff
+        Write-MaterializerCommandResult -ExitCode 0
+        exit 0
+    }
     $integrationState = Get-ProjectIntegrationState -ProjectRoot $projectRootPath
     $instanceDesiredState = Get-InstanceDesiredState -ProjectRoot $projectRootPath
 
@@ -12606,24 +12645,9 @@ try {
                 Write-MaterializerCommandResult -ExitCode 0
                 exit 0
             }
-            "RemoveIntegration" {
-                Invoke-RemoveIntegration -Manifest $payload -ProjectRoot $projectRootPath -PreflightHandoff $RemovalPreflightHandoff
-                Write-MaterializerCommandResult -ExitCode 0
-                exit 0
-            }
-            "Uninstall" {
-                Invoke-InstanceUninstall -Manifest $payload -ProjectRoot $projectRootPath -MarkerPath $markerPath
-                Write-MaterializerCommandResult -ExitCode 0
-                exit 0
-            }
             "UninstallPreflight" {
                 # Read-only retained recovery must reach the dedicated authority,
                 # original action and process validators below.
-            }
-            "Install" {
-                Invoke-InstanceConvergence -Manifest $payload -ProjectRoot $projectRootPath -MarkerPath $markerPath -ActionName "Install"
-                Write-MaterializerCommandResult -ExitCode 0
-                exit 0
             }
             default {
                 Write-Host "[RESULT] BLOCKED"
@@ -12631,12 +12655,6 @@ try {
                 Throw-MaterializerError -Message "$Action cannot reinstall a project whose desired state is UNINSTALLED." -ExitCode 4
             }
         }
-    }
-
-    if ($Action -eq "Install") {
-        Invoke-InstanceConvergence -Manifest $payload -ProjectRoot $projectRootPath -MarkerPath $markerPath -ActionName "Install"
-        Write-MaterializerCommandResult -ExitCode 0
-        exit 0
     }
 
     if ($Action -eq "DryRun") {
@@ -12765,13 +12783,7 @@ try {
         "Remove" {
             Invoke-Remove -Manifest $payload -ProjectRoot $projectRootPath -TargetRoot $targetRoot -MarkerPath $markerPath
         }
-        "RemoveIntegration" {
-            $authority = Get-RemoveIntegrationAuthority -Manifest $payload -ProjectRoot $projectRootPath
-            $configPlan = Get-RepairMcpConfigPlan -ProjectRoot $projectRootPath -RemoveManagedKeys -UninstallStateId ([guid]::Empty.ToString('N'))
-            if ([string]::IsNullOrWhiteSpace($RemovalPreflightHandoff)) { throw 'RemoveIntegration requires the authenticated removal preflight handoff.' }
-            $null = Assert-RemoveIntegrationPreflightHandoff -Token $RemovalPreflightHandoff -Authority $authority -ConfigPlan $configPlan -ProjectRoot $projectRootPath
-            Invoke-RemoveIntegration -Manifest $payload -ProjectRoot $projectRootPath -PreflightHandoff $RemovalPreflightHandoff
-        }
+
         "ReconcileHistoricalUnknown" {
             Invoke-ReconcileHistoricalUnknown -Manifest $payload -ProjectRoot $projectRootPath
         }
@@ -12812,10 +12824,7 @@ try {
         "Repair" {
             Invoke-Repair -Manifest $payload -ProjectRoot $projectRootPath -TargetRoot $targetRoot -MarkerPath $markerPath
         }
-        "Uninstall" {
-            if(-not [string]::IsNullOrEmpty($RetainedCandidateActionId) -and -not $ConfirmedProjectMutation){throw 'Failed candidate recovery requires existing Uninstall confirmation.'}
-            Invoke-InstanceUninstall -Manifest $payload -ProjectRoot $projectRootPath -MarkerPath $markerPath
-        }
+
     }
     Write-MaterializerCommandResult -ExitCode 0
     exit 0

@@ -2,6 +2,7 @@
 
 [CmdletBinding()]
 param(
+    [string]$ExecutionBinding,
     [ValidateSet("All", "Status", "Search", "Read", "Stale")]
     [string]$Check = "All",
     [string]$Query = "",
@@ -16,7 +17,7 @@ param(
 Set-StrictMode -Version Latest
 . "$PSScriptRoot\codedb-project-common.ps1"
 
-$context = Get-ProjectCodedbContext
+$context = Get-ProjectCodedbContext -ExecutionBinding $ExecutionBinding
 Assert-CodedbUnityProject -Context $context
 $script:hasFailure = $false
 

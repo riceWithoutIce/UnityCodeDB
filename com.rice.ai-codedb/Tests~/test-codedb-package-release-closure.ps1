@@ -297,6 +297,140 @@ if ($CandidateRelease -and [string]::IsNullOrWhiteSpace($ExpectedLifecycleId)) {
     return $Text
 }
 
+function ConvertTo-ExecutionBindingScriptProjection {
+    param([string]$Text, [string]$Name, [string]$CanonicalRoot)
+    if ($Name -ceq 'codedb-project-common.ps1') {
+        $tokens = $null; $errors = $null
+        $ast = [Management.Automation.Language.Parser]::ParseInput($Text, [ref]$tokens, [ref]$errors)
+        Assert-Closure ($errors.Count -eq 0) 'Common execution-binding input does not parse.'
+        $old = @($ast.EndBlock.Statements | Where-Object { $_ -is [Management.Automation.Language.FunctionDefinitionAst] -and $_.Name -ceq 'Get-ProjectCodedbContext' })
+        $canonical = [IO.File]::ReadAllText((Join-Path $CanonicalRoot 'scripts/codedb-project-common.ps1'))
+        $source = [Management.Automation.Language.Parser]::ParseInput($canonical, [ref]$tokens, [ref]$errors)
+        $bound = @($source.EndBlock.Statements | Where-Object { $_ -is [Management.Automation.Language.FunctionDefinitionAst] -and $_.Name -ceq 'Get-ProjectCodedbContext' })
+        Assert-Closure ($errors.Count -eq 0 -and $old.Count -eq 1 -and $bound.Count -eq 1) 'Common execution-binding function is not unique.'
+        $Text = $Text.Replace($old[0].Extent.Text, $bound[0].Extent.Text)
+        $include = '. (Join-Path $PSScriptRoot "..\shared\codedb-execution-binding.ps1")'
+        if (-not $Text.Contains($include)) {
+            $anchor = '. (Join-Path $PSScriptRoot "..\shared\codedb-text-adapter-output-contract.ps1")'
+            Assert-Closure ($Text.Split(@($anchor), [StringSplitOptions]::None).Length -eq 2) 'Common execution-binding import is not unique.'
+            $Text = $Text.Replace($anchor, $anchor + "`n" + $include)
+        }
+        return $Text
+    }
+    $tokens = $null; $errors = $null
+    $ast = [Management.Automation.Language.Parser]::ParseInput($Text, [ref]$tokens, [ref]$errors)
+    Assert-Closure ($errors.Count -eq 0 -and $null -ne $ast.ParamBlock) "Execution-binding entry $Name has no valid parameter contract."
+    if (@($ast.ParamBlock.Parameters | Where-Object { $_.Name.VariablePath.UserPath -ceq 'ExecutionBinding' }).Count -eq 0) {
+        $at = $ast.ParamBlock.Extent.StartOffset + $ast.ParamBlock.Extent.Text.IndexOf('(') + 1
+        $addition = if ($ast.ParamBlock.Parameters.Count -eq 0) { '[string]$ExecutionBinding' } else { "`n    [string]`$ExecutionBinding," }
+        $Text = $Text.Insert($at, $addition)
+    }
+    $Text = [regex]::Replace($Text, '(?m)(\$context = Get-ProjectCodedbContext)(?! -ExecutionBinding)', '$1 -ExecutionBinding $ExecutionBinding')
+    $Text = $Text.Replace('& $ScriptPath @Arguments', '& $ScriptPath -ExecutionBinding $ExecutionBinding @Arguments')
+    $Text = [regex]::Replace($Text, '(& \$(?:refreshIfStaleScript|watchPrepareScript))(?! -ExecutionBinding)', '$1 -ExecutionBinding $ExecutionBinding')
+    if ($Name -ceq 'manage-codedb-project-watch.ps1' -and -not $Text.Contains('"--execution-binding", $ExecutionBinding')) {
+        $anchor = '"--adapter-builder", $adapterBuilderPath,'
+        Assert-Closure ($Text.Split(@($anchor), [StringSplitOptions]::None).Length -eq 2) 'Watch execution-binding launch anchor is not unique.'
+        $Text = $Text.Replace($anchor, '"--execution-binding", $ExecutionBinding,' + "`n            " + $anchor)
+    }
+    return $Text
+}
+
+function ConvertTo-ExecutionBindingCoordinatorProjection {
+    param([string]$Text)
+    if (-not $Text.Contains('let validatedLaunchContext = null;')) {
+        $Text = $Text.Replace('const { command, options } = parseArgs(process.argv.slice(2));', 'const { command, options } = parseArgs(process.argv.slice(2));' + "`n" + 'let validatedLaunchContext = null;')
+    }
+    $Text = $Text.Replace('command === "daemon" && options.runtime', 'command === "daemon" && validatedLaunchContext')
+    $Text = $Text.Replace('writeDaemonError(path.resolve(options.runtime), error)', 'writeDaemonError(validatedLaunchContext.runtime, error)')
+    if (-not $Text.Contains('  validatedLaunchContext = context;')) {
+        $Text = $Text.Replace('  context.pipeName = createPipeName(context.root, context.runtime);', '  validatedLaunchContext = context;' + "`n" + '  context.pipeName = createPipeName(context.root, context.runtime);')
+    }
+    if ($Text.Contains('context.executionBinding = rawOptions.executionBinding;')) { return $Text }
+    $anchor = 'import { fileURLToPath } from "node:url";'
+    Assert-Closure ($Text.Split(@($anchor), [StringSplitOptions]::None).Length -eq 2) 'Coordinator execution-binding import is not unique.'
+    $Text = $Text.Replace($anchor, $anchor + "`n" + 'import { validateCodedbExecutionBinding, assertExecutionPath } from "../shared/codedb-execution-binding.mjs";')
+    $anchor = '  context.lifecycleId = parseLifecycleId(rawOptions.lifecycleId);'
+    $bound = @'
+  context.lifecycleId = parseLifecycleId(rawOptions.lifecycleId);
+  context.executionBinding = rawOptions.executionBinding;
+  context.boundExecution = validateCodedbExecutionBinding(context.executionBinding, {
+    generationRoot: path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."),
+    projectRoot: context.root, lifecycleId: context.lifecycleId
+  });
+  if (!context.lifecycleId || context.lifecycleId !== context.boundExecution.lifecycle_id) {
+    throw new Error("Coordinator launch requires its bound lifecycle identity.");
+  }
+  assertExecutionPath(context.boundExecution, context.runtime, "watch/coordinator", "Coordinator runtime");
+  assertExecutionPath(context.boundExecution, context.config, "config/codedb-mcp.watch.toml", "Provider watch config");
+'@
+    Assert-Closure ($Text.Split(@($anchor), [StringSplitOptions]::None).Length -eq 2) 'Coordinator execution-binding lifecycle anchor is not unique.'
+    $Text = $Text.Replace($anchor, $bound)
+    $anchor = '  context.pipeName = createPipeName(context.root, context.runtime);'
+    $bound = @'
+  if (context.adapterEnabled) {
+    assertExecutionPath(context.boundExecution, context.adapterManifest, "adapter/text-index/manifest.json", "Adapter manifest");
+    const expectedBuilder = path.join(context.boundExecution.generation_root, "scripts/build-codedb-project-text-adapter.ps1");
+    const expectedWorker = path.join(context.boundExecution.generation_root, "scripts/run-codedb-project-text-adapter-worker.ps1");
+    if (normalizePath(context.adapterBuilder) !== normalizePath(expectedBuilder)
+        || context.adapterWorker && normalizePath(context.adapterWorker) !== normalizePath(expectedWorker)) {
+      throw new Error("Adapter launch scripts differ from the admitted generation.");
+    }
+  }
+  context.pipeName = createPipeName(context.root, context.runtime);
+'@
+    Assert-Closure ($Text.Split(@($anchor), [StringSplitOptions]::None).Length -eq 2) 'Coordinator execution-binding path anchor is not unique.'
+    $Text = $Text.Replace($anchor, $bound)
+    $Text = $Text.Replace('"--lifecycle-id", lifecycleId,', '"--lifecycle-id", lifecycleId,' + "`n    " + '"--execution-binding", context.executionBinding,')
+    $Text = $Text.Replace('createAdapterBuilderLaunch(context.adapterBuilder)', 'createAdapterBuilderLaunch(context.adapterBuilder, context.executionBinding)')
+    $Text = $Text.Replace('createAdapterWorkerLaunch(context.adapterWorker, context.adapterBuilder)', 'createAdapterWorkerLaunch(context.adapterWorker, context.adapterBuilder, context.executionBinding)')
+    $Text = $Text.Replace('function createAdapterWorkerLaunch(workerPath, builderPath)', 'function createAdapterWorkerLaunch(workerPath, builderPath, executionBinding)')
+    $Text = $Text.Replace('"-BuilderPath", builderPath', '"-BuilderPath", builderPath,' + "`n      " + '"-ExecutionBinding", executionBinding')
+    $Text = $Text.Replace('function createAdapterBuilderLaunch(builderPath)', 'function createAdapterBuilderLaunch(builderPath, executionBinding)')
+    $Text = $Text.Replace('"-File", builderPath, "-Reason", "Automatic"', '"-File", builderPath, "-ExecutionBinding", executionBinding, "-Reason", "Automatic"')
+    return $Text
+}
+
+function ConvertTo-ExecutionBindingWorkerProjection {
+    param([string]$Text)
+    if ($Text.Contains('const executionBinding = validateCodedbExecutionBinding(options.executionBinding,')) { return $Text }
+    $anchor = 'import { fileURLToPath } from "node:url";'
+    Assert-Closure ($Text.Split(@($anchor), [StringSplitOptions]::None).Length -eq 2) 'Instance worker execution-binding import is not unique.'
+    $Text = $Text.Replace($anchor, $anchor + "`n" + 'import { validateCodedbExecutionBinding } from "../shared/codedb-execution-binding.mjs";')
+    $anchor = '  const unityRoot = resolveWrapperUnityRoot(options.root);'
+    $bound = @'
+  const executionBinding = validateCodedbExecutionBinding(options.executionBinding, {
+    generationRoot: path.resolve(__dirname, "..")
+  });
+  const unityRoot = resolveWrapperUnityRoot(options.root ?? executionBinding.project_root);
+  if (path.resolve(unityRoot).toLowerCase() !== path.resolve(executionBinding.project_root).toLowerCase()) {
+    throw new Error("[CHECK_FAILED] Instance worker root differs from its execution binding.");
+  }
+'@
+    Assert-Closure ($Text.Split(@($anchor), [StringSplitOptions]::None).Length -eq 2) 'Instance worker execution-binding context is not unique.'
+    $Text = $Text.Replace($anchor, $bound)
+    $anchor = '  const instance = resolveInstanceContext(unityRoot, options.instanceRoot);'
+    $bound = @'
+  const instance = resolveInstanceContext(unityRoot, options.instanceRoot);
+  if (instance.instanceId !== executionBinding.instance_id) {
+    throw new Error("[CHECK_FAILED] Instance worker selection differs from its execution binding.");
+  }
+'@
+    Assert-Closure ($Text.Split(@($anchor), [StringSplitOptions]::None).Length -eq 2) 'Instance worker instance binding is not unique.'
+    $Text = $Text.Replace($anchor, $bound)
+    $anchor = '    } else if (arg === "--instance-root") {'
+    $bound = @'
+    } else if (arg === "--execution-binding") {
+      if (index + 1 >= args.length || options.executionBinding !== undefined) {
+        throw new Error("--execution-binding must be supplied once with bounded base64 JSON.");
+      }
+      options.executionBinding = args[++index];
+    } else if (arg === "--instance-root") {
+'@
+    Assert-Closure ($Text.Split(@($anchor), [StringSplitOptions]::None).Length -eq 2) 'Instance worker execution-binding parser is not unique.'
+    return $Text.Replace($anchor, $bound)
+}
+
 function New-CanonicalSuccessorGeneration {
     param([string]$Root, $Payload, $HostCurrent, $Generation, [string]$Identity)
     Assert-Closure ($Identity -cmatch '^poc\.([0-9]+)$') 'Successor generation identity is invalid.'
@@ -308,7 +442,9 @@ function New-CanonicalSuccessorGeneration {
     $nextRoot = Join-Path $payloadRoot ('Generations\' + $Identity)
     Assert-Closure (-not (Test-Path -LiteralPath $nextRoot)) 'Successor generation already exists; refusing overwrite.'
     $canonicalShared = Join-Path $payloadRoot 'AIWork\codedb\shared'
-    $helpers = @('codedb-strict-json.ps1', 'codedb-instance-manifest-contract.ps1', 'codedb-instance-manifest-contract.mjs')
+    $contractProjection = [ordered]@{ schema_version = 1; managed_by = $Payload.managed_by; control_contract = $Payload.control_contract }
+    Write-CanonicalJson -Path (Join-Path $canonicalShared 'codedb-execution-binding-contract.json') -Value $contractProjection
+    $helpers = @('codedb-strict-json.ps1', 'codedb-instance-manifest-contract.ps1', 'codedb-instance-manifest-contract.mjs', 'codedb-execution-binding.ps1', 'codedb-execution-binding.mjs', 'codedb-execution-binding-contract.json')
     foreach ($helper in $helpers) {
         Assert-Closure (Test-Path -LiteralPath (Join-Path $canonicalShared $helper) -PathType Leaf) "Missing canonical instance helper: $helper"
     }
@@ -320,6 +456,11 @@ function New-CanonicalSuccessorGeneration {
     $worker = ConvertTo-InstanceConsumerProjection -Text ([IO.File]::ReadAllText((Join-Path $priorRoot 'wrapper\codedb-project-instance-worker.mjs'))) -Kind worker
     $coordinator = ConvertTo-NativeLaunchProjection -Text ([IO.File]::ReadAllText((Join-Path $priorRoot 'coordinator\codedb-watch-coordinator.mjs')))
     $watchManager = ConvertTo-WatchManagerProjection -Text ([IO.File]::ReadAllText((Join-Path $priorRoot 'scripts\manage-codedb-project-watch.ps1')))
+    $canonicalRoot = Join-Path $payloadRoot 'AIWork/codedb'
+    $common = ConvertTo-ExecutionBindingScriptProjection $common 'codedb-project-common.ps1' $canonicalRoot
+    $watchManager = ConvertTo-ExecutionBindingScriptProjection $watchManager 'manage-codedb-project-watch.ps1' $canonicalRoot
+    $coordinator = ConvertTo-ExecutionBindingCoordinatorProjection $coordinator
+    $worker = ConvertTo-ExecutionBindingWorkerProjection $worker
     & (Join-Path $Root 'Tools~/build-codedb-daemon-launch.ps1') -PackageRoot $Root -VerifyOnly | Out-Host
     $oldGenerationId = [string]$Payload.generation_id
     $predecessorPayload = $Payload
@@ -393,6 +534,13 @@ function New-CanonicalSuccessorGeneration {
     [IO.File]::WriteAllText((Join-Path $nextRoot 'scripts\codedb-project-common.ps1'), $common, [Text.UTF8Encoding]::new($false))
     [IO.File]::WriteAllText((Join-Path $nextRoot 'scripts\manage-codedb-project-watch.ps1'), $watchManager, [Text.UTF8Encoding]::new($false))
     [IO.File]::WriteAllText((Join-Path $nextRoot 'wrapper\codedb-project-instance-worker.mjs'), $worker, [Text.UTF8Encoding]::new($false))
+    foreach ($script in @(Get-ChildItem -LiteralPath (Join-Path $priorRoot 'scripts') -Filter '*.ps1' -File)) {
+        if ($script.Name -cin @('codedb-project-common.ps1', 'manage-codedb-project-watch.ps1')) { continue }
+        $text = if ($script.Name -ceq 'run-codedb-project-text-adapter-worker.ps1') {
+            [IO.File]::ReadAllText((Join-Path $canonicalRoot ('scripts/' + $script.Name)))
+        } else { ConvertTo-ExecutionBindingScriptProjection ([IO.File]::ReadAllText($script.FullName)) $script.Name $canonicalRoot }
+        [IO.File]::WriteAllText((Join-Path $nextRoot ('scripts/' + $script.Name)), $text, [Text.UTF8Encoding]::new($false))
+    }
     foreach ($helper in $helpers) { Copy-Item -LiteralPath (Join-Path $canonicalShared $helper) -Destination (Join-Path $nextRoot ('shared\' + $helper)) }
     foreach ($helper in @('codedb-text-adapter-snapshot-contract.json', 'codedb-text-adapter-snapshot.mjs', 'codedb-text-adapter-snapshot.ps1')) {
         Copy-Item -LiteralPath (Join-Path $Root ('Tools~/' + $helper)) -Destination (Join-Path $nextRoot ('shared/' + $helper))

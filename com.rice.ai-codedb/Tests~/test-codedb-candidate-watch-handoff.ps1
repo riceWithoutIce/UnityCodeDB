@@ -85,9 +85,12 @@ try {
         function Invoke-BoundedNativeProcessWithFileOutput { throw 'Native process execution forbidden' }
         function Invoke-BoundedNativeProcess { throw 'Native probe execution forbidden' }
         function Invoke-InstancePowerShellScript {
-            param($ScriptPath, $ProjectRoot, $InstanceRoot, $Arguments, $TimeoutMilliseconds, $WhileRunning)
+            param($Manifest, $ScriptPath, $ProjectRoot, $InstanceRoot, $Arguments, $TimeoutMilliseconds, $WhileRunning)
             if ([IO.Path]::GetFileName($ScriptPath) -cne 'manage-codedb-project-watch.ps1') { throw 'Undeclared native command' }
-            $script:Calls.Add(@{ arguments = @($Arguments); project = $ProjectRoot; instance = $InstanceRoot })
+            $binding = New-InstanceExecutionBinding -Manifest $Manifest -ProjectRoot $ProjectRoot -InstanceRoot $InstanceRoot -LifecycleId 'unity-bridge'
+            $bound = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($binding)) | ConvertFrom-Json
+            $script:Calls.Add(@{ arguments = @($Arguments); project = $ProjectRoot; instance = $InstanceRoot; binding = $bound })
+            if ($script:Mode -ceq 'activated-handoff' -and $bound.kind -ceq 'activated' -and $Arguments[1] -ceq 'Ensure') { throw 'Synthetic committed handoff failure' }
             if ($WhileRunning) { & $WhileRunning }
             if ($Arguments[1] -ceq 'Stop') {
                 if ($script:Mode -ceq 'stop-failed') { throw 'Synthetic stop failed' }
@@ -126,13 +129,13 @@ try {
             return [pscustomobject]@{ StandardOutput = ('diagnostic line' + "`n" + ($status | ConvertTo-Json -Compress)) }
         }
         function Complete-InstanceCandidateWatchHandoff {
-            param($ProjectRoot, $InstanceRoot, $GenerationRoot, [ref]$LifecycleId, [ref]$HandoffState, $WhileRunning)
+            param($Manifest, $ProjectRoot, $InstanceRoot, $GenerationRoot, [ref]$LifecycleId, [ref]$HandoffState, $WhileRunning)
             # The POC candidate stands for a successful exclusive verification.
             # Execute the real handoff branch with native observations stubbed.
             $script:Owner = if ($script:Mode -ceq 'foreign') { 'foreign' } else { $LifecycleId.Value }
             $script:Exclusive = $true; $script:PocFixture = $false
             try {
-                & $script:OriginalHandoff -ProjectRoot $ProjectRoot -InstanceRoot $InstanceRoot -GenerationRoot $GenerationRoot -LifecycleId $LifecycleId -HandoffState $HandoffState -WhileRunning $WhileRunning
+                & $script:OriginalHandoff -Manifest $Manifest -ProjectRoot $ProjectRoot -InstanceRoot $InstanceRoot -GenerationRoot $GenerationRoot -LifecycleId $LifecycleId -HandoffState $HandoffState -WhileRunning $WhileRunning
             } finally { $script:PocFixture = $true }
         }
         function Invoke-InstanceStableEntryProbe {
@@ -155,7 +158,8 @@ try {
         Invoke-InstanceConvergence -Manifest $ready.Manifest -ProjectRoot $ready.Root -MarkerPath (Join-Path $ready.Root $script:MarkerRelativePath) -ActionName Install
         $selected = Get-ValidatedCurrentInstance -Manifest $ready.Manifest -ProjectRoot $ready.Root
         $activation = Get-InstanceActivationContractState -Manifest $ready.Manifest -ProjectRoot $ready.Root
-        Check ($script:Calls.Count -eq 3 -and $script:Calls[0].arguments[1] -ceq 'Stop' -and $script:Calls[0].arguments -ccontains '-CandidateRelease' -and $script:Calls[1].arguments[1] -ceq 'Ensure' -and $script:Calls[2].arguments[0] -ceq 'stable-probe') 'real convergence orders internal release, normal start, then stable probe'
+        Check ($script:Calls.Count -eq 5 -and $script:Calls[0].arguments[1] -ceq 'Stop' -and $script:Calls[0].arguments -ccontains '-CandidateRelease' -and $script:Calls[1].arguments[1] -ceq 'Ensure' -and $script:Calls[2].arguments[1] -ceq 'Stop' -and $script:Calls[2].arguments -ccontains '-CandidateRelease' -and $script:Calls[3].arguments[1] -ceq 'Ensure' -and $script:Calls[4].arguments[0] -ceq 'stable-probe') 'real convergence orders candidate release/start, committed release/start, then stable probe'
+        Check ($script:Calls[0].binding.kind -ceq 'candidate' -and $script:Calls[1].binding.kind -ceq 'candidate' -and $script:Calls[2].binding.kind -ceq 'activated' -and $script:Calls[3].binding.kind -ceq 'activated' -and $script:Calls[3].binding.activation_epoch -ceq $selected.ActivationEpoch) 'committed handoff replaces candidate binding with exact selected epoch'
         Check ($script:Calls[0].arguments[3] -ceq ('candidate-' + $selected.InstanceId)) 'release is bound to this candidate lifecycle'
         Check ($activation.Operation.Phase -ceq 'COMMITTED' -and $script:CommandOutcome -ceq 'INSTALLED') 'handoff success reaches production committed activation'
         Check ($script:Owner -ceq 'unity-bridge' -and -not $script:Exclusive) 'normal owner remains after final read-only probe'
@@ -193,6 +197,10 @@ try {
         Reject { Invoke-InstanceConvergence -Manifest $failed.Manifest -ProjectRoot $failed.Root -MarkerPath (Join-Path $failed.Root $script:MarkerRelativePath) -ActionName Install } 'COMMITTED' 'stable probe failure is honestly postcommit'
         $committed = Get-InstanceActivationContractState -Manifest $failed.Manifest -ProjectRoot $failed.Root
         Check ($committed.Operation.Phase -ceq 'COMMITTED' -and $script:CommandReasonCode -ceq 'INSTANCE_STABLE_ENTRY_FAILED' -and $script:CommandCleanupState -ceq 'PENDING') 'postcommit failure retains committed selection without success'
+        $script:Mode = 'activated-handoff'; $failed = Fresh 'activated-handoff'; Reset-Result
+        Reject { Invoke-InstanceConvergence -Manifest $failed.Manifest -ProjectRoot $failed.Root -MarkerPath (Join-Path $failed.Root $script:MarkerRelativePath) -ActionName Install } 'COMMITTED' 'activated handoff failure retains commit fact'
+        $committed = Get-InstanceActivationContractState -Manifest $failed.Manifest -ProjectRoot $failed.Root
+        Check ($committed.Operation.Phase -ceq 'COMMITTED' -and $script:CommandReasonCode -ceq 'INSTANCE_ACTIVATED_HANDOFF_FAILED' -and $script:CommandCleanupState -ceq 'PENDING') 'activated handoff reports decisive phase without rollback or replay'
         $result = @{ status = 'PASS'; evidence = 'HARNESS'; checks = $script:Checks.Count; results = @($script:Checks); native_children = 0; unity = 0; provider = 0; mcp = 0; history_recovery = 0 }
         [IO.File]::WriteAllText((Join-Path $run 'result.json'), ($result | ConvertTo-Json -Depth 8), [Text.UTF8Encoding]::new($false))
         Write-Host ('PASS candidate handoff checks=' + $script:Checks.Count)

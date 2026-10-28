@@ -87,87 +87,12 @@ namespace Rice.AI.Codedb.Editor.Tests
             Assert.That(observations, Is.EqualTo(1));
         }
 
-        [Test]
-        public void UninstallEntry_CanonicalNoInstallAndAmbiguousEvidenceNeverDispatch()
-        {
-            AICodedbTestWorkspace.Run(workspace => AssertUninstallEntryLocalRouting(workspace.Root));
-        }
 
-        internal static void AssertUninstallEntryLocalRouting(string ownedRoot)
-        {
-            var context = new AICodedbEditorExecutionContext(RuntimePlatform.WindowsEditor,
-                Path.Combine(ownedRoot, "uninstall-entry-project"), Path.Combine(ownedRoot, "package"), "S31-C routing");
-            foreach (var name in new[] { "Assets", "Packages", "ProjectSettings" })
-                Directory.CreateDirectory(Path.Combine(context.ProjectRoot, name));
-            var dispatches = 0;
-            Func<Task<AICodedbCommandResult>> dispatch = () => {
-                dispatches++;
-                return Task.FromResult(new AICodedbCommandResult(4, string.Empty, "bounded dispatcher", false));
-            };
-            using (AICodedbPaths.UseActionContext(context, Guid.NewGuid().ToString("N"), "project-mutation", "confirmed"))
-            {
-                var fresh = AICodedbActions.RunUninstallCodeDBAsync(context, dispatch).GetAwaiter().GetResult();
-                Assert.That(fresh.StandardOutput, Does.Contain("NoActionNeeded"));
-                Assert.That(fresh.Succeeded, Is.True);
-                AssertLocalUninstallEvidence(fresh);
-                var desired = Path.Combine(context.ProjectRoot, AICodedbProjectSettings.InstanceDesiredStateRelativePath);
-                Directory.CreateDirectory(Path.GetDirectoryName(desired));
-                File.WriteAllText(desired, "{}");
-                var ambiguous = AICodedbActions.RunUninstallCodeDBAsync(context, dispatch).GetAwaiter().GetResult();
-                Assert.That(ambiguous.StandardError, Does.Contain("Blocked"));
-                Assert.That(ambiguous.Succeeded, Is.False);
-                AssertLocalUninstallEvidence(ambiguous);
-                File.Delete(desired);
-                Directory.CreateDirectory(Path.Combine(context.ProjectRoot, "AIWork/codedb"));
-                var missingInstance = AICodedbActions.RunUninstallCodeDBAsync(context, dispatch).GetAwaiter().GetResult();
-                Assert.That(missingInstance.StandardError, Does.Contain("Blocked"));
-                AssertLocalUninstallEvidence(missingInstance);
-                Assert.That(dispatches, Is.Zero);
-                string State(string cleanup) => "{\"schema_version\":1,\"managed_by\":\"com.rice.ai-codedb\","
-                    + "\"project_root\":\"" + context.ProjectRoot.Replace("\\", "\\\\") + "\",\"project_identity\":\""
-                    + AICodedbEditorLifecycle.CreateProjectIdentity(context.ProjectRoot) + "\",\"state_id\":\""
-                    + Guid.NewGuid().ToString("N") + "\",\"updated_at_utc\":\"" + DateTimeOffset.UtcNow.ToString("o")
-                    + "\",\"desired_state\":\"UNINSTALLED\",\"cleanup_state\":\"" + cleanup + "\"}";
-                File.WriteAllText(desired, State("COMPLETE"));
-                AICodedbActions.RunUninstallCodeDBAsync(context, dispatch).GetAwaiter().GetResult();
-                Assert.That(dispatches, Is.EqualTo(1), "COMPLETE alone cannot bypass existing backend consistency checks.");
-                File.WriteAllText(desired, State("PENDING"));
-                AICodedbActions.RunUninstallCodeDBAsync(context, dispatch).GetAwaiter().GetResult();
-                Assert.That(dispatches, Is.EqualTo(2), "Pending cleanup must still reach existing internal admission.");
-            }
-        }
 
-        [TestCase(AICodedbCurrentInstanceState.Missing)]
-        [TestCase(AICodedbCurrentInstanceState.Current)]
-        [TestCase(AICodedbCurrentInstanceState.TrustedPrevious)]
-        [TestCase(AICodedbCurrentInstanceState.ObsoleteReinstallRequired)]
-        [TestCase(AICodedbCurrentInstanceState.Invalid)]
-        public void UninstallEntry_CompleteDesiredStateAlwaysDefersToExistingBackend(AICodedbCurrentInstanceState currentState)
-        {
-            var integration = new AICodedbProjectIntegrationStatus(AICodedbProjectIntegrationState.Uninstalled,
-                AICodedbProjectCleanupState.Complete, Guid.NewGuid().ToString("N"), "canonical COMPLETE document");
-            var current = new AICodedbCurrentInstanceStatus(currentState, "selected", string.Empty, string.Empty,
-                string.Empty, string.Empty, string.Empty, string.Empty, 0, 0, "selected authority observation");
-            Assert.That(AICodedbActions.GetUninstallLocalDisposition(integration, current), Is.Null,
-                "The local action must not convert COMPLETE into successful absence proof, even when current evidence is missing.");
-        }
 
-        [Test]
-        public void UninstallEntry_FreshNoOpAndInvalidRefusalRemainLocalWithoutTerminalEvidence()
-        {
-            var fresh = new AICodedbProjectIntegrationStatus(AICodedbProjectIntegrationState.NotIntegrated,
-                AICodedbProjectCleanupState.None, string.Empty, "canonical absence proof");
-            var result = AICodedbActions.GetUninstallLocalDisposition(fresh, default(AICodedbCurrentInstanceStatus));
-            Assert.That(result.Succeeded, Is.True);
-            Assert.That(result.StandardOutput, Does.Contain("NoActionNeeded"));
-            AssertLocalUninstallEvidence(result);
-            var invalid = new AICodedbProjectIntegrationStatus(AICodedbProjectIntegrationState.Invalid,
-                AICodedbProjectCleanupState.Invalid, string.Empty, "conflicting evidence");
-            result = AICodedbActions.GetUninstallLocalDisposition(invalid, default(AICodedbCurrentInstanceStatus));
-            Assert.That(result.Succeeded, Is.False);
-            Assert.That(result.StandardError, Does.Contain("Blocked"));
-            AssertLocalUninstallEvidence(result);
-        }
+
+
+
 
         private static void AssertLocalUninstallEvidence(AICodedbCommandResult result)
         {
@@ -178,32 +103,7 @@ namespace Rice.AI.Codedb.Editor.Tests
             Assert.That(AICodedbManagerActionSession.CanRequestPostCommandReconcile(result), Is.False);
         }
 
-        [Test]
-        public void UninstallEntry_LocalDecisionReleasesExactSessionWithoutWaitingForWriter()
-        {
-            AICodedbTestWorkspace.Run(workspace => {
-                using var sessions = new ManagerActionSessionFixture(workspace);
-                using var receipts = AICodedbPaths.UseManagerActionsRootForTests(workspace.GetPath("receipts"));
-                var context = new AICodedbEditorExecutionContext(RuntimePlatform.WindowsEditor,
-                    workspace.GetPath("project"), workspace.GetPath("package"), "local decision");
-                foreach (var name in new[] { "Assets", "Packages", "ProjectSettings" })
-                    Directory.CreateDirectory(Path.Combine(context.ProjectRoot, name));
-                Assert.That(AICodedbManagerActionSession.TryStart("Uninstall CodeDB from Project", context, 1d,
-                    out var session), Is.True);
-                Assert.That(AICodedbManagerActionJournal.TryAdmit(session.DurableIndex, out var detail), Is.True, detail);
-                session.MarkDurableAdmitted();
-                AICodedbCommandResult result;
-                using (AICodedbPaths.UseActionContext(context, session.ActionId, session.EffectClass, session.AuthorizationSource))
-                    result = AICodedbActions.ReadUninstallLocalDisposition(context);
-                Assert.That(result.StandardOutput, Does.Contain("NoActionNeeded"));
-                Assert.That(session.TryReleaseDurableIndex(result, out detail), Is.True, detail);
-                session.Complete(result, AICodedbProductState.NotIntegrated, false, 2d);
-                Assert.That(session.IsRunning, Is.False);
-                Assert.That(session.IsRecovering, Is.False);
-                Assert.That(AICodedbManagerActionJournal.Read(context).State, Is.EqualTo(AICodedbManagerActionIndexState.Empty));
-                Assert.That(AICodedbManagerActionSession.TryStart("Uninstall CodeDB from Project", context, 3d, out _), Is.True);
-            });
-        }
+
 
         [Test]
         public void ManagerActionJournal_SuccessWithCleanupPendingReleasesExactIndexAndRetainsTrace()
@@ -966,10 +866,10 @@ namespace Rice.AI.Codedb.Editor.Tests
 
         [TestCase(1, "FAILED", "PENDING", true, false)]
         [TestCase(0, "UNKNOWN", "PENDING", true, false)]
-        [TestCase(0, "INSTALLED", "PENDING", true, false)]
+        [TestCase(0, "INSTALLED", "PENDING", true, true)]
         [TestCase(0, "INSTALLED", "COMPLETE", false, false)]
         [TestCase(0, "INSTALLED", "COMPLETE", true, true)]
-        public void InstallEntryAndManager_RequireConfirmedCompleteSuccess(
+        public void InstallEntryAndManager_RequireConfirmedSuccessIndependentOfCleanup(
             int exitCode, string outcome, string cleanup, bool authoritative, bool expected)
         {
             var output = "[COMMAND_RESULT] {\"schema_version\":1,\"managed_by\":\"com.rice.ai-codedb\","
@@ -7342,206 +7242,7 @@ namespace Rice.AI.Codedb.Editor.Tests
             Assert.That(AICodedbManagerWindow.RemoveIntegrationConfirmationMessage, Does.Contain("external processes"));
         }
 
-        [Test]
-        public void RemoveIntegration_AdmissionRequiresExactCachedAndCurrentEvidence()
-        {
-            var cached = new AICodedbProductStatus(
-                AICodedbProductState.NeedsAttention,
-                AICodedbProductLayerState.Current,
-                AICodedbProductLayerState.Blocked,
-                AICodedbProductLayerState.Blocked,
-                AICodedbProductLayerState.Blocked,
-                "obsolete",
-                default(AICodedbMaterializerCommandStatus),
-                AICodedbProductAttentionReason.ControlContractReinstallRequired,
-                string.Empty,
-                true);
-            var installed = new AICodedbProjectIntegrationStatus(
-                AICodedbProjectIntegrationState.Installed,
-                AICodedbProjectCleanupState.None,
-                string.Empty,
-                "installed");
-            var uninstalled = new AICodedbProjectIntegrationStatus(
-                AICodedbProjectIntegrationState.Uninstalled,
-                AICodedbProjectCleanupState.Complete,
-                "uninstalled-state",
-                "uninstalled");
-            var invalidIntegration = new AICodedbProjectIntegrationStatus(
-                AICodedbProjectIntegrationState.Invalid,
-                AICodedbProjectCleanupState.Invalid,
-                string.Empty,
-                "invalid");
-            var obsolete = new AICodedbControlContractMigrationStatus(
-                AICodedbControlContractMigrationState.ObsoleteReinstallRequired,
-                AICodedbControlContract.CreateDefaultIdentity(),
-                "current",
-                "legacy",
-                "obsolete",
-                "authenticated");
-            var ambiguous = new AICodedbControlContractMigrationStatus(
-                AICodedbControlContractMigrationState.InvalidOrAmbiguous,
-                AICodedbControlContract.CreateDefaultIdentity(),
-                "current",
-                "legacy",
-                "ambiguous",
-                "invalid");
-            var missingMigration = new AICodedbControlContractMigrationStatus(
-                AICodedbControlContractMigrationState.Missing,
-                AICodedbControlContract.CreateDefaultIdentity(),
-                "current",
-                "legacy",
-                "missing",
-                string.Empty);
-            var legacyInstance = new AICodedbCurrentInstanceStatus(
-                AICodedbCurrentInstanceState.ObsoleteReinstallRequired,
-                "0123456789abcdef0123456789abcdef",
-                "AIWork/.runtime/codedb/instances/0123456789abcdef0123456789abcdef",
-                string.Empty,
-                string.Empty,
-                "poc.33",
-                "legacy-package",
-                "legacy-payload",
-                33,
-                1,
-                "obsolete",
-                1);
-            var invalidInstance = new AICodedbCurrentInstanceStatus(
-                AICodedbCurrentInstanceState.Invalid,
-                string.Empty,
-                string.Empty,
-                string.Empty,
-                string.Empty,
-                string.Empty,
-                string.Empty,
-                string.Empty,
-                0,
-                0,
-                "invalid");
-            var instanceCached = new AICodedbProductStatus(
-                AICodedbProductState.NeedsAttention,
-                AICodedbProductLayerState.Current,
-                AICodedbProductLayerState.Blocked,
-                AICodedbProductLayerState.Blocked,
-                AICodedbProductLayerState.Blocked,
-                "obsolete instance",
-                default(AICodedbMaterializerCommandStatus),
-                AICodedbProductAttentionReason.InstanceIdentityReinstallRequired,
-                string.Empty,
-                true);
-            var missingPrerequisite = new AICodedbProductStatus(
-                AICodedbProductState.MissingPrerequisite,
-                AICodedbProductLayerState.Missing,
-                AICodedbProductLayerState.Blocked,
-                AICodedbProductLayerState.Blocked,
-                AICodedbProductLayerState.Blocked,
-                "missing",
-                default(AICodedbMaterializerCommandStatus),
-                AICodedbProductAttentionReason.ControlContractReinstallRequired);
-            var genericAttention = new AICodedbProductStatus(
-                AICodedbProductState.NeedsAttention,
-                AICodedbProductLayerState.Current,
-                AICodedbProductLayerState.Blocked,
-                AICodedbProductLayerState.Blocked,
-                AICodedbProductLayerState.Blocked,
-                "attention");
-            var unverifiedCached = new AICodedbProductStatus(
-                AICodedbProductState.NeedsAttention,
-                AICodedbProductLayerState.Current,
-                AICodedbProductLayerState.Blocked,
-                AICodedbProductLayerState.Blocked,
-                AICodedbProductLayerState.Blocked,
-                "obsolete",
-                default(AICodedbMaterializerCommandStatus),
-                AICodedbProductAttentionReason.ControlContractReinstallRequired);
 
-            Assert.That(
-                AICodedbActions.IsExplicitRemoveIntegrationAdmissionAllowed(
-                    unverifiedCached, installed, obsolete, invalidInstance, true),
-                Is.False,
-                "A reinstall reason alone cannot authorize project integration removal.");
-
-            Assert.That(
-                AICodedbActions.IsExplicitRemoveIntegrationAdmissionAllowed(
-                    cached,
-                    installed,
-                    obsolete,
-                    invalidInstance,
-                    true),
-                Is.True);
-            Assert.That(
-                AICodedbActions.IsExplicitRemoveIntegrationAdmissionAllowed(
-                    cached,
-                    installed,
-                    obsolete,
-                    invalidInstance,
-                    false),
-                Is.False,
-                "Confirmation must not be inferred from the cached reason.");
-            Assert.That(
-                AICodedbActions.IsExplicitRemoveIntegrationAdmissionAllowed(
-                    missingPrerequisite,
-                    installed,
-                    obsolete,
-                    invalidInstance,
-                    true),
-                Is.False);
-            Assert.That(
-                AICodedbActions.IsExplicitRemoveIntegrationAdmissionAllowed(
-                    genericAttention,
-                    installed,
-                    obsolete,
-                    invalidInstance,
-                    true),
-                Is.False);
-            Assert.That(
-                AICodedbActions.IsExplicitRemoveIntegrationAdmissionAllowed(
-                    cached,
-                    uninstalled,
-                    obsolete,
-                    invalidInstance,
-                    true),
-                Is.False);
-            Assert.That(
-                AICodedbActions.IsExplicitRemoveIntegrationAdmissionAllowed(
-                    cached,
-                    invalidIntegration,
-                    obsolete,
-                    invalidInstance,
-                    true),
-                Is.False);
-            Assert.That(
-                AICodedbActions.IsExplicitRemoveIntegrationAdmissionAllowed(
-                    cached,
-                    installed,
-                    ambiguous,
-                    invalidInstance,
-                    true),
-                Is.False);
-            Assert.That(
-                AICodedbActions.IsExplicitRemoveIntegrationAdmissionAllowed(
-                    instanceCached,
-                    installed,
-                    missingMigration,
-                    legacyInstance,
-                    true),
-                Is.True);
-            Assert.That(
-                AICodedbActions.IsExplicitRemoveIntegrationAdmissionAllowed(
-                    instanceCached,
-                    installed,
-                    missingMigration,
-                    invalidInstance,
-                    true),
-                Is.False);
-            Assert.That(
-                AICodedbActions.IsExplicitRemoveIntegrationAdmissionAllowed(
-                    instanceCached,
-                    installed,
-                    ambiguous,
-                    legacyInstance,
-                    true),
-                Is.False);
-        }
 
         [Test]
         public void HostPayloadRedeploy_CancelAfterPreflightReturnsExplicitFailure()

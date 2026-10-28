@@ -40,7 +40,7 @@ try {
     wrapperRelativePath,
     options.instanceRoot);
   process.chdir(projectRoot);
-  const result = await probeWrapper(projectRoot, wrapperPath, options.instanceRoot, probeEvidence);
+  const result = await probeWrapper(projectRoot, wrapperPath, options.instanceRoot, probeEvidence, options.executionBinding);
   process.stdout.write(`${JSON.stringify(result)}\n`);
 } catch (error) {
   if (wrapperWorker) {
@@ -97,6 +97,7 @@ function readProbeOptions(args) {
   let requestedRoot;
   let wrapperRelativePath;
   let instanceRoot;
+  let executionBinding;
   for (let index = 0; index < args.length; index += 1) {
     const name = args[index];
     if (index + 1 >= args.length || !name.startsWith("--")) {
@@ -105,6 +106,7 @@ function readProbeOptions(args) {
     const value = args[++index];
     if (name === "--project-root" && requestedRoot === undefined) requestedRoot = value;
     else if (name === "--wrapper" && wrapperRelativePath === undefined) wrapperRelativePath = value;
+    else if (name === "--execution-binding" && executionBinding === undefined) executionBinding = value;
     else if (name === "--instance-root" && instanceRoot === undefined) instanceRoot = value;
     else throw new Error(`Unexpected or duplicate probe option: ${name}`);
   }
@@ -124,7 +126,8 @@ function readProbeOptions(args) {
   return {
     projectRoot: root,
     wrapperRelativePath,
-    instanceRoot
+    instanceRoot,
+    executionBinding
   };
 }
 
@@ -169,7 +172,7 @@ function assertOwnedWrapper(projectRoot, relativePath, instanceRoot) {
   return actualPath;
 }
 
-async function probeWrapper(projectRoot, wrapperPath, instanceRoot, evidence) {
+async function probeWrapper(projectRoot, wrapperPath, instanceRoot, evidence, executionBinding) {
   const stderrParts = [];
   let stderrLength = 0;
   childObservation = {
@@ -191,7 +194,7 @@ async function probeWrapper(projectRoot, wrapperPath, instanceRoot, evidence) {
 
   wrapperWorker = instanceRoot
     ? new Worker(wrapperPath, {
-        argv: ["--root", ".", "--instance-root", instanceRoot],
+        argv: ["--root", ".", "--instance-root", instanceRoot, ...(executionBinding ? ["--execution-binding", executionBinding] : [])],
         stdin: true,
         stdout: true,
         stderr: true

@@ -2,6 +2,7 @@
 
 [CmdletBinding()]
 param(
+    [string]$ExecutionBinding,
     [ValidateRange(1, 200)]
     [int]$MaxItems = 20
 )
@@ -467,7 +468,7 @@ function Test-AdapterFreshness {
     return New-FreshnessResult -State "OK" -Label "Shader adapter" -Summary "$($files.Count) Shader/HLSL file(s) match the adapter manifest from $($refreshTimeUtc.ToString("o"))."
 }
 
-$context = Get-ProjectCodedbContext
+$context = Get-ProjectCodedbContext -ExecutionBinding $ExecutionBinding
 Assert-CodedbUnityProject -Context $context
 $providerPaths = Get-ProjectCodedbProviderPaths -Context $context
 

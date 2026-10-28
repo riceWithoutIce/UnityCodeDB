@@ -694,129 +694,13 @@ namespace Rice.AI.Codedb.Editor.Tests
         private const string Poc33WrapperSourcePath = "com.rice.ai-codedb/Payload~/AIWork/codedb/wrapper/codedb-project-wrapper.mjs";
         private string _projectRoot;
 
-        [TestCase(false, true)]
-        [TestCase(false, false)]
-        [TestCase(true, true)]
-        [TestCase(true, false)]
-        public void HistoricalRemovalRouting_ColdRepeatedAndExistingLease(bool existingLease, bool preflightPassed)
-        {
-            var lease = existingLease;
-            var events = new List<string>();
-            var integration = HistoricalIntegration(AICodedbProjectIntegrationState.Installed);
-            var selected = HistoricalSelection(AICodedbCurrentInstanceState.TrustedPrevious);
-            var prerequisite = Result("[PRODUCT_LAYER PREREQUISITE] CURRENT\n[PRODUCT_STATE] NEEDS_ATTENTION");
-            var preflight = new AICodedbCommandResult(preflightPassed ? 0 : 4,
-                preflightPassed ? "[REMOVAL_PREFLIGHT] AVAILABLE\n[REMOVAL_PREFLIGHT_HANDOFF] fixture.binding\n" : "[REMOVAL_PREFLIGHT] UNAVAILABLE\n",
-                string.Empty, false);
-            for (var pass = 0; pass < 2; pass++)
-            {
-                events.Clear();
-                AICodedbProductStatus status;
-                AICodedbCommandResult observed;
-                Assert.That(AICodedbEditorLifecycle.TryRouteHistoricalRemoval(
-                    integration, HistoricalMigration(AICodedbControlContractMigrationState.Current), selected,
-                    () => { events.Add("prerequisite"); Assert.That(lease, Is.False); return prerequisite; },
-                    product =>
-                    {
-                        events.Add("preflight");
-                        return new AICodedbProductStatus(product.State, product.Prerequisite,
-                            product.Installed, product.Configured, product.McpAvailable,
-                            product.Detail, product.Command, product.AttentionReason, product.DiagnosticDetail,
-                            AICodedbHostPayloadMaterializer.HasAuthenticatedRemovalPreflight(preflight));
-                    },
-                    () => { events.Add("block"); lease = false; },
-                    () => true, CancellationToken.None, out status, out observed), Is.True);
-                Assert.That(events, Is.EqualTo(new[] { "block", "prerequisite", "preflight" }));
-                Assert.That(status.RequiresReinstall, Is.True);
-                Assert.That(status.RemovalPreflightPassed, Is.EqualTo(preflightPassed));
-                Assert.That(status.IsReady, Is.False);
-                Assert.That(observed, Is.SameAs(prerequisite));
-                Assert.That(selected.CanPublishEditorLease, Is.False);
-                Assert.That(AICodedbEditorLifecycle.ResolveCurrentInstanceConvergencePlan(selected.State, status),
-                    Is.EqualTo(AICodedbEditorLifecycle.AICodedbCurrentInstanceConvergencePlan.Blocked));
-            }
-        }
 
-        [TestCase(AICodedbCurrentInstanceState.Current, AICodedbProjectIntegrationState.Installed, AICodedbControlContractMigrationState.Current)]
-        [TestCase(AICodedbCurrentInstanceState.Missing, AICodedbProjectIntegrationState.Installed, AICodedbControlContractMigrationState.Missing)]
-        [TestCase(AICodedbCurrentInstanceState.Invalid, AICodedbProjectIntegrationState.Installed, AICodedbControlContractMigrationState.Current)]
-        [TestCase(AICodedbCurrentInstanceState.ObsoleteReinstallRequired, AICodedbProjectIntegrationState.Installed, AICodedbControlContractMigrationState.Current)]
-        [TestCase(AICodedbCurrentInstanceState.TrustedPrevious, AICodedbProjectIntegrationState.Uninstalled, AICodedbControlContractMigrationState.Current)]
-        [TestCase(AICodedbCurrentInstanceState.TrustedPrevious, AICodedbProjectIntegrationState.Invalid, AICodedbControlContractMigrationState.Current)]
-        public void HistoricalRemovalRouting_PreservesEarlierGuards(
-            AICodedbCurrentInstanceState state, AICodedbProjectIntegrationState integration,
-            AICodedbControlContractMigrationState migration)
-        {
-            var calls = 0;
-            AICodedbProductStatus status;
-            AICodedbCommandResult result;
-            Assert.That(AICodedbEditorLifecycle.TryRouteHistoricalRemoval(
-                HistoricalIntegration(integration), HistoricalMigration(migration), HistoricalSelection(state),
-                () => { calls++; return null; }, p => { calls++; return p; }, () => calls++,
-                () => true, CancellationToken.None, out status, out result), Is.False);
-            Assert.That(calls, Is.Zero);
-            Assert.That(status.RemovalPreflightPassed, Is.False);
-        }
 
-        [TestCase(AICodedbControlContractMigrationState.InvalidOrAmbiguous)]
-        [TestCase(AICodedbControlContractMigrationState.TransientAuthenticationUnavailable)]
-        [TestCase(AICodedbControlContractMigrationState.ObsoleteReinstallRequired)]
-        public void HistoricalRemovalRouting_OperationalFailureStillRequiresIndependentPreflight(
-            AICodedbControlContractMigrationState migration)
-        {
-            var events = new List<string>();
-            AICodedbProductStatus status;
-            AICodedbCommandResult result;
-            Assert.That(AICodedbEditorLifecycle.TryRouteHistoricalRemoval(
-                HistoricalIntegration(AICodedbProjectIntegrationState.Installed), HistoricalMigration(migration),
-                HistoricalSelection(AICodedbCurrentInstanceState.TrustedPrevious),
-                () => { events.Add("prerequisite"); return Result("[PRODUCT_LAYER PREREQUISITE] CURRENT"); },
-                product => { events.Add("preflight-refused"); return product; },
-                () => events.Add("block"), () => true, CancellationToken.None, out status, out result), Is.True);
-            Assert.That(events, Is.EqualTo(new[] { "block", "prerequisite", "preflight-refused" }));
-            Assert.That(status.RequiresReinstall, Is.True);
-            Assert.That(status.RemovalPreflightPassed, Is.False);
-            Assert.That(status.IsReady, Is.False);
-        }
 
-        [TestCase("missing")]
-        [TestCase("absent")]
-        [TestCase("duplicate")]
-        [TestCase("timeout")]
-        [TestCase("failed")]
-        [TestCase("cancel-before")]
-        [TestCase("cancel-after")]
-        [TestCase("stale-context")]
-        public void HistoricalRemovalRouting_RejectsUntrustedPrerequisiteAndCancellation(string kind)
-        {
-            var preflightCalls = 0;
-            var prerequisiteCalls = 0;
-            var cancellation = new CancellationTokenSource();
-            if (kind == "cancel-before") cancellation.Cancel();
-            AICodedbProductStatus status;
-            AICodedbCommandResult result;
-            Assert.That(AICodedbEditorLifecycle.TryRouteHistoricalRemoval(
-                HistoricalIntegration(AICodedbProjectIntegrationState.Installed),
-                HistoricalMigration(AICodedbControlContractMigrationState.CompatibleStale),
-                HistoricalSelection(AICodedbCurrentInstanceState.TrustedPrevious),
-                () =>
-                {
-                    prerequisiteCalls++;
-                    if (kind == "cancel-after") cancellation.Cancel();
-                    if (kind == "absent") return null;
-                    return new AICodedbCommandResult(kind == "failed" ? 5 : 0,
-                        kind == "missing" ? "[PRODUCT_LAYER PREREQUISITE] MISSING\n[PRODUCT_STATE] MISSING_PREREQUISITE"
-                        : kind == "duplicate" ? "[PRODUCT_LAYER PREREQUISITE] CURRENT\n[PRODUCT_LAYER PREREQUISITE] CURRENT"
-                        : "[PRODUCT_LAYER PREREQUISITE] CURRENT", string.Empty, kind == "timeout");
-                }, p => { preflightCalls++; return p; }, () => { }, () => kind != "stale-context",
-                cancellation.Token, out status, out result), Is.True);
-            Assert.That(preflightCalls, Is.Zero);
-            Assert.That(status.RemovalPreflightPassed, Is.False);
-            Assert.That(status.IsReady, Is.False);
-            if (kind == "missing") Assert.That(status.State, Is.EqualTo(AICodedbProductState.MissingPrerequisite));
-            if (kind == "cancel-before" || kind == "stale-context") Assert.That(prerequisiteCalls, Is.Zero);
-            cancellation.Dispose();
-        }
+
+
+
+
 
         [Test]
         public void HistoricalRemovalRouting_ConsumesProductionProbeBytes()
@@ -843,6 +727,97 @@ namespace Rice.AI.Codedb.Editor.Tests
         private static AICodedbCurrentInstanceStatus HistoricalSelection(AICodedbCurrentInstanceState state)
             => new AICodedbCurrentInstanceStatus(state, new string('a', 32), "instance", "instance", "generation",
                 "previous", "fixture", "fixture", 42, 1, "authenticated test selection", 2, new string('b', 32));
+
+        [Test]
+        public void CurrentInstanceStore_TrustedPoc33RequiresControlledRemoval()
+        {
+            InstallPackageDeclaredPreviousInstance("poc.33");
+            var before = GetProjectSnapshot(_projectRoot);
+
+            var status = AICodedbCurrentInstanceStore.Read(
+                _projectRoot,
+                AICodedbPaths.PackageRootPath);
+            var selection = AICodedbHostGenerationStore.Resolve(
+                _projectRoot,
+                AICodedbPaths.PackageRootPath);
+
+            Assert.That(status.State, Is.EqualTo(AICodedbCurrentInstanceState.TrustedPrevious));
+            Assert.That(status.IsTrustedPrevious, Is.True);
+            Assert.That(status.CanPublishEditorLease, Is.False);
+            Assert.That(
+                status.EditorLeaseRelativePath,
+                Is.Empty);
+            Assert.That(
+                AICodedbEditorLifecycle.ShouldPublishEditorLeaseForInstance(
+                    AICodedbProjectIntegrationStateStore.Read(_projectRoot),
+                    status),
+                Is.False);
+            Assert.That(status.GenerationId, Is.EqualTo("poc.33"));
+            Assert.That(status.PayloadSequence, Is.EqualTo(33));
+            Assert.That(selection.State, Is.EqualTo(AICodedbHostGenerationState.Previous));
+            Assert.That(GetProjectSnapshot(_projectRoot), Is.EqualTo(before), "Classification must be read-only.");
+        }
+
+        [Test]
+        public void CurrentInstanceStore_ExactOwnerIdentityV1RequiresExplicitRemoval()
+        {
+            InstallPackageDeclaredPreviousInstance("poc.33", true);
+            var before = GetProjectSnapshot(_projectRoot);
+
+            var status = AICodedbCurrentInstanceStore.Read(
+                _projectRoot,
+                AICodedbPaths.PackageRootPath);
+
+            Assert.That(
+                status.State,
+                Is.EqualTo(AICodedbCurrentInstanceState.ObsoleteReinstallRequired));
+            Assert.That(status.OwnerIdentityVersion, Is.EqualTo(1));
+            Assert.That(status.CanPublishEditorLease, Is.False);
+            Assert.That(status.Detail, Does.Contain("Remove CodeDB Integration"));
+            Assert.That(GetProjectSnapshot(_projectRoot), Is.EqualTo(before), "Classification must be read-only.");
+        }
+
+        [Test]
+        public void CurrentInstanceStore_DriftedPoc33RemainsInvalidAndBlocked()
+        {
+            InstallPackageDeclaredPreviousInstance("poc.33");
+            var workerPath = Path.Combine(
+                _projectRoot,
+                AICodedbProjectSettings.HostGenerationsRelativePath,
+                "poc.33",
+                "wrapper",
+                "codedb-project-instance-worker.mjs");
+            File.AppendAllText(workerPath, "\n// drift\n");
+            var before = GetProjectSnapshot(_projectRoot);
+
+            var status = AICodedbCurrentInstanceStore.Read(
+                _projectRoot,
+                AICodedbPaths.PackageRootPath);
+
+            Assert.That(status.State, Is.EqualTo(AICodedbCurrentInstanceState.Invalid));
+            Assert.That(status.IsTrustedPrevious, Is.False);
+            Assert.That(status.Detail, Does.Contain("generation closure"));
+            Assert.That(GetProjectSnapshot(_projectRoot), Is.EqualTo(before), "Rejected evidence must remain read-only.");
+        }
+
+        [Test]
+        public void InvalidCleanupSchedulingObservation_DoesNotClaimRetention()
+        {
+            var status = AICodedbProductStatusBuilder.Build(
+                new AICodedbProjectIntegrationStatus(
+                    AICodedbProjectIntegrationState.Installed,
+                    AICodedbProjectCleanupState.Pending,
+                    string.Empty,
+                    "installed"),
+                Result("[PRODUCT_LAYER PREREQUISITE] CURRENT\n"
+                       + "[PRODUCT_LAYER INSTALLED] CURRENT\n"
+                       + "[PRODUCT_LAYER CONFIGURED] CURRENT\n"
+                       + "[PRODUCT_LAYER MCP_AVAILABLE] CURRENT\n"
+                       + "[PRODUCT_STATE] READY\n"
+                       + "[CLEANUP_SCHEDULING] {broken}"));
+            Assert.That(status.CleanupSchedulingDisposition,
+                Is.EqualTo(AICodedbCleanupSchedulingDisposition.Unresolved));
+        }
 
         [SetUp]
         public void SetUp()
@@ -875,20 +850,7 @@ namespace Rice.AI.Codedb.Editor.Tests
             Assert.That(exception.Message, Does.Contain("ProjectSettings"));
         }
 
-        [Test]
-        public void ProjectIntegrationState_NoIntegrationOffersFirstInstallWithoutUninstallHistory()
-        {
-            var status = AICodedbProjectIntegrationStateStore.Read(_projectRoot);
 
-            Assert.That(status.State, Is.EqualTo(AICodedbProjectIntegrationState.NotIntegrated));
-            Assert.That(status.CleanupState, Is.EqualTo(AICodedbProjectCleanupState.None));
-            Assert.That(status.StateId, Is.Empty);
-            Assert.That(status.IsUninstalled, Is.False);
-            Assert.That(status.CanInstall, Is.True);
-            Assert.That(AICodedbProductStatusBuilder.Build(status, null).State, Is.EqualTo(AICodedbProductState.NotIntegrated));
-            Assert.That(AICodedbEditorLifecycle.ShouldPublishEditorLease(status), Is.False);
-            Assert.That(AICodedbEditorLifecycle.ShouldRunAutomaticUninstallCleanup(status), Is.False);
-        }
 
         [TestCase("AIWork/codedb")]
         [TestCase("AIWork/.runtime/codedb/instances")]
@@ -4162,88 +4124,13 @@ namespace Rice.AI.Codedb.Editor.Tests
                 "The controlled recheck must merge newly installed Node PATH evidence without duplicates.");
         }
 
-        [Test]
-        public void ProjectIntegrationState_ValidUnicodeRootSuppressesLeaseAndRunsCleanup()
-        {
-            var unicodeRoot = Path.Combine(_projectRoot, "中文工程");
-            Directory.CreateDirectory(Path.Combine(unicodeRoot, "Assets"));
-            Directory.CreateDirectory(Path.Combine(unicodeRoot, "Packages"));
-            Directory.CreateDirectory(Path.Combine(unicodeRoot, "ProjectSettings"));
-            var statePath = Path.Combine(
-                unicodeRoot,
-                AICodedbProjectSettings.ProjectIntegrationStateRelativePath);
-            WriteIntegrationState(unicodeRoot, statePath);
 
-            var status = AICodedbProjectIntegrationStateStore.Read(unicodeRoot, statePath);
 
-            Assert.That(status.State, Is.EqualTo(AICodedbProjectIntegrationState.Uninstalled));
-            Assert.That(status.CleanupState, Is.EqualTo(AICodedbProjectCleanupState.Pending));
-            Assert.That(AICodedbEditorLifecycle.ShouldPublishEditorLease(status), Is.False);
-            Assert.That(AICodedbEditorLifecycle.ShouldRunAutomaticUninstallCleanup(status), Is.True);
-        }
 
-        [Test]
-        public void CurrentUninstalledPendingState_ExposesInstallWithoutEditorLease()
-        {
-            var statePath = Path.Combine(
-                _projectRoot,
-                AICodedbProjectSettings.InstanceDesiredStateRelativePath);
-            WriteIntegrationState(_projectRoot, statePath);
 
-            var integration = AICodedbProjectIntegrationStateStore.Read(_projectRoot);
-            var product = AICodedbProductStatusBuilder.Build(integration, null);
-            var snapshot = AICodedbStatusSnapshot.CreateCachedStatus("FixtureProject", product);
 
-            Assert.That(integration.State, Is.EqualTo(AICodedbProjectIntegrationState.Uninstalled));
-            Assert.That(integration.CleanupState, Is.EqualTo(AICodedbProjectCleanupState.Pending));
-            Assert.That(AICodedbEditorLifecycle.ShouldPublishEditorLease(integration), Is.False);
-            Assert.That(AICodedbEditorLifecycle.ShouldRunAutomaticUninstallCleanup(integration), Is.True);
-            Assert.That(product.State, Is.EqualTo(AICodedbProductState.Uninstalled));
-            Assert.That(snapshot.IsProjectUninstalled, Is.True);
-            Assert.That(AICodedbManagerWindow.ResolvePrimaryAction(product, false, false), Is.True);
-        }
 
-        [Test]
-        public void ProjectIntegrationState_CompleteSuppressesLeaseAndAutomaticCleanup()
-        {
-            var statePath = Path.Combine(
-                _projectRoot,
-                AICodedbProjectSettings.ProjectIntegrationStateRelativePath);
-            WriteIntegrationState(_projectRoot, statePath, "COMPLETE");
 
-            var status = AICodedbProjectIntegrationStateStore.Read(_projectRoot, statePath);
-
-            Assert.That(status.State, Is.EqualTo(AICodedbProjectIntegrationState.Uninstalled));
-            Assert.That(status.CleanupState, Is.EqualTo(AICodedbProjectCleanupState.Complete));
-            Assert.That(AICodedbEditorLifecycle.ShouldPublishEditorLease(status), Is.False);
-            Assert.That(AICodedbEditorLifecycle.ShouldRunAutomaticUninstallCleanup(status), Is.False);
-        }
-
-        [TestCase("duplicate")]
-        [TestCase("wrong-token")]
-        [TestCase("bom")]
-        [TestCase("invalid-utf8")]
-        public void ProjectIntegrationState_RejectsAmbiguousOrInvalidStrictJson(string invalidKind)
-        {
-            var statePath = Path.Combine(
-                _projectRoot,
-                AICodedbProjectSettings.ProjectIntegrationStateRelativePath);
-            var json = IntegrationStateJson(_projectRoot);
-            WriteInvalidJsonEvidence(
-                statePath,
-                json,
-                invalidKind,
-                "\"schema_version\":1",
-                "\"schema_version\":1,\"schema_version\":1",
-                "\"schema_version\":1",
-                "\"schema_version\":true");
-
-            var status = AICodedbProjectIntegrationStateStore.Read(_projectRoot, statePath);
-
-            Assert.That(status.State, Is.EqualTo(AICodedbProjectIntegrationState.Invalid));
-            Assert.That(AICodedbEditorLifecycle.ShouldPublishEditorLease(status), Is.False);
-            Assert.That(AICodedbEditorLifecycle.ShouldRunAutomaticUninstallCleanup(status), Is.False);
-        }
 
         [Test]
         public void ProjectIntegrationState_RejectsMismatchedIdentityAndUnreviewedPath()
@@ -4445,70 +4332,9 @@ namespace Rice.AI.Codedb.Editor.Tests
             }
         }
 
-        [Test]
-        public void CurrentInstanceStore_TrustedPoc33RequiresControlledRemoval()
-        {
-            InstallPackageDeclaredPreviousInstance("poc.33");
-            var before = GetProjectSnapshot(_projectRoot);
 
-            var status = AICodedbCurrentInstanceStore.Read(
-                _projectRoot,
-                AICodedbPaths.PackageRootPath);
-            var selection = AICodedbHostGenerationStore.Resolve(
-                _projectRoot,
-                AICodedbPaths.PackageRootPath);
-            var plan = AICodedbEditorLifecycle.ResolveCurrentInstanceConvergencePlan(
-                status.State,
-                new AICodedbProductStatus(
-                    AICodedbProductState.NeedsAttention,
-                    AICodedbProductLayerState.Current,
-                    AICodedbProductLayerState.Unavailable,
-                    AICodedbProductLayerState.Unavailable,
-                    AICodedbProductLayerState.Unavailable,
-                    "Previous generation is selected."));
 
-            Assert.That(status.State, Is.EqualTo(AICodedbCurrentInstanceState.TrustedPrevious));
-            Assert.That(status.IsTrustedPrevious, Is.True);
-            Assert.That(status.CanPublishEditorLease, Is.False);
-            Assert.That(
-                status.EditorLeaseRelativePath,
-                Is.Empty);
-            Assert.That(
-                AICodedbEditorLifecycle.ShouldPublishEditorLeaseForInstance(
-                    AICodedbProjectIntegrationStateStore.Read(_projectRoot),
-                    status),
-                Is.False);
-            Assert.That(status.GenerationId, Is.EqualTo("poc.33"));
-            Assert.That(status.PayloadSequence, Is.EqualTo(33));
-            Assert.That(selection.State, Is.EqualTo(AICodedbHostGenerationState.Previous));
-            Assert.That(plan, Is.EqualTo(AICodedbEditorLifecycle.AICodedbCurrentInstanceConvergencePlan.Blocked));
-            Assert.That(GetProjectSnapshot(_projectRoot), Is.EqualTo(before), "Classification must be read-only.");
-        }
 
-        [Test]
-        public void CurrentInstanceStore_ExactOwnerIdentityV1RequiresExplicitRemoval()
-        {
-            InstallPackageDeclaredPreviousInstance("poc.33", true);
-            var before = GetProjectSnapshot(_projectRoot);
-
-            var status = AICodedbCurrentInstanceStore.Read(
-                _projectRoot,
-                AICodedbPaths.PackageRootPath);
-            var plan = AICodedbEditorLifecycle.ResolveCurrentInstanceConvergencePlan(
-                status.State,
-                default(AICodedbProductStatus));
-
-            Assert.That(
-                status.State,
-                Is.EqualTo(AICodedbCurrentInstanceState.ObsoleteReinstallRequired));
-            Assert.That(status.OwnerIdentityVersion, Is.EqualTo(1));
-            Assert.That(status.CanPublishEditorLease, Is.False);
-            Assert.That(status.Detail, Does.Contain("Remove CodeDB Integration"));
-            Assert.That(
-                plan,
-                Is.EqualTo(AICodedbEditorLifecycle.AICodedbCurrentInstanceConvergencePlan.Blocked));
-            Assert.That(GetProjectSnapshot(_projectRoot), Is.EqualTo(before), "Classification must be read-only.");
-        }
 
         [Test]
         public void CurrentInstanceStore_MissingStableWrapperOnlyPermitsObsoleteV1Classification()
@@ -4826,32 +4652,7 @@ namespace Rice.AI.Codedb.Editor.Tests
                 "Only the Supervisor's authenticated handoff disposition can trigger retirement.");
         }
 
-        [Test]
-        public void CurrentInstanceStore_DriftedPoc33RemainsInvalidAndBlocked()
-        {
-            InstallPackageDeclaredPreviousInstance("poc.33");
-            var workerPath = Path.Combine(
-                _projectRoot,
-                AICodedbProjectSettings.HostGenerationsRelativePath,
-                "poc.33",
-                "wrapper",
-                "codedb-project-instance-worker.mjs");
-            File.AppendAllText(workerPath, "\n// drift\n");
-            var before = GetProjectSnapshot(_projectRoot);
 
-            var status = AICodedbCurrentInstanceStore.Read(
-                _projectRoot,
-                AICodedbPaths.PackageRootPath);
-            var plan = AICodedbEditorLifecycle.ResolveCurrentInstanceConvergencePlan(
-                status.State,
-                default(AICodedbProductStatus));
-
-            Assert.That(status.State, Is.EqualTo(AICodedbCurrentInstanceState.Invalid));
-            Assert.That(status.IsTrustedPrevious, Is.False);
-            Assert.That(status.Detail, Does.Contain("generation closure"));
-            Assert.That(plan, Is.EqualTo(AICodedbEditorLifecycle.AICodedbCurrentInstanceConvergencePlan.Blocked));
-            Assert.That(GetProjectSnapshot(_projectRoot), Is.EqualTo(before), "Rejected evidence must remain read-only.");
-        }
 
         [Test]
         public void CurrentInstanceStore_DriftedStableWrapperRemainsInvalidAndBlocked()
@@ -5926,256 +5727,19 @@ namespace Rice.AI.Codedb.Editor.Tests
                 Is.True);
         }
 
-        [TestCase(AICodedbControlContractMigrationState.Missing)]
-        [TestCase(AICodedbControlContractMigrationState.Current)]
-        [TestCase(AICodedbControlContractMigrationState.CompatibleStale)]
-        public void ControlContractMigration_UsableStatesPreserveAutomaticConvergenceWithoutAdmissionDryRun(
-            AICodedbControlContractMigrationState state)
-        {
-            var probeCount = 0;
-            AICodedbProductStatus productStatus;
-            AICodedbCommandResult admissionResult;
-            var blocked = AICodedbEditorLifecycle.TryResolveControlContractMigrationBlock(
-                CreateIntegrationStatus(AICodedbProjectIntegrationState.Installed),
-                CreateMigrationStatus(state),
-                () =>
-                {
-                    probeCount++;
-                    return PrerequisiteResult("CURRENT");
-                },
-                out productStatus,
-                out admissionResult);
 
-            Assert.That(blocked, Is.False);
-            Assert.That(probeCount, Is.Zero);
-            Assert.That(admissionResult, Is.Null);
-        }
 
-        [TestCase(
-            AICodedbControlContractMigrationState.Missing,
-            AICodedbProductAttentionReason.InstanceIdentityReinstallRequired,
-            true)]
-        [TestCase(
-            AICodedbControlContractMigrationState.Current,
-            AICodedbProductAttentionReason.ControlContractInvalidOrAmbiguous,
-            false)]
-        public void ObsoleteInstance_RequiresExactOrphanedControlStateForRemoval(
-            AICodedbControlContractMigrationState migrationState,
-            AICodedbProductAttentionReason expectedReason,
-            bool expectedReinstall)
-        {
-            var obsoleteInstance = new AICodedbCurrentInstanceStatus(
-                AICodedbCurrentInstanceState.ObsoleteReinstallRequired,
-                "0123456789abcdef0123456789abcdef",
-                "AIWork/.runtime/codedb/instances/0123456789abcdef0123456789abcdef",
-                string.Empty,
-                string.Empty,
-                "poc.33",
-                "legacy-package",
-                "legacy-payload",
-                33,
-                1,
-                "authenticated obsolete instance",
-                1);
-            var probeCount = 0;
-            AICodedbProductStatus productStatus;
-            AICodedbCommandResult admissionResult;
 
-            var blocked = AICodedbEditorLifecycle.TryResolveObsoleteInstanceBlock(
-                CreateIntegrationStatus(AICodedbProjectIntegrationState.Installed),
-                CreateMigrationStatus(migrationState),
-                obsoleteInstance,
-                null,
-                () =>
-                {
-                    probeCount++;
-                    return PrerequisiteResult("CURRENT");
-                },
-                out productStatus,
-                out admissionResult);
 
-            Assert.That(blocked, Is.True);
-            Assert.That(probeCount, Is.EqualTo(1));
-            Assert.That(admissionResult, Is.Not.Null);
-            Assert.That(productStatus.State, Is.EqualTo(AICodedbProductState.NeedsAttention));
-            Assert.That(productStatus.Prerequisite, Is.EqualTo(AICodedbProductLayerState.Current));
-            Assert.That(productStatus.AttentionReason, Is.EqualTo(expectedReason));
-            Assert.That(productStatus.RequiresReinstall, Is.EqualTo(expectedReinstall));
-        }
 
-        [TestCase(AICodedbControlContractMigrationState.ObsoleteReinstallRequired)]
-        [TestCase(AICodedbControlContractMigrationState.InvalidOrAmbiguous)]
-        public void ControlContractMigration_ColdStartMissingPrerequisiteTakesPriorityWithoutReinstall(
-            AICodedbControlContractMigrationState state)
-        {
-            var probeCount = 0;
-            AICodedbProductStatus productStatus;
-            AICodedbCommandResult admissionResult;
-            var blocked = AICodedbEditorLifecycle.TryResolveControlContractMigrationBlock(
-                CreateIntegrationStatus(AICodedbProjectIntegrationState.Installed),
-                CreateMigrationStatus(state),
-                () =>
-                {
-                    probeCount++;
-                    return PrerequisiteResult("MISSING");
-                },
-                out productStatus,
-                out admissionResult);
 
-            Assert.That(blocked, Is.True);
-            Assert.That(probeCount, Is.EqualTo(1));
-            Assert.That(admissionResult, Is.Not.Null);
-            Assert.That(productStatus.State, Is.EqualTo(AICodedbProductState.MissingPrerequisite));
-            Assert.That(productStatus.Prerequisite, Is.EqualTo(AICodedbProductLayerState.Missing));
-            Assert.That(productStatus.AttentionReason, Is.EqualTo(AICodedbProductAttentionReason.None));
-            Assert.That(productStatus.RequiresReinstall, Is.False);
-            Assert.That(productStatus.Detail, Does.Contain("fixture prerequisite is missing"));
-            Assert.That(productStatus.DiagnosticDetail, Is.EqualTo("migration diagnostic"));
-        }
 
-        [TestCase(
-            AICodedbControlContractMigrationState.ObsoleteReinstallRequired,
-            AICodedbProductAttentionReason.ControlContractReinstallRequired,
-            true)]
-        [TestCase(
-            AICodedbControlContractMigrationState.InvalidOrAmbiguous,
-            AICodedbProductAttentionReason.ControlContractInvalidOrAmbiguous,
-            false)]
-        public void ControlContractMigration_TrustedIndependentPrerequisiteMapsBlockedStateWithoutCoordinatorProbe(
-            AICodedbControlContractMigrationState state,
-            AICodedbProductAttentionReason expectedReason,
-            bool expectedReinstall)
-        {
-            var probeCount = 0;
-            var independentPrerequisiteResult = PrerequisiteResult("CURRENT");
-            AICodedbProductStatus productStatus;
-            AICodedbCommandResult admissionResult;
-            var blocked = AICodedbEditorLifecycle.TryResolveControlContractMigrationBlock(
-                CreateIntegrationStatus(AICodedbProjectIntegrationState.Installed),
-                CreateMigrationStatus(state),
-                independentPrerequisiteResult,
-                () =>
-                {
-                    probeCount++;
-                    return new AICodedbCommandResult(
-                        4,
-                        PrerequisiteOutput("CURRENT"),
-                        "fixture coordinator probe must not run",
-                        false);
-                },
-                out productStatus,
-                out admissionResult);
 
-            Assert.That(blocked, Is.True);
-            Assert.That(probeCount, Is.Zero);
-            Assert.That(admissionResult, Is.SameAs(independentPrerequisiteResult));
-            Assert.That(productStatus.State, Is.EqualTo(AICodedbProductState.NeedsAttention));
-            Assert.That(productStatus.Prerequisite, Is.EqualTo(AICodedbProductLayerState.Current));
-            Assert.That(productStatus.AttentionReason, Is.EqualTo(expectedReason));
-            Assert.That(productStatus.RequiresReinstall, Is.EqualTo(expectedReinstall));
-            Assert.That(productStatus.Detail, Is.EqualTo("migration detail"));
-            Assert.That(productStatus.DiagnosticDetail, Is.EqualTo("migration diagnostic"));
-        }
 
-        [Test]
-        public void ControlContractMigration_UntrustworthyPrerequisiteEvidenceFailsClosedWithoutReinstall()
-        {
-            var cases = new[]
-            {
-                new KeyValuePair<string, AICodedbCommandResult>("null", null),
-                new KeyValuePair<string, AICodedbCommandResult>(
-                    "failed",
-                    new AICodedbCommandResult(4, PrerequisiteOutput("CURRENT"), "fixture failure", false)),
-                new KeyValuePair<string, AICodedbCommandResult>(
-                    "timed-out",
-                    new AICodedbCommandResult(0, PrerequisiteOutput("CURRENT"), string.Empty, true)),
-                new KeyValuePair<string, AICodedbCommandResult>(
-                    "malformed",
-                    Result(PrerequisiteOutput("CURRENTLY"))),
-                new KeyValuePair<string, AICodedbCommandResult>(
-                    "malformed-command",
-                    Result(PrerequisiteOutput("CURRENT") + "\n[COMMAND_RESULT] {not-json")),
-                new KeyValuePair<string, AICodedbCommandResult>(
-                    "unknown",
-                    Result(PrerequisiteOutput("UNKNOWN"))),
-                new KeyValuePair<string, AICodedbCommandResult>(
-                    "ambiguous",
-                    Result(PrerequisiteOutput("CURRENT")
-                           + "\n[PRODUCT_LAYER PREREQUISITE] MISSING - conflicting fixture"))
-            };
 
-            foreach (var testCase in cases)
-            {
-                var probeCount = 0;
-                AICodedbProductStatus productStatus;
-                AICodedbCommandResult admissionResult;
-                var blocked = AICodedbEditorLifecycle.TryResolveControlContractMigrationBlock(
-                    CreateIntegrationStatus(AICodedbProjectIntegrationState.Installed),
-                    CreateMigrationStatus(AICodedbControlContractMigrationState.ObsoleteReinstallRequired),
-                    () =>
-                    {
-                        probeCount++;
-                        return testCase.Value;
-                    },
-                    out productStatus,
-                    out admissionResult);
 
-                Assert.That(blocked, Is.True, testCase.Key);
-                Assert.That(probeCount, Is.EqualTo(1), testCase.Key);
-                Assert.That(productStatus.State, Is.EqualTo(AICodedbProductState.NeedsAttention), testCase.Key);
-                Assert.That(productStatus.AttentionReason, Is.EqualTo(AICodedbProductAttentionReason.None), testCase.Key);
-                Assert.That(productStatus.RequiresReinstall, Is.False, testCase.Key);
-            }
-        }
 
-        [Test]
-        public void ControlContractMigration_UninstalledKeepsInstallSemanticsWithoutAdmissionDryRun()
-        {
-            var probeCount = 0;
-            AICodedbProductStatus productStatus;
-            AICodedbCommandResult admissionResult;
-            var blocked = AICodedbEditorLifecycle.TryResolveControlContractMigrationBlock(
-                CreateIntegrationStatus(AICodedbProjectIntegrationState.Uninstalled),
-                CreateMigrationStatus(AICodedbControlContractMigrationState.ObsoleteReinstallRequired),
-                () =>
-                {
-                    probeCount++;
-                    return PrerequisiteResult("CURRENT");
-                },
-                out productStatus,
-                out admissionResult);
 
-            Assert.That(blocked, Is.True);
-            Assert.That(probeCount, Is.Zero);
-            Assert.That(admissionResult, Is.Null);
-            Assert.That(productStatus.State, Is.EqualTo(AICodedbProductState.Uninstalled));
-            Assert.That(productStatus.RequiresReinstall, Is.False);
-        }
-
-        [Test]
-        public void ControlContractMigration_InvalidIntegrationKeepsExistingAttentionWithoutAdmissionDryRun()
-        {
-            var probeCount = 0;
-            AICodedbProductStatus productStatus;
-            AICodedbCommandResult admissionResult;
-            var blocked = AICodedbEditorLifecycle.TryResolveControlContractMigrationBlock(
-                CreateIntegrationStatus(AICodedbProjectIntegrationState.Invalid),
-                CreateMigrationStatus(AICodedbControlContractMigrationState.ObsoleteReinstallRequired),
-                () =>
-                {
-                    probeCount++;
-                    return PrerequisiteResult("CURRENT");
-                },
-                out productStatus,
-                out admissionResult);
-
-            Assert.That(blocked, Is.True);
-            Assert.That(probeCount, Is.Zero);
-            Assert.That(admissionResult, Is.Null);
-            Assert.That(productStatus.State, Is.EqualTo(AICodedbProductState.NeedsAttention));
-            Assert.That(productStatus.Detail, Is.EqualTo("invalid integration"));
-            Assert.That(productStatus.RequiresReinstall, Is.False);
-        }
 
         [Test]
         public void LifecycleSource_NeverIssuesAutomaticReinstall()
@@ -6188,70 +5752,9 @@ namespace Rice.AI.Codedb.Editor.Tests
             Assert.That(source, Does.Not.Contain("\"Reinstall\""));
         }
 
-        [Test]
-        public void LifecycleSource_UninstalledStatePrecedesEditorLeaseRejection()
-        {
-            var source = File.ReadAllText(Path.Combine(
-                AICodedbPaths.PackageRootPath,
-                "Editor",
-                "AICodedbEditorLifecycle.cs"));
-            var workerStart = source.IndexOf(
-                "private static LifecycleReconcileResult RunReconcileWorker(",
-                StringComparison.Ordinal);
-            Assert.That(workerStart, Is.GreaterThanOrEqualTo(0));
 
-            var uninstalledBranch = source.IndexOf(
-                "if (integrationStatus.IsUninstalled)", workerStart, StringComparison.Ordinal);
-            var cleanupBranch = source.IndexOf(
-                "if (ShouldRunAutomaticUninstallCleanup(integrationStatus))",
-                workerStart, StringComparison.Ordinal);
-            var leaseRejection = source.IndexOf(
-                "&& !coordinatorAdmissionAllowed", workerStart, StringComparison.Ordinal);
 
-            Assert.That(uninstalledBranch, Is.GreaterThan(workerStart));
-            Assert.That(cleanupBranch, Is.GreaterThan(uninstalledBranch));
-            Assert.That(leaseRejection, Is.GreaterThan(cleanupBranch),
-                "A valid UNINSTALLED state must not be rejected for lacking an Editor lease.");
-        }
 
-        [TestCase(true)]
-        [TestCase(false)]
-        public void ControlAuthenticationRetry_PublishesBoundedRecoveryWithoutAdmittingProbe(bool recover)
-        {
-            var transient = CreateMigrationStatus(AICodedbControlContractMigrationState.TransientAuthenticationUnavailable);
-            var reads = 1;
-            var published = new List<AICodedbProductStatus>();
-            var result = AICodedbEditorLifecycle.RetryControlContractAuthentication(
-                transient,
-                () => { reads++; return recover ? CreateMigrationStatus(AICodedbControlContractMigrationState.Current) : transient; },
-                published.Add,
-                () => true,
-                CancellationToken.None);
-
-            Assert.That(reads, Is.EqualTo(recover ? 2 : AICodedbEditorLifecycle.MaximumControlAuthenticationAttempts));
-            Assert.That(published[0].State, Is.EqualTo(AICodedbProductState.Starting));
-            Assert.That(published.TrueForAll(s => s.State != AICodedbProductState.Ready), Is.True);
-            Assert.That(result.IsUsableForAutomaticStart, Is.EqualTo(recover));
-            if (!recover)
-            {
-                Assert.That(published[published.Count - 1].State, Is.EqualTo(AICodedbProductState.NeedsAttention));
-                Assert.That(published[published.Count - 1].Detail, Does.Contain("three attempts"));
-                Assert.That(published[published.Count - 1].AttentionReason,
-                    Is.EqualTo(AICodedbProductAttentionReason.ControlContractAuthenticationUnavailable));
-                var probes = 0;
-                AICodedbProductStatus blocked;
-                AICodedbCommandResult admission;
-                Assert.That(AICodedbEditorLifecycle.TryResolveControlContractMigrationBlock(
-                    CreateIntegrationStatus(AICodedbProjectIntegrationState.Installed), transient,
-                    () => { probes++; return ReadyResult(); }, out blocked, out admission), Is.True);
-                Assert.That(probes, Is.Zero);
-                Assert.That(admission, Is.Null);
-                AICodedbEditorLifecycle.AICodedbTerminalConvergenceFailure failure;
-                Assert.That(AICodedbEditorLifecycle.TryCreateTerminalConvergenceFailure(
-                    blocked, ReadyResult(), CreateTerminalObservation(ReadPackageRuntimeContract(), 84,
-                        AICodedbSupervisorReadinessState.CoreReady, "070d3698a9c745b2aac8c13790823658"), out failure), Is.False);
-            }
-        }
 
         [Test]
         public void ControlAuthenticationRetry_CancellationAndInvalidEvidenceStopRetries()
@@ -6433,249 +5936,17 @@ namespace Rice.AI.Codedb.Editor.Tests
                 applicationPlaying);
         }
 
-        [Test]
-        public void ReadyCurrentInstance_WithPendingCleanup_SelectsThrottledRetirementOnly()
-        {
-            Assert.That(
-                AICodedbEditorLifecycle.ShouldRunInstalledInstanceConvergence(
-                    true,
-                    true,
-                    AICodedbProductState.Ready,
-                    AICodedbProjectCleanupState.Pending),
-                Is.True,
-                "Pending retirement must enter bounded convergence without redeploying current.");
-            var ready = AICodedbProductStatusBuilder.Build(
-                new AICodedbProjectIntegrationStatus(
-                    AICodedbProjectIntegrationState.Installed,
-                    AICodedbProjectCleanupState.Pending,
-                    string.Empty,
-                    "installed"),
-                Result("[PRODUCT_LAYER PREREQUISITE] CURRENT\n"
-                       + "[PRODUCT_LAYER INSTALLED] CURRENT\n"
-                       + "[PRODUCT_LAYER CONFIGURED] CURRENT\n"
-                       + "[PRODUCT_LAYER MCP_AVAILABLE] CURRENT\n"
-                       + "[PRODUCT_STATE] READY"));
-            Assert.That(
-                AICodedbEditorLifecycle.ResolveCurrentInstanceConvergencePlan(
-                    AICodedbCurrentInstanceState.Current,
-                    ready,
-                    AICodedbProjectCleanupState.Pending),
-                Is.EqualTo(AICodedbEditorLifecycle.AICodedbCurrentInstanceConvergencePlan.Retire));
 
-            var nextReconcileAt = 0d;
-            Assert.That(
-                AICodedbEditorLifecycle.ShouldQueueScheduledReconcile(
-                    30d,
-                    ref nextReconcileAt,
-                    false),
-                Is.True);
-            Assert.That(
-                AICodedbEditorLifecycle.ShouldQueueScheduledReconcile(
-                    31d,
-                    ref nextReconcileAt,
-                    false),
-                Is.False,
-                "A pending retirement must not form an immediate reconcile loop.");
-            Assert.That(
-                AICodedbEditorLifecycle.ShouldQueueScheduledReconcile(
-                    60d,
-                    ref nextReconcileAt,
-                    false,
-                    false,
-                    true),
-                Is.False,
-                "An in-flight retirement must remain single-flight.");
-            Assert.That(nextReconcileAt, Is.EqualTo(90d), "An in-flight retirement must retain periodic backoff.");
-            Assert.That(
-                AICodedbEditorLifecycle.ShouldRunInstalledInstanceConvergence(
-                    true,
-                    true,
-                    AICodedbProductState.Ready,
-                    AICodedbProjectCleanupState.Complete),
-                Is.False);
-            Assert.That(
-                AICodedbEditorLifecycle.ResolveCurrentInstanceConvergencePlan(
-                    AICodedbCurrentInstanceState.Current,
-                    ready,
-                    AICodedbProjectCleanupState.Complete),
-                Is.EqualTo(AICodedbEditorLifecycle.AICodedbCurrentInstanceConvergencePlan.None));
-            Assert.That(
-                AICodedbEditorLifecycle.ShouldQueueScheduledReconcile(
-                    60d,
-                    ref nextReconcileAt,
-                    true),
-                Is.False,
-                "Play/compile/update maintenance boundaries must defer retirement scheduling.");
-            Assert.That(
-                AICodedbEditorLifecycle.ShouldDeferReconcile(true, false, false),
-                Is.True);
-            Assert.That(
-                AICodedbEditorLifecycle.ShouldDeferReconcile(false, true, false),
-                Is.True);
-            Assert.That(
-                AICodedbEditorLifecycle.ShouldDeferReconcile(false, false, true),
-                Is.True);
-        }
 
-        [Test]
-        public void ReadyCurrentInstance_WithRetainedOnlyCleanup_DoesNotScheduleRetirement()
-        {
-            var status = AICodedbProductStatusBuilder.Build(
-                new AICodedbProjectIntegrationStatus(
-                    AICodedbProjectIntegrationState.Installed,
-                    AICodedbProjectCleanupState.Pending,
-                    string.Empty,
-                    "installed"),
-                Result("[PRODUCT_LAYER PREREQUISITE] CURRENT\n"
-                       + "[PRODUCT_LAYER INSTALLED] CURRENT\n"
-                       + "[PRODUCT_LAYER CONFIGURED] CURRENT\n"
-                       + "[PRODUCT_LAYER MCP_AVAILABLE] CURRENT\n"
-                       + "[PRODUCT_STATE] READY\n"
-                       + "[CLEANUP_SCHEDULING] {\"schema_version\":1,\"disposition\":\"RetainedOnly\",\"inputs\":[]}"));
-            Assert.That(status.CleanupSchedulingDisposition,
-                Is.EqualTo(AICodedbCleanupSchedulingDisposition.RetainedOnly));
-            Assert.That(
-                AICodedbEditorLifecycle.ShouldRunInstalledInstanceConvergence(
-                    true, true, AICodedbProductState.Ready,
-                    AICodedbProjectCleanupState.Pending,
-                    AICodedbCleanupSchedulingDisposition.RetainedOnly),
-                Is.False);
-            Assert.That(
-                AICodedbEditorLifecycle.ResolveCurrentInstanceConvergencePlan(
-                    AICodedbCurrentInstanceState.Current, status,
-                    AICodedbProjectCleanupState.Pending),
-                Is.EqualTo(AICodedbEditorLifecycle.AICodedbCurrentInstanceConvergencePlan.None));
-            Assert.That(
-                AICodedbEditorLifecycle.ShouldRunInstalledInstanceConvergence(
-                    true, true, AICodedbProductState.Ready,
-                    AICodedbProjectCleanupState.Pending,
-                    AICodedbCleanupSchedulingDisposition.Unresolved),
-                Is.False);
-        }
 
-        [Test]
-        public void InvalidCleanupSchedulingObservation_DoesNotClaimRetention()
-        {
-            var status = AICodedbProductStatusBuilder.Build(
-                new AICodedbProjectIntegrationStatus(
-                    AICodedbProjectIntegrationState.Installed,
-                    AICodedbProjectCleanupState.Pending,
-                    string.Empty,
-                    "installed"),
-                Result("[PRODUCT_LAYER PREREQUISITE] CURRENT\n"
-                       + "[PRODUCT_LAYER INSTALLED] CURRENT\n"
-                       + "[PRODUCT_LAYER CONFIGURED] CURRENT\n"
-                       + "[PRODUCT_LAYER MCP_AVAILABLE] CURRENT\n"
-                       + "[PRODUCT_STATE] READY\n"
-                       + "[CLEANUP_SCHEDULING] {broken}"));
-            Assert.That(status.CleanupSchedulingDisposition,
-                Is.EqualTo(AICodedbCleanupSchedulingDisposition.Unresolved));
-            Assert.That(
-                AICodedbEditorLifecycle.ResolveCurrentInstanceConvergencePlan(
-                    AICodedbCurrentInstanceState.Current, status,
-                    AICodedbProjectCleanupState.Pending),
-                Is.EqualTo(AICodedbEditorLifecycle.AICodedbCurrentInstanceConvergencePlan.Retire));
-        }
 
-        [Test]
-        public void MissingOrUnavailableCurrentInstance_StillRunsFullConvergence()
-        {
-            Assert.That(
-                AICodedbEditorLifecycle.ShouldRunInstalledInstanceConvergence(
-                    false,
-                    false,
-                    AICodedbProductState.Starting,
-                    AICodedbProjectCleanupState.Pending),
-                Is.True,
-                "A missing current instance must still converge.");
-            Assert.That(
-                AICodedbEditorLifecycle.ShouldRunInstalledInstanceConvergence(
-                    true,
-                    true,
-                    AICodedbProductState.NeedsAttention,
-                    AICodedbProjectCleanupState.Pending),
-                Is.True,
-                "A non-Ready current instance must still converge.");
-            Assert.That(
-                AICodedbEditorLifecycle.ShouldRunInstalledInstanceConvergence(
-                    true,
-                    false,
-                    AICodedbProductState.NeedsAttention,
-                    AICodedbProjectCleanupState.Pending),
-                Is.False,
-                "An invalid selected instance remains fail-closed instead of being replaced automatically.");
-            var blocked = AICodedbProductStatusBuilder.Build(
-                new AICodedbProjectIntegrationStatus(
-                    AICodedbProjectIntegrationState.Invalid,
-                    AICodedbProjectCleanupState.Invalid,
-                    string.Empty,
-                    "invalid"),
-                Result(string.Empty));
-            Assert.That(
-                AICodedbEditorLifecycle.ResolveCurrentInstanceConvergencePlan(
-                    AICodedbCurrentInstanceState.Invalid,
-                    blocked,
-                    AICodedbProjectCleanupState.Pending),
-                Is.EqualTo(AICodedbEditorLifecycle.AICodedbCurrentInstanceConvergencePlan.Blocked));
-        }
 
-        [Test]
-        public void CurrentInstanceAvailabilityLoss_RecoversInPlaceInsteadOfDeployingReplacement()
-        {
-            var unavailable = AICodedbProductStatusBuilder.Build(
-                new AICodedbProjectIntegrationStatus(
-                    AICodedbProjectIntegrationState.Installed,
-                    AICodedbProjectCleanupState.Complete,
-                    string.Empty,
-                    "installed"),
-                new AICodedbCommandResult(
-                    1,
-                    "[PRODUCT_LAYER PREREQUISITE] CURRENT\n"
-                    + "[PRODUCT_LAYER INSTALLED] CURRENT\n"
-                    + "[PRODUCT_LAYER CONFIGURED] CURRENT\n"
-                    + "[PRODUCT_LAYER MCP_AVAILABLE] UNAVAILABLE\n"
-                    + "[PRODUCT_STATE] NEEDS_ATTENTION\n",
-                    "Selected instance coordinator is not operational.",
-                    false));
 
-            Assert.That(
-                AICodedbEditorLifecycle.ResolveCurrentInstanceConvergencePlan(
-                    true,
-                    true,
-                    unavailable),
-                Is.EqualTo(AICodedbEditorLifecycle.AICodedbCurrentInstanceConvergencePlan.RecoverAvailability));
 
-            Assert.That(
-                AICodedbEditorLifecycle.ResolveCurrentInstanceConvergencePlan(
-                    false,
-                    false,
-                    unavailable),
-                Is.EqualTo(AICodedbEditorLifecycle.AICodedbCurrentInstanceConvergencePlan.Deploy));
-        }
 
-        [Test]
-        public void CurrentInstanceMcpEvidenceBlocked_DoesNotTriggerReplacementDeployment()
-        {
-            var blocked = AICodedbProductStatusBuilder.Build(
-                new AICodedbProjectIntegrationStatus(
-                    AICodedbProjectIntegrationState.Installed,
-                    AICodedbProjectCleanupState.Complete,
-                    string.Empty,
-                    "installed"),
-                new AICodedbCommandResult(
-                    4,
-                    "[PRODUCT_LAYER PREREQUISITE] CURRENT\n"
-                    + "[PRODUCT_LAYER INSTALLED] CURRENT\n"
-                    + "[PRODUCT_LAYER CONFIGURED] CURRENT\n"
-                    + "[PRODUCT_LAYER MCP_AVAILABLE] BLOCKED\n"
-                    + "[PRODUCT_STATE] NEEDS_ATTENTION\n",
-                    "MCP evidence is invalid.",
-                    false));
 
-            Assert.That(
-                AICodedbEditorLifecycle.ResolveCurrentInstanceConvergencePlan(true, true, blocked),
-                Is.EqualTo(AICodedbEditorLifecycle.AICodedbCurrentInstanceConvergencePlan.Blocked));
-        }
+
+
 
         [Test]
         public void CanEnsureHostGeneration_KeepsLegacyRuntimeIndependentFromUpgradePolicy()

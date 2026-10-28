@@ -8,6 +8,7 @@ import { performance } from "node:perf_hooks";
 import readline from "node:readline";
 import { execFile, spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { validateCodedbExecutionBinding, assertExecutionPath } from "../shared/codedb-execution-binding.mjs";
 import { acquireCodedbHostUseLease } from "../shared/codedb-host-use-gate.mjs";
 import { launchCodedbDaemon } from "../shared/codedb-daemon-launch.mjs";
 
@@ -42,6 +43,7 @@ const ADAPTER_OPERATIONAL_STATES = new Set(["watching", "pending", "building"]);
 const PROVIDER_QUERY_TOOLS = new Set(["codedb_search", "codedb_text_search", "codedb_find"]);
 
 const { command, options } = parseArgs(process.argv.slice(2));
+let validatedLaunchContext = null;
 
 async function main() {
   try {
@@ -62,8 +64,8 @@ async function main() {
         throw new Error("Usage: codedb-watch-coordinator.mjs <start|status|stop> --runtime <path> [--root <path> --provider <path> --config <path> --adapter-builder <path> --adapter-manifest <path>]");
     }
   } catch (error) {
-    if (command === "daemon" && options.runtime) {
-      writeDaemonError(path.resolve(options.runtime), error);
+    if (command === "daemon" && validatedLaunchContext) {
+      writeDaemonError(validatedLaunchContext.runtime, error);
     }
     const code = error.code ? `${error.code}: ` : "";
     process.stderr.write(`[ERROR] ${code}${error.message}\n`);
@@ -121,6 +123,16 @@ function buildLaunchContext(rawOptions) {
   context.config = path.resolve(rawOptions.config);
   context.startupTimeoutMs = parsePositiveInteger(rawOptions.startupTimeoutMs, 30000);
   context.lifecycleId = parseLifecycleId(rawOptions.lifecycleId);
+  context.executionBinding = rawOptions.executionBinding;
+  context.boundExecution = validateCodedbExecutionBinding(context.executionBinding, {
+    generationRoot: path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."),
+    projectRoot: context.root, lifecycleId: context.lifecycleId
+  });
+  if (!context.lifecycleId || context.lifecycleId !== context.boundExecution.lifecycle_id) {
+    throw new Error("Coordinator launch requires its bound lifecycle identity.");
+  }
+  assertExecutionPath(context.boundExecution, context.runtime, "watch/coordinator", "Coordinator runtime");
+  assertExecutionPath(context.boundExecution, context.config, "config/codedb-mcp.watch.toml", "Provider watch config");
   context.requireNew = parseBoolean(rawOptions.requireNew, false);
   context.exclusiveLifecycle = parseBoolean(rawOptions.exclusiveLifecycle, false);
   if ((context.requireNew || context.exclusiveLifecycle) && !context.lifecycleId) {
@@ -159,6 +171,16 @@ function buildLaunchContext(rawOptions) {
       assertPathInside(context.adapterWorker, context.root, "adapter worker");
     }
   }
+  if (context.adapterEnabled) {
+    assertExecutionPath(context.boundExecution, context.adapterManifest, "adapter/text-index/manifest.json", "Adapter manifest");
+    const expectedBuilder = path.join(context.boundExecution.generation_root, "scripts/build-codedb-project-text-adapter.ps1");
+    const expectedWorker = path.join(context.boundExecution.generation_root, "scripts/run-codedb-project-text-adapter-worker.ps1");
+    if (normalizePath(context.adapterBuilder) !== normalizePath(expectedBuilder)
+        || context.adapterWorker && normalizePath(context.adapterWorker) !== normalizePath(expectedWorker)) {
+      throw new Error("Adapter launch scripts differ from the admitted generation.");
+    }
+  }
+  validatedLaunchContext = context;
   context.pipeName = createPipeName(context.root, context.runtime);
   return context;
 }
@@ -471,6 +493,7 @@ async function runStart(rawOptions) {
     "--config", context.config,
     "--runtime", context.runtime,
     "--lifecycle-id", lifecycleId,
+    "--execution-binding", context.executionBinding,
     "--require-new", String(context.requireNew),
     "--exclusive-lifecycle", String(context.exclusiveLifecycle),
     "--startup-timeout-ms", String(context.startupTimeoutMs)
@@ -839,7 +862,7 @@ async function runOwnedDaemon(context) {
             log(`adapter_stdout ${truncateText(result.output, MAX_ADAPTER_OUTPUT_CHARS).replace(/\r?\n/g, " | ")}`);
           }
         } else {
-          const launch = createAdapterBuilderLaunch(context.adapterBuilder);
+          const launch = createAdapterBuilderLaunch(context.adapterBuilder, context.executionBinding);
           const child = spawn(launch.command, launch.args, {
             cwd: context.root,
             stdio: ["ignore", "pipe", "pipe"],
@@ -1298,7 +1321,7 @@ async function runOwnedDaemon(context) {
     daemonState.adapter_worker_state = "starting";
     daemonState.adapter_last_error = null;
     persistState();
-    const launch = createAdapterWorkerLaunch(context.adapterWorker, context.adapterBuilder);
+    const launch = createAdapterWorkerLaunch(context.adapterWorker, context.adapterBuilder, context.executionBinding);
     const child = spawn(launch.command, launch.args, {
       cwd: context.root,
       stdio: ["pipe", "pipe", "pipe"],
@@ -2036,7 +2059,7 @@ class AdapterWorkerRpc {
   }
 }
 
-function createAdapterWorkerLaunch(workerPath, builderPath) {
+function createAdapterWorkerLaunch(workerPath, builderPath, executionBinding) {
   return {
     command: process.platform === "win32" ? "powershell.exe" : "pwsh",
     args: [
@@ -2045,17 +2068,18 @@ function createAdapterWorkerLaunch(workerPath, builderPath) {
       "-NoLogo",
       "-ExecutionPolicy", "Bypass",
       "-File", workerPath,
-      "-BuilderPath", builderPath
+      "-BuilderPath", builderPath,
+      "-ExecutionBinding", executionBinding
     ]
   };
 }
 
-function createAdapterBuilderLaunch(builderPath) {
+function createAdapterBuilderLaunch(builderPath, executionBinding) {
   const extension = path.extname(builderPath).toLowerCase();
   if (extension === ".ps1") {
     return {
       command: process.platform === "win32" ? "powershell.exe" : "pwsh",
-      args: ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", builderPath, "-Reason", "Automatic"]
+      args: ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", builderPath, "-ExecutionBinding", executionBinding, "-Reason", "Automatic"]
     };
   }
   if (extension === ".js" || extension === ".mjs" || extension === ".cjs") {

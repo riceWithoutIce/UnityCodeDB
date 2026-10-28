@@ -6,6 +6,7 @@ import path from "node:path";
 import { Worker } from "node:worker_threads";
 import { fileURLToPath } from "node:url";
 import { parseCodedbInstanceManifest } from "../shared/codedb-instance-manifest-contract.mjs";
+import { createActivatedCodedbExecutionBinding, parseExecutionJson } from "../shared/codedb-execution-binding.mjs";
 
 const MANAGED_BY = "com.rice.ai-codedb";
 const EXPECTED_WORKER_RELATIVE_PATH = "wrapper/codedb-project-instance-worker.mjs";
@@ -36,6 +37,8 @@ try {
       ".",
       "--instance-root",
       selection.instanceRelativePath,
+      "--execution-binding",
+      selection.executionBinding,
       ...(process.argv.includes("--print-context") ? ["--print-context"] : [])
     ],
     stdin: true,
@@ -216,7 +219,8 @@ function resolveSelectedInstance(unityRoot) {
   assertOwnedPath(generationRoot, generationsRoot, "selected CodeDB generation", "directory");
   const generationManifestPath = path.join(generationRoot, "generation-manifest.json");
   assertOwnedPath(generationManifestPath, generationRoot, "selected CodeDB generation manifest", "file");
-  if (sha256(readBoundedFile(generationManifestPath, 1024 * 1024, "selected CodeDB generation manifest"))
+  const generationBytes = readBoundedFile(generationManifestPath, 1024 * 1024, "selected CodeDB generation manifest");
+  if (sha256(generationBytes)
       !== requiredHash(instance, "generation_manifest_sha256", "selected CodeDB instance manifest")) {
     throw new Error("[CHECK_FAILED] Selected CodeDB generation manifest hash is invalid.");
   }
@@ -227,9 +231,29 @@ function resolveSelectedInstance(unityRoot) {
       !== requiredHash(instance, "worker_sha256", "selected CodeDB instance manifest")) {
     throw new Error("[CHECK_FAILED] Selected CodeDB instance worker hash is invalid.");
   }
+  const generation = parseExecutionJson(decodeStrictUtf8(generationBytes, "selected CodeDB generation manifest"));
+  for (const relative of ["shared/codedb-execution-binding.mjs", "shared/codedb-execution-binding-contract.json"]) {
+    const entries = generation.files.filter(entry => entry.path === relative);
+    if (entries.length !== 1) throw new Error("[REINSTALL_REQUIRED] Selected generation predates explicit execution binding.");
+    const flat = path.resolve(__dirname, "..", relative);
+    assertOwnedPath(flat, path.resolve(__dirname, ".."), "execution bootstrap helper", "file");
+    if (sha256(readBoundedFile(flat, 1024 * 1024, "execution bootstrap helper")) !== entries[0].sha256) {
+      throw new Error("[CHECK_FAILED] Execution bootstrap helper differs from the selected generation closure.");
+    }
+  }
+  const contract = parseExecutionJson(decodeStrictUtf8(readBoundedFile(
+    path.resolve(__dirname, "../shared/codedb-execution-binding-contract.json"), MAX_CONTROL_BYTES,
+    "execution control contract"), "execution control contract"));
+  if (contract.schema_version !== 1 || contract.managed_by !== MANAGED_BY) throw new Error("[CHECK_FAILED] Execution control contract is invalid.");
+  const executionBinding = createActivatedCodedbExecutionBinding({
+    projectRoot: unityRoot, projectIdentity: expectedProjectIdentity,
+    instanceRoot, instanceId, generationId, generationRoot,
+    generationManifestSha256: sha256(generationBytes), activationEpoch: selection.activation_epoch
+  }, contract.control_contract);
   return {
     instanceRelativePath,
     workerPath,
+    executionBinding,
     identity: {
       project_identity: expectedProjectIdentity,
       instance_id: instanceId,

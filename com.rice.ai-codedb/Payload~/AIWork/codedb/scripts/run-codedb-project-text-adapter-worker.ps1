@@ -3,11 +3,14 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
-    [string]$BuilderPath
+    [string]$BuilderPath,
+    [string]$ExecutionBinding
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
+. "$PSScriptRoot\codedb-project-common.ps1"
+$boundContext = Get-ProjectCodedbContext -ExecutionBinding $ExecutionBinding
 
 function Write-WorkerMessage {
     param(
@@ -21,6 +24,9 @@ function Write-WorkerMessage {
 }
 
 $builderFullPath = [System.IO.Path]::GetFullPath($BuilderPath)
+if (-not (Test-CodedbBindingPathEqual $builderFullPath (Join-Path $boundContext.CodedbRoot 'scripts/build-codedb-project-text-adapter.ps1'))) {
+    throw 'Persistent adapter worker builder differs from the admitted generation.'
+}
 if (-not (Test-Path -LiteralPath $builderFullPath -PathType Leaf)) {
     throw "Missing text adapter builder: $builderFullPath"
 }
@@ -57,7 +63,7 @@ while ($null -ne ($requestLine = [System.Console]::In.ReadLine())) {
             throw "Unsupported text adapter worker request."
         }
 
-        $capturedOutput = @(& $builderFullPath -Reason $reason 2>&1 3>&1 4>&1 5>&1 6>&1)
+        $capturedOutput = @(& $builderFullPath -ExecutionBinding $ExecutionBinding -Reason $reason 2>&1 3>&1 4>&1 5>&1 6>&1)
         $buildSucceeded = $?
         if (-not $buildSucceeded) {
             throw "Text adapter builder returned a failed PowerShell status."

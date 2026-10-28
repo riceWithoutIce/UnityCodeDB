@@ -2,6 +2,7 @@
 
 [CmdletBinding()]
 param(
+    [string]$ExecutionBinding,
     [ValidateSet("All", "RuntimeHealth", "UnityProject", "CSharpProbe", "LanguageProbe", "ShaderProbe", "LuaProbe", "JavaScriptProbe", "CustomProbe")]
     [string]$Check = "All",
     [ValidateSet("CSharp", "ShaderHlsl", "Lua", "JavaScript")]
@@ -12,7 +13,7 @@ param(
 Set-StrictMode -Version Latest
 . "$PSScriptRoot\codedb-project-common.ps1"
 
-$context = Get-ProjectCodedbContext
+$context = Get-ProjectCodedbContext -ExecutionBinding $ExecutionBinding
 Assert-CodedbUnityProject -Context $context
 $providerPaths = Assert-ProjectCodedbProviderFiles -Context $context
 

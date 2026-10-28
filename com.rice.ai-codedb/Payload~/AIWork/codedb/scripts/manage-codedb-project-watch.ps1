@@ -2,6 +2,7 @@
 
 [CmdletBinding()]
 param(
+    [string]$ExecutionBinding,
     [Parameter(Mandatory = $true)]
     [ValidateSet("Ensure", "Start", "Status", "Pause", "Stop")]
     [string]$Action,
@@ -208,6 +209,7 @@ function Invoke-CoordinatorCli {
             "--root", $context.UnityRoot,
             "--provider", $providerPaths.ExecutablePath,
             "--config", $watchConfigPath,
+            "--execution-binding", $ExecutionBinding,
             "--adapter-builder", $adapterBuilderPath,
             "--adapter-worker", $adapterWorkerPath,
             "--adapter-manifest", $context.TextAdapterManifestPath,
@@ -244,7 +246,7 @@ function Invoke-CoordinatorCli {
     return $jsonLine[0] | ConvertFrom-Json
 }
 
-$context = Get-ProjectCodedbContext
+$context = Get-ProjectCodedbContext -ExecutionBinding $ExecutionBinding
 Assert-CodedbUnityProject -Context $context
 $providerPaths = Get-ProjectCodedbProviderPaths -Context $context
 $nodeCommand = Get-Command node -ErrorAction Stop
@@ -331,7 +333,7 @@ try {
             if ($isAutomaticEnsure) {
                 $providerPaths = Assert-ProjectCodedbProviderFiles -Context $context
                 $global:LASTEXITCODE = 0
-                & $refreshIfStaleScript
+                & $refreshIfStaleScript -ExecutionBinding $ExecutionBinding
                 if ($LASTEXITCODE -ne 0) {
                     throw "Freshness repair failed with exit code $LASTEXITCODE."
                 }
@@ -341,7 +343,7 @@ try {
                 throw "Missing Shader adapter manifest. Build the Shader/HLSL text adapter before starting the watcher."
             }
             $global:LASTEXITCODE = 0
-            & $watchPrepareScript -PollIntervalSeconds $PollIntervalSeconds
+            & $watchPrepareScript -ExecutionBinding $ExecutionBinding -PollIntervalSeconds $PollIntervalSeconds
             if ($LASTEXITCODE -ne 0) {
                 throw "Watch config generation failed with exit code $LASTEXITCODE."
             }

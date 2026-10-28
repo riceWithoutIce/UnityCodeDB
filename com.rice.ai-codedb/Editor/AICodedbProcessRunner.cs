@@ -585,6 +585,18 @@ namespace Rice.AI.Codedb.Editor
                     : new AICodedbCommandResult(-1, string.Empty, authorizationError, false);
             }
 
+            try
+            {
+                if (pathPolicy == PowerShellScriptPathPolicy.ProjectLocal)
+                    scriptArguments = BindGenerationScriptArguments(context, normalizedScriptPath, scriptArguments);
+            }
+            catch (Exception exception)
+            {
+                return AICodedbSupervisorProtocol.IsManagerActionId(AICodedbPaths.CurrentActionId)
+                    ? PreEffectManagerActionResult(AICodedbPaths.CurrentActionId, exception.Message)
+                    : new AICodedbCommandResult(4, string.Empty, exception.Message, false);
+            }
+
             if (AICodedbSupervisorProtocol.IsManagerActionId(AICodedbPaths.CurrentActionId))
             {
                 return RunDurableManagerAction(
@@ -600,6 +612,59 @@ namespace Rice.AI.Codedb.Editor
                 outputLine,
                 cancellationToken,
                 cancelOnDomainReload);
+        }
+
+        // Bind before choosing direct execution or the durable Manager writer,
+        // so the receipt's argument hash includes the exact instance/epoch.
+        // Package management and unrelated project scripts do not use this path.
+        internal static string[] BindGenerationScriptArguments(
+            AICodedbEditorExecutionContext context, string scriptPath, string[] arguments)
+        {
+            var generations = AICodedbPaths.NormalizePath(Path.GetFullPath(Path.Combine(
+                context.ProjectRoot, "AIWork/.runtime/codedb/host/generations"))).TrimEnd('/') + "/";
+            var script = AICodedbPaths.NormalizePath(Path.GetFullPath(scriptPath));
+            if (!script.StartsWith(generations, StringComparison.OrdinalIgnoreCase))
+                return arguments;
+            var selected = AICodedbCurrentInstanceStore.Read(context.ProjectRoot, context.PackageRoot);
+            var contract = AICodedbPackageRuntimeContractStore.Read(context.PackageRoot);
+            if (!selected.IsCurrent)
+                throw new InvalidOperationException("Generation command requires an authenticated current instance: " + selected.Detail);
+            var generationManifest = Path.Combine(selected.GenerationRoot, "generation-manifest.json");
+            return BuildActivatedScriptArguments(context, script, selected, contract,
+                GetFileSha256(generationManifest), arguments);
+        }
+
+        internal static string[] BuildActivatedScriptArguments(
+            AICodedbEditorExecutionContext context, string scriptPath,
+            AICodedbCurrentInstanceStatus selected, AICodedbPackageRuntimeContract contract,
+            string generationManifestSha256, string[] arguments)
+        {
+            var script = AICodedbPaths.NormalizePath(Path.GetFullPath(scriptPath));
+            var selectedScripts = AICodedbPaths.NormalizePath(Path.GetFullPath(
+                Path.Combine(selected.GenerationRoot, "scripts"))).TrimEnd('/') + "/";
+            if (!selected.IsCurrent || string.IsNullOrWhiteSpace(selected.ActivationEpoch)
+                || selected.GenerationId != contract.Target.GenerationId
+                || !script.StartsWith(selectedScripts, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Generation command does not match the authenticated current instance.");
+            var control = contract.ControlContract;
+            var binding = new Dictionary<string, object> {
+                ["schema_version"] = 1, ["kind"] = "activated",
+                ["project_root"] = context.ProjectRoot,
+                ["project_identity"] = "sha256:" + ComputeSha256(context.ProjectRoot.Replace('\\', '/').ToLowerInvariant()),
+                ["instance_root"] = selected.InstanceRoot, ["instance_id"] = selected.InstanceId,
+                ["generation_id"] = selected.GenerationId, ["generation_manifest_sha256"] = generationManifestSha256,
+                ["runtime_contract_sha256"] = contract.Sha256,
+                ["control_contract"] = new Dictionary<string, object> {
+                    ["id"] = control.Id, ["version"] = control.Version,
+                    ["schema_version"] = control.SchemaVersion, ["sha256"] = control.Sha256 },
+                ["lifecycle_id"] = "unity-bridge", ["action_id"] = null,
+                ["operation_id"] = null, ["activation_epoch"] = selected.ActivationEpoch
+            };
+            var encoded = Convert.ToBase64String(Encoding.UTF8.GetBytes(
+                AICodedbSupervisorBridge.SerializeJsonObject(binding)));
+            var result = new List<string>(arguments ?? new string[0]);
+            result.Add("-ExecutionBinding"); result.Add(encoded);
+            return result.ToArray();
         }
 
         private static Task<AICodedbCommandResult> RunPowerShellScriptAsyncCore(

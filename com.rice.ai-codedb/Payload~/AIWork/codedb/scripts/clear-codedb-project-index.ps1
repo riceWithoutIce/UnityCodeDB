@@ -1,12 +1,12 @@
 #requires -Version 5.1
 
 [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = "Medium")]
-param()
+param([string]$ExecutionBinding)
 
 Set-StrictMode -Version Latest
 . "$PSScriptRoot\codedb-project-common.ps1"
 
-$context = Get-ProjectCodedbContext
+$context = Get-ProjectCodedbContext -ExecutionBinding $ExecutionBinding
 Assert-CodedbUnityProject -Context $context
 Assert-ProjectCodedbWatchCoordinatorStopped -Context $context
 Assert-CodedbPathInside -Path $context.ProviderRoot -Root $context.RuntimeRoot -Label "provider runtime"

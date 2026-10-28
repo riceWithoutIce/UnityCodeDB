@@ -2955,6 +2955,50 @@ async function verifyOwnerIdentityV2CsharpFixture() {
 }
 
 async function main() {
+  if (process.env.RICE_CODEDB_SUPERVISOR_TEST_FILTER === "integration-observe") {
+    const fixture = createFixture(TARGET);
+    const receipts = [];
+    try {
+      write(fixture.materializerScript, [
+        "param([string]$Action,[string]$ProjectRoot,[string]$PayloadRoot)",
+        "if ($Action -cne 'ObserveIntegration') { throw 'Mutation forbidden by observe fixture' }",
+        "Write-Output ('[OBSERVE_TRANSPORT] ' + $env:RICE_CODEDB_SUPERVISOR_OPERATIONAL_READINESS)",
+        "exit 0"
+      ].join("\r\n"));
+      const selection = fs.readFileSync(fixture.selectionPath);
+      fs.unlinkSync(fixture.selectionPath);
+      const independent = await runSupervisor(fixture, "observe");
+      assert.equal(independent.status, 0, independent.stderr);
+      assert.equal(independent.stdout.trim(), "[OBSERVE_TRANSPORT]");
+      assert.equal(fs.existsSync(fixture.runtime), false, "Management observation must not start a Supervisor");
+      receipts.push({ check: "management-without-selection-no-daemon", result: independent });
+      fs.writeFileSync(fixture.selectionPath, selection);
+      await startCoordinator(fixture);
+      const started = await runSupervisor(fixture, "start");
+      assert.equal(started.status, 0, started.stderr);
+      const state = JSON.parse(fs.readFileSync(path.join(fixture.runtime, "supervisor-state.json")));
+      const operation = path.join(fixture.runtime, "operation.json");
+      const before = fs.existsSync(operation) ? fs.readFileSync(operation) : null;
+      const response = await requestPipe(state.pipe_name, state.auth_token,
+        { command: "materialize", action: "ObserveIntegration" });
+      assert.equal(response.ok, true, JSON.stringify(response));
+      assert.equal(response.pending, undefined, "Observation cannot become maintenance admission");
+      const prefix = "[OBSERVE_TRANSPORT] ";
+      assert.ok(response.result.stdout.startsWith(prefix));
+      const readiness = JSON.parse(response.result.stdout.slice(prefix.length));
+      assert.equal(readiness.selected_instance_id, fixture.instanceId);
+      assert.equal(readiness.activation_epoch, fixture.activationEpoch);
+      assert.equal(readiness.owner_epoch, state.owner_epoch);
+      assert.deepEqual(fs.existsSync(operation) ? fs.readFileSync(operation) : null, before);
+      receipts.push({ check: "authenticated-ipc-forwards-current-evidence-without-mutation", response });
+      const result = { status: "PASS", evidence: "CONTRACT_ISOLATED", supervisor_source_sha256: hashFile(supervisorScript),
+        receipts, provider: "synthetic IPC", unity: 0, real_mcp: 0 };
+      if (process.env.RICE_CODEDB_SUPERVISOR_OBSERVE_RESULT)
+        json(process.env.RICE_CODEDB_SUPERVISOR_OBSERVE_RESULT, result);
+      console.log("[PASS] Independent management and authenticated IPC integration observation.");
+    } finally { await cleanupFixture(fixture); }
+    return;
+  }
   assert.equal(
     expectedSupervisorPipe(
       ["G:", "RiceProgram", "Test", "Test"].join("\\"),

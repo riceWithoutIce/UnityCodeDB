@@ -1,0 +1,353 @@
+{
+  "phase": "F01_CODER_STABLE_AWAITING_REREVIEW",
+  "schema_version": 1,
+  "base": "aa427186371348aba2f91f2e8b320006557c4afe",
+  "sources": [
+    {
+      "path": "com.rice.ai-codedb/Editor/AICodedbActions.cs",
+      "sha256": "d43243a4e82ab3dd6e71eca5a93b4879ae2212de84d3ebaef124be7b31f1e1bb"
+    },
+    {
+      "path": "com.rice.ai-codedb/Editor/AICodedbEditorLifecycle.cs",
+      "sha256": "bc063ba0f9f0ce9d5c41be226538581f7cd40fa47612d5b65666f1c519547d1d"
+    },
+    {
+      "path": "com.rice.ai-codedb/Editor/AICodedbHostPayloadMaterializer.cs",
+      "sha256": "846dcf726bb137a3f7195d435a900b555c4bca513936997ccd6a122c620ebafd"
+    },
+    {
+      "path": "com.rice.ai-codedb/Editor/AICodedbIntegrationObservation.cs",
+      "sha256": "b8a654d14200233f093dc39d1b1b14c1da3c4ec1dc617843af9cc5a1a4a0cda7"
+    },
+    {
+      "path": "com.rice.ai-codedb/Editor/AICodedbIntegrationObservation.cs.meta",
+      "sha256": "21d9d7e537bf007ef38f3b82c9e652bd92a64b576e6cdb355dcf0b4f69867101"
+    },
+    {
+      "path": "com.rice.ai-codedb/Editor/AICodedbProcessRunner.cs",
+      "sha256": "f6df031fba661b14bdbd0f212361ab8a256c69483fb6071b6c06d70b78a3d15a"
+    },
+    {
+      "path": "com.rice.ai-codedb/Editor/AICodedbStatusSnapshot.cs",
+      "sha256": "c48e6d7b10d9f2673d6ab5092b63bc1ac575737ef78541d47ac48568ea60c2d5"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/AIWork/codedb/coordinator/codedb-watch-coordinator.mjs",
+      "sha256": "35013a6fef3386f5fcecc6472dfd6048653c322c2853f067ff0ab3bf881dccab"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/AIWork/codedb/scripts/build-codedb-project-text-adapter.ps1",
+      "sha256": "9aca05c02e2733ae5ba89932d9bee9476edcbf38cb1fc0b8d7b06ba0267f7073"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/AIWork/codedb/scripts/check-codedb-project-freshness.ps1",
+      "sha256": "047a291310b14d168dffc9ab588db532e802daa9fc018aaa49ceec4d39c79777"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/AIWork/codedb/scripts/clear-codedb-project-index.ps1",
+      "sha256": "99f3f544088282b2d4f5b444031e0513309ab8b581b4001ccbf483257df2ec7f"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/AIWork/codedb/scripts/codedb-project-common.ps1",
+      "sha256": "38d4c1061951881fdef454dbe202c6c4d8b71d30a4cabf663aceffc9e85b9ae6"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/AIWork/codedb/scripts/emit-codedb-mcp-registration-draft.ps1",
+      "sha256": "97c0d1cde48fbc2451827bf105da36f2aa6a1b449df52fd440d042c32c6f3e99"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/AIWork/codedb/scripts/manage-codedb-project-watch.ps1",
+      "sha256": "272ad02a47dd765f4f0a11839652590d0ab0eb76d3e320953b192c86c018eb2e"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/AIWork/codedb/scripts/prepare-codedb-project-runtime.ps1",
+      "sha256": "8b68dd8363e5b88598c79f8db8f18c06933fdd36976f45894619cec4c769bb00"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/AIWork/codedb/scripts/prepare-codedb-project-watch-config.ps1",
+      "sha256": "ce5160073ab7690d8761feff29cb8011ff85c1ac8b8aebc0d0b6707153f7be45"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/AIWork/codedb/scripts/probe-codedb-project-index.ps1",
+      "sha256": "d90ecc05952762a84d7e4c040bd2317168b63171916dbf1f57751813ae5e5d8c"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/AIWork/codedb/scripts/probe-codedb-project-text-adapter.ps1",
+      "sha256": "d1fa43eba1bd994e1b59b755c51909c1ab000c242cd80ca520865a6f381f4b10"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/AIWork/codedb/scripts/refresh-codedb-project-if-stale.ps1",
+      "sha256": "d85e25811fbfb5e050bc6bd42bbaed438d92b5e2636b024577f6126fc9965406"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/AIWork/codedb/scripts/refresh-codedb-project.ps1",
+      "sha256": "473236918814c40295947f5106dfbdfaed19ec13523cf2602cf72879a36386ae"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/AIWork/codedb/scripts/run-codedb-project-text-adapter-worker.ps1",
+      "sha256": "d186b22294ef092bd5d08372abfbfc689ffb06a915098ec223d12022de240383"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/AIWork/codedb/scripts/show-codedb-project-provider-guidance.ps1",
+      "sha256": "183f798a5bf0573e3d50def9f8677a3c74c00dafbbb2ddeb71ba7b238190cae6"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/AIWork/codedb/scripts/validate-codedb-mcp-project-config.ps1",
+      "sha256": "59470d22a1199bfcb941986ccbd8d07bad1e3a6de3b8b5a4d214f457e662877a"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/AIWork/codedb/scripts/verify-codedb-project.ps1",
+      "sha256": "748a4ddbef1e4ff456dec3bde7c3d666300e0ab64e6966d9f08c85253d64c196"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/AIWork/codedb/shared/codedb-execution-binding-contract.json",
+      "sha256": "f3bb9608935e4d22688ce4d8de2bf823e1169569bd072ebc861cbae12434a6c0"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/AIWork/codedb/shared/codedb-execution-binding.mjs",
+      "sha256": "782fe6e8368fd7e6be539411a10c1c0df7118cc2642ef3a5f4877ce052153933"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/AIWork/codedb/shared/codedb-execution-binding.ps1",
+      "sha256": "253e2efc7f98ccdfd40a5e7290280426f091f5a2c75e2813941404fc8738b5d2"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/AIWork/codedb/wrapper/codedb-project-wrapper.mjs",
+      "sha256": "8b2b22af528a4ef62b17903154e10d5664ffe97762ba9f49997cedb2abbc93c1"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/codedb-mcp.runtime.example.toml",
+      "sha256": "2e5a9a5a61a234dceb7b651d3d2d297fc68f418865b616cda35d8f99df5d183b"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/codedbignore.example",
+      "sha256": "e5fcd177542bd42bea58549bc9726fff43975f8d950353e420663abf69770265"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/coordinator/codedb-watch-coordinator.mjs",
+      "sha256": "6db2594259dc0ffdfbb6876f7b71bed41f2010785e9d8365cdb4da19a4b03567"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/generation-manifest.json",
+      "sha256": "b53deb86a3a908cd15cf5088069a53984527e729335b26d4979522d80f74ef91"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/native/win-x64/build-manifest.json",
+      "sha256": "bf3aea66660562dfa25ac0441ed5117efabdb80ddc0330281517cb93910588b5"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/native/win-x64/codedb-daemon-launch.exe",
+      "sha256": "6d1ec230841951f2c80e8b8a0ffd3a385a4abff394690cc69e367a102f3544a3"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/scripts/build-codedb-project-text-adapter.ps1",
+      "sha256": "bcc26345eadc77ba944ef2cf4957bd243b04af9a0c7adfafe48f6ad3b73147f3"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/scripts/check-codedb-project-freshness.ps1",
+      "sha256": "d4033b66b7cf31f460c8f9eddef329e4ed1f2eec67ac76feba4285bf87962d48"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/scripts/clear-codedb-project-index.ps1",
+      "sha256": "99f3f544088282b2d4f5b444031e0513309ab8b581b4001ccbf483257df2ec7f"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/scripts/codedb-project-common.ps1",
+      "sha256": "ca170d58b89bf53dc381a715144e8435d4be0fece2c07dd160ec995a7024c04e"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/scripts/emit-codedb-mcp-registration-draft.ps1",
+      "sha256": "97c0d1cde48fbc2451827bf105da36f2aa6a1b449df52fd440d042c32c6f3e99"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/scripts/manage-codedb-project-watch.ps1",
+      "sha256": "dda15bb04af38d7920bdf4be901ba524184ada99474847a3c07fc00575dafda3"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/scripts/prepare-codedb-project-runtime.ps1",
+      "sha256": "8b68dd8363e5b88598c79f8db8f18c06933fdd36976f45894619cec4c769bb00"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/scripts/prepare-codedb-project-watch-config.ps1",
+      "sha256": "ce5160073ab7690d8761feff29cb8011ff85c1ac8b8aebc0d0b6707153f7be45"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/scripts/probe-codedb-project-index.ps1",
+      "sha256": "d90ecc05952762a84d7e4c040bd2317168b63171916dbf1f57751813ae5e5d8c"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/scripts/probe-codedb-project-text-adapter.ps1",
+      "sha256": "ef76e72601caa12e5cbd706d60082d9696c226adeb92217b9869be096145a34f"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/scripts/refresh-codedb-project-if-stale.ps1",
+      "sha256": "e0a0db8d26dd42cde52db74f499d702e04f04e6735b49737e05571b5d81e2794"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/scripts/refresh-codedb-project.ps1",
+      "sha256": "473236918814c40295947f5106dfbdfaed19ec13523cf2602cf72879a36386ae"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/scripts/run-codedb-project-text-adapter-worker.ps1",
+      "sha256": "d186b22294ef092bd5d08372abfbfc689ffb06a915098ec223d12022de240383"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/scripts/show-codedb-project-provider-guidance.ps1",
+      "sha256": "183f798a5bf0573e3d50def9f8677a3c74c00dafbbb2ddeb71ba7b238190cae6"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/scripts/validate-codedb-mcp-project-config.ps1",
+      "sha256": "c074e5051a85a19b3d0b59ddfed28ec88d5091b96fb5a6e8f846f9ba41c3df46"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/scripts/verify-codedb-project.ps1",
+      "sha256": "748a4ddbef1e4ff456dec3bde7c3d666300e0ab64e6966d9f08c85253d64c196"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/shared/codedb-daemon-launch.mjs",
+      "sha256": "9d606df32b90136944cfc446778c1e3d391a96efabfb735a8207fa592b6fe118"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/shared/codedb-execution-binding-contract.json",
+      "sha256": "f3bb9608935e4d22688ce4d8de2bf823e1169569bd072ebc861cbae12434a6c0"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/shared/codedb-execution-binding.mjs",
+      "sha256": "782fe6e8368fd7e6be539411a10c1c0df7118cc2642ef3a5f4877ce052153933"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/shared/codedb-execution-binding.ps1",
+      "sha256": "253e2efc7f98ccdfd40a5e7290280426f091f5a2c75e2813941404fc8738b5d2"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/shared/codedb-host-use-gate.mjs",
+      "sha256": "384c56f7202e9d3e35085a5c89956d57d952535143d35f1b9e86a71cec942618"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/shared/codedb-instance-manifest-contract.mjs",
+      "sha256": "de2366310169830738ceef4cba4d24e2b54da72f6a8a11ec8c564b4dc298d07f"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/shared/codedb-instance-manifest-contract.ps1",
+      "sha256": "1475c473e5fba702841caf1d8973c6e9af0bd3330d5dabee46c8189adfa94eb2"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/shared/codedb-machine-provider-contract.ps1",
+      "sha256": "ebcaf8792a5f759ed9639c7250d1d411362ec4a90a32dcbf506020b10fd872be"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/shared/codedb-mcp-registration-contract.ps1",
+      "sha256": "24e93f8ad95f9a5662c1e4cda7c1330288fbda2705c6a81e739bb1406b607644"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/shared/codedb-strict-json.ps1",
+      "sha256": "cf30671af81fdf06be2a45be2749e35667032324c40005e59ab516aa853e42a4"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/shared/codedb-text-adapter-output-contract.ps1",
+      "sha256": "af7b59e570fb9382e59859bfe0922fe09131fc0060ae153d5ec41315b5da600e"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/shared/codedb-text-adapter-snapshot-contract.json",
+      "sha256": "acc39eef9600194d45cb0a669c668b95d39fb493ac6cb8b3daffd0b689a60984"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/shared/codedb-text-adapter-snapshot.mjs",
+      "sha256": "b335239b628d2aec4666b9a05f518473bb21f9de1d4ab2de3039d94c802f417a"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/shared/codedb-text-adapter-snapshot.ps1",
+      "sha256": "28f2469fabdd4a050fb1d389b974678d9d22a727e515e6228df1751d381217c0"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/wrapper/codedb-project-instance-worker.mjs",
+      "sha256": "3401b5bd3d25ee67e10b7aa35c47621fd9f036331961b5e004cba69ea9949ccf"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/host-current.json",
+      "sha256": "18644669089f6423857d376ccf9d320f0e8f06acc0d6267e1ec90890304d67b3"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/payload-manifest.json",
+      "sha256": "e8da93a6df9043be27ac0a450455aff770fef8eb7b49f2c981debe429c3d43c7"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests/Editor/AICodedbEditorLifecycleTests.cs",
+      "sha256": "ebbd494d744000b3772f6c2c66f8415c9897b04d0c998f3fd9d577bd0387cfce"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests/Editor/AICodedbIntegrationObservationTests.cs",
+      "sha256": "14b3aa80730a458ebd5f8c14856b71eb9a946b227ae867f52d0c430d9fbcdc7d"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests/Editor/AICodedbIntegrationObservationTests.cs.meta",
+      "sha256": "94bc0a94652344a035e72d525e33a06aa9a87abe343b734940392c96225f07d1"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests/Editor/AICodedbManagerUiTests.cs",
+      "sha256": "edfef19a86c6c0183983cbd58ca1e34e915b55ca882b0eb459930fa682725e31"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests/Editor/OwnerIdentityV2Status.json",
+      "sha256": "7947eeb5e3ba8d9029a8e34ede285bfc241898036aa542a2cca8caf6a2fa7926"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests~/test-codedb-candidate-watch-handoff.ps1",
+      "sha256": "cd08e64b427fe1513850e51105e84500655acad5fbe00b15f3bc1dd3f6f33a39"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests~/test-codedb-execution-binding.mjs",
+      "sha256": "24b111600d0414d28a50a404e189ec557bfb1c1b72d34a8ec372f555c2ba25b6"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests~/test-codedb-integration-control.mjs",
+      "sha256": "c392ee894fa233d552ff99bee594fa4ff185ddbbf3fa322db4a7811f90df825d"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests~/test-codedb-integration-plan.ps1",
+      "sha256": "12b1b59c3818b5b345a6e3b9fef9a1f26f435c838894590ae2496b74397cb792"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests~/test-codedb-manager-binding-producer.ps1",
+      "sha256": "ea054f01187d36b0a5e40d225cb7967ef1c1675044e114f70000bc5ea3ba4b4d"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests~/test-codedb-package-release-closure.ps1",
+      "sha256": "42cd93fd8596dc736862a2a3446d98d7d63cf931dcb754dd884b64f213b8732a"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests~/test-codedb-project-supervisor.mjs",
+      "sha256": "052e942cd4bf68820ec54f7ec8bb2ef5361664b6a2c0cd21223b1e2a6a9081a3"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-instance-engine.ps1",
+      "sha256": "1e59bcbe32e91139205cabeb2f845cd7b946c64c6d60dfc44b83dc508f7169f1"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-integration-control.ps1",
+      "sha256": "0b04e4f1e3037e2939ba8945db166b947ad5866064fbbcd687b560b2d8138ff7"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-project-supervisor.mjs",
+      "sha256": "32113436bfb282acf1ba247d9c666ec5a512f7f99e621fadfb634b67774ff8d4"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/materialize-codedb-host-payload.ps1",
+      "sha256": "59dca9ca1fe6d71749349e1f022c9a682962be17870a979a20838c032b147f61"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/probe-codedb-mcp-availability.mjs",
+      "sha256": "55a25f2ed2854306b5f7e4b737dd23962f51240f5d967f45dee119a5030c073f"
+    }
+  ],
+  "evidence": [
+    ".artifacts/e/e9ee43/result.json",
+    ".artifacts/tests/candidate-handoff/integration-control-compile-08/result.json"
+  ],
+  "immutable_tracked_changes": [],
+  "changed_prior_sources": [
+    "com.rice.ai-codedb/Editor/AICodedbActions.cs",
+    "com.rice.ai-codedb/Tests~/test-codedb-execution-binding.mjs"
+  ],
+  "prior_snapshot_sha256": "929849801be4e8dceb64ea76a3c1290ca6e49407cd23e93ed8fcb31946587224"
+}

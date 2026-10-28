@@ -185,58 +185,11 @@ namespace Rice.AI.Codedb.Editor
 
         internal static async Task<AICodedbCommandResult> RunUninstallCodeDBAsync()
         {
-            var result = await RunUninstallCodeDBAsync(
-                AICodedbPaths.CaptureExecutionContext(),
-                () => RunSupervisorCommandWithFallbackAsync(
-                    "Uninstall", true, () => AICodedbHostPayloadMaterializer.RunUninstallAsync()));
-            if (result.ManagerActionEvidenceKind != AICodedbManagerActionEvidenceKind.PreEffectRefusal)
-                AICodedbEditorLifecycle.RequestReconcile();
+            // Management does not require an operational selected Supervisor.
+            // The backend common intent dispatch owns current/historical policy.
+            var result = await AICodedbHostPayloadMaterializer.RunUninstallAsync();
+            AICodedbEditorLifecycle.RequestReconcile();
             return result;
-        }
-
-        internal static async Task<AICodedbCommandResult> RunUninstallCodeDBAsync(
-            AICodedbEditorExecutionContext context,
-            Func<Task<AICodedbCommandResult>> dispatch)
-        {
-            if (dispatch == null) throw new ArgumentNullException(nameof(dispatch));
-            var local = await Task.Run(() => ReadUninstallLocalDisposition(context));
-            return local ?? await dispatch();
-        }
-
-        internal static AICodedbCommandResult ReadUninstallLocalDisposition(AICodedbEditorExecutionContext context)
-        {
-            var integration = AICodedbProjectIntegrationStateStore.Read(context.ProjectRoot);
-            var current = integration.State == AICodedbProjectIntegrationState.Installed
-                ? AICodedbCurrentInstanceStore.Read(context.ProjectRoot, context.PackageRoot)
-                : default(AICodedbCurrentInstanceStatus);
-            return GetUninstallLocalDisposition(integration, current);
-        }
-
-        internal static AICodedbCommandResult GetUninstallLocalDisposition(
-            AICodedbProjectIntegrationStatus integration, AICodedbCurrentInstanceStatus current)
-        {
-            string detail;
-            var noActionNeeded = integration.IsNotIntegrated;
-            if (noActionNeeded)
-                detail = "NoActionNeeded: This project has no installed CodeDB integration requiring uninstall.";
-            else if (!integration.IsValid)
-                detail = "Blocked: CodeDB integration ownership cannot be confirmed. " + integration.Detail;
-            else if (integration.State == AICodedbProjectIntegrationState.Installed)
-            {
-                if (current.State != AICodedbCurrentInstanceState.Missing
-                    && current.State != AICodedbCurrentInstanceState.Invalid)
-                    return null;
-                detail = "Blocked: No authenticated current CodeDB instance is available. " + current.Detail;
-            }
-            else
-                // A desired-state document alone does not prove the absence of
-                // selected authority. Both COMPLETE and PENDING use backend admission.
-                return null;
-
-            // This is a local pre-effect decision, never a forged writer terminal.
-            return new AICodedbCommandResult(noActionNeeded ? 0 : 4, detail,
-                noActionNeeded ? string.Empty : detail, false, 0, false, false,
-                AICodedbPaths.CurrentActionId, false, AICodedbManagerActionEvidenceKind.PreEffectRefusal);
         }
 
         internal static AICodedbCommandResult RunInstallCodeDB()
@@ -261,8 +214,7 @@ namespace Rice.AI.Codedb.Editor
                 return false;
             var command = AICodedbMaterializerCommandStatusParser.Parse(result.StandardOutput);
             return command.Present && command.IsValid
-                && command.Action == "INSTALL" && command.Outcome == "INSTALLED"
-                && command.CleanupState == "COMPLETE";
+                && command.Action == "INSTALL" && command.Outcome == "INSTALLED";
         }
 
         internal static void RequestInstallReconcile(AICodedbCommandResult result)
@@ -277,118 +229,20 @@ namespace Rice.AI.Codedb.Editor
                 == AICodedbHistoricalNonSuccess.InstallPendingEffects;
         }
 
-        internal static bool IsExplicitRemoveIntegrationAdmissionAllowed(
-            AICodedbProductStatus cachedProductStatus,
-            AICodedbProjectIntegrationStatus currentIntegrationStatus,
-            AICodedbControlContractMigrationStatus currentMigrationStatus,
-            AICodedbCurrentInstanceStatus currentInstanceStatus,
-            bool confirmedProjectMutation)
-        {
-            if (!confirmedProjectMutation
-                || !cachedProductStatus.RemovalPreflightPassed
-                || currentIntegrationStatus.State != AICodedbProjectIntegrationState.Installed)
-            {
-                return false;
-            }
-
-            if (currentMigrationStatus.State
-                == AICodedbControlContractMigrationState.ObsoleteReinstallRequired)
-            {
-                return true;
-            }
-
-            return currentMigrationStatus.State
-                   == AICodedbControlContractMigrationState.Missing
-                   && currentInstanceStatus.State
-                   == AICodedbCurrentInstanceState.ObsoleteReinstallRequired;
-        }
-
-        internal static async Task<AICodedbCommandResult> RunRemoveIntegrationCodeDBAsync(
-            AICodedbProductStatus cachedProductStatus,
-            bool confirmedProjectMutation)
+        internal static Task<AICodedbCommandResult> RunRemoveIntegrationCodeDBAsync(
+            AICodedbProductStatus cachedProductStatus, bool confirmedProjectMutation)
         {
             if (!confirmedProjectMutation)
-                return RemoveIntegrationAdmissionRejected(
-                    "Removing CodeDB integration requires explicit project mutation confirmation.");
-            if (!cachedProductStatus.RemovalPreflightPassed)
-            {
-                return RemoveIntegrationAdmissionRejected(
-                    "The cached CodeDB state does not admit integration removal. Refresh the Manager before trying again.");
-            }
-
-            var context = AICodedbPaths.CaptureExecutionContext();
-            var currentAdmission = await Task.Run(() =>
-            {
-                var integrationStatus = AICodedbProjectIntegrationStateStore.Read(context.ProjectRoot);
-                var migrationStatus = AICodedbControlContractMigrationStore.Read(
-                    context.ProjectRoot,
-                    context.PackageRoot);
-                var currentInstanceStatus = AICodedbCurrentInstanceStore.Read(
-                    context.ProjectRoot,
-                    context.PackageRoot);
-                return IsExplicitRemoveIntegrationAdmissionAllowed(
-                    cachedProductStatus,
-                    integrationStatus,
-                    migrationStatus,
-                    currentInstanceStatus,
-                    confirmedProjectMutation);
-            });
-            if (!currentAdmission)
-            {
-                return RemoveIntegrationAdmissionRejected(
-                    "The current project or control-contract state no longer admits integration removal. Refresh the Manager before trying again.");
-            }
-
-            var preflightResult = await Task.Run(() =>
-                AICodedbHostPayloadMaterializer.ReadRemoveIntegrationPreflight(
-                    context, CancellationToken.None));
-            var handoff = AICodedbHostPayloadMaterializer.ReadRemovalPreflightHandoff(preflightResult);
-            if (string.IsNullOrWhiteSpace(handoff))
-            {
-                return RemoveIntegrationAdmissionRejected(
-                    "The removal preflight handoff was missing or invalid; no removal was started.");
-            }
-            var result = await AICodedbHostPayloadMaterializer.RunRemoveIntegrationAsync(context, handoff);
-            if (result != null && result.Succeeded)
-                AICodedbEditorLifecycle.RequestReconcile();
-            return result ?? RemoveIntegrationAdmissionRejected(
-                "The Remove CodeDB Integration command returned no result; no automatic retry was requested.");
+                return Task.FromResult(RemoveIntegrationAdmissionRejected(
+                    "Removing CodeDB integration requires explicit project mutation confirmation."));
+            // Cached UI state is explanatory, never an admission grant. The
+            // same confirmed Remove intent is revalidated by the backend.
+            return RunUninstallCodeDBAsync();
         }
 
         private static AICodedbCommandResult RemoveIntegrationAdmissionRejected(string detail)
         {
             return new AICodedbCommandResult(4, string.Empty, detail, false);
-        }
-
-        private static async Task<AICodedbCommandResult> RunSupervisorCommandWithFallbackAsync(
-            string action,
-            bool confirmedProjectMutation,
-            Func<Task<AICodedbCommandResult>> fallback)
-        {
-            return await RunSupervisorCommandWithFallbackAsync(
-                fallback,
-                () => AICodedbEditorLifecycle.RunSupervisorCommandAsync(
-                    "materialize", action, confirmedProjectMutation));
-        }
-
-        private static async Task<AICodedbCommandResult> RunSupervisorCommandWithFallbackAsync(
-            Func<Task<AICodedbCommandResult>> fallback,
-            Func<Task<AICodedbCommandResult>> supervisorCommand)
-        {
-            var supervisorResult = await supervisorCommand();
-            if (supervisorResult == null)
-            {
-                return new AICodedbCommandResult(
-                    4,
-                    string.Empty,
-                    "The project Supervisor returned no command response; the fallback was not authorized.",
-                    false);
-            }
-
-            if (!supervisorResult.Succeeded
-                && AICodedbEditorLifecycle.IsSupervisorOneShotFallbackAllowed(supervisorResult))
-                return await fallback();
-            return supervisorResult;
         }
 
         /// <summary>
@@ -748,9 +602,9 @@ namespace Rice.AI.Codedb.Editor
             if (readinessFailure != null)
                 return readinessFailure;
 
-            // Generation scripts resolve their provider/watch state from the
-            // selected immutable instance. Without this environment binding
-            // an Editor restart silently falls back to the retired flat path.
+            // ProcessRunner attaches the authenticated selected instance/epoch
+            // as an explicit argument before either transport. The environment
+            // hint below is not authority for modern generation consumers.
             var instanceRoot = string.Empty;
             if (selection.State == AICodedbHostGenerationState.Current)
             {

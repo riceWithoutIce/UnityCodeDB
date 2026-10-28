@@ -1,11 +1,11 @@
 {
-    "schema_version":  1,
-    "managed_by":  "com.rice.ai-codedb",
-    "package_version":  "0.3.0-preview.5",
-    "payload_version":  "poc.51",
-    "payload_sequence":  51,
-    "generation_id":  "poc.51",
-    "generation_relative_path":  "AIWork/.runtime/codedb/host/generations/poc.51",
-    "generation_manifest_sha256":  "469aa9eec66a7585bcb6aea956dd62b3faa254fc7d25541ddfca0994a8bc0776",
-    "bootstrap_protocol":  1
+  "schema_version": 1,
+  "managed_by": "com.rice.ai-codedb",
+  "package_version": "0.3.0-preview.5",
+  "payload_version": "poc.52",
+  "payload_sequence": 52,
+  "generation_id": "poc.52",
+  "generation_relative_path": "AIWork/.runtime/codedb/host/generations/poc.52",
+  "generation_manifest_sha256": "b53deb86a3a908cd15cf5088069a53984527e729335b26d4979522d80f74ef91",
+  "bootstrap_protocol": 1
 }

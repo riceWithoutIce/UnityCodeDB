@@ -1,13 +1,13 @@
 #requires -Version 5.1
 
 [CmdletBinding()]
-param()
+param([string]$ExecutionBinding)
 
 Set-StrictMode -Version Latest
 . "$PSScriptRoot\codedb-project-common.ps1"
 . (Join-Path $PSScriptRoot '..\shared\codedb-mcp-registration-contract.ps1')
 
-$context = Get-ProjectCodedbContext
+$context = Get-ProjectCodedbContext -ExecutionBinding $ExecutionBinding
 $script:hasFailure = $false
 
 function Record-Pass {

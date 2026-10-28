@@ -3,6 +3,7 @@
 Set-StrictMode -Version Latest
 . (Join-Path $PSScriptRoot "..\shared\codedb-machine-provider-contract.ps1")
 . (Join-Path $PSScriptRoot "..\shared\codedb-text-adapter-output-contract.ps1")
+. (Join-Path $PSScriptRoot "..\shared\codedb-execution-binding.ps1")
 
 $script:CodedbMachineProviderCache = $null
 
@@ -59,7 +60,9 @@ function ConvertTo-CodedbProjectSlug {
     return $result
 }
 
-function Get-ProjectCodedbContext {
+# Explicit flat-bootstrap compatibility only; modern entry points never call it.
+# Immutable historical generations retain their original declared contracts.
+function Get-LegacyProjectCodedbContext {
     param(
         [string]$UnityRoot
     )
@@ -102,6 +105,44 @@ function Get-ProjectCodedbContext {
         IgnoreTemplatePath = Join-Path $codedbRoot "codedbignore.example"
         RuntimeConfigTemplatePath = Join-Path $codedbRoot "codedb-mcp.runtime.example.toml"
         GeneratedUnityIgnorePath = Join-Path $unityRoot ".codedbignore"
+    }
+}
+
+function Get-ProjectCodedbContext {
+    param([string]$UnityRoot, [string]$ExecutionBinding)
+
+    $operationalRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
+    $bound = Get-CodedbExecutionBinding -Encoded $ExecutionBinding -GenerationRoot $operationalRoot
+    if (-not [string]::IsNullOrWhiteSpace($UnityRoot) -and -not (Test-CodedbBindingPathEqual $UnityRoot $bound.project_root)) {
+        throw 'Explicit Unity root differs from the admitted execution binding.'
+    }
+    $unityRoot = [IO.Path]::GetFullPath($bound.project_root).TrimEnd('\', '/')
+    $providerRoot = [IO.Path]::GetFullPath($bound.instance_root)
+    $runtimeRoot = Join-Path $unityRoot 'AIWork/.runtime/codedb'
+    $bootstrapRoot = Join-Path $unityRoot 'AIWork/codedb'
+    $projectName = Split-Path -Leaf $unityRoot
+    $projectSlug = ConvertTo-CodedbProjectSlug -Value $projectName
+    $providerRelative = "AIWork/.runtime/codedb/instances/$($bound.instance_id)"
+    $adapterOutput = Get-CodedbTextAdapterOutputContract
+    $adapterRoot = Join-Path $providerRoot $adapterOutput.RootRelativePath
+    [pscustomobject]@{
+        UnityRoot = $unityRoot; ProjectName = $projectName; ProjectSlug = $projectSlug
+        CodedbRoot = $operationalRoot; BootstrapRoot = $bootstrapRoot
+        HostRoot = Join-Path $runtimeRoot 'host'; GenerationId = $bound.generation_id
+        RuntimeRoot = $runtimeRoot; ProviderName = "codedb-$projectSlug-$($bound.instance_id.Substring(0, 8))"
+        InstanceRoot = $providerRoot; InstanceId = $bound.instance_id
+        ProviderRuntimeRelativePath = $providerRelative; ProviderRoot = $providerRoot
+        ProviderConfigRoot = Join-Path $providerRoot 'config'; ProviderIndexRoot = Join-Path $providerRoot 'index'
+        ProviderLogsRoot = Join-Path $providerRoot 'logs'; ProviderTempRoot = Join-Path $providerRoot 'tmp'
+        TextAdapterRoot = $adapterRoot; TextAdapterLogsRoot = Join-Path $providerRoot $adapterOutput.LogsRelativePath
+        TextAdapterTempRoot = Join-Path $providerRoot $adapterOutput.TempRelativePath
+        TextAdapterManifestPath = Join-Path $adapterRoot 'manifest.json'
+        TextAdapterFilesPath = Join-Path $adapterRoot 'files.jsonl'; TextAdapterIndexPath = Join-Path $adapterRoot 'index.jsonl'
+        WrapperScriptPath = Join-Path $bootstrapRoot 'wrapper/codedb-project-wrapper.mjs'
+        IgnoreTemplatePath = Join-Path $operationalRoot 'codedbignore.example'
+        RuntimeConfigTemplatePath = Join-Path $operationalRoot 'codedb-mcp.runtime.example.toml'
+        GeneratedUnityIgnorePath = Join-Path $unityRoot '.codedbignore'
+        ExecutionBinding = $ExecutionBinding; BoundExecution = $bound
     }
 }
 

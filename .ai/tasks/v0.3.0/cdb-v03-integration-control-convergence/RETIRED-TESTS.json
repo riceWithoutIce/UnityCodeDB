@@ -1,0 +1,114 @@
+[
+  {
+    "file": "AICodedbEditorLifecycleTests.cs",
+    "method": "HistoricalRemovalRouting_ColdRepeatedAndExistingLease"
+  },
+  {
+    "file": "AICodedbEditorLifecycleTests.cs",
+    "method": "HistoricalRemovalRouting_PreservesEarlierGuards"
+  },
+  {
+    "file": "AICodedbEditorLifecycleTests.cs",
+    "method": "HistoricalRemovalRouting_OperationalFailureStillRequiresIndependentPreflight"
+  },
+  {
+    "file": "AICodedbEditorLifecycleTests.cs",
+    "method": "HistoricalRemovalRouting_RejectsUntrustedPrerequisiteAndCancellation"
+  },
+  {
+    "file": "AICodedbEditorLifecycleTests.cs",
+    "method": "ReadyCurrentInstance_WithPendingCleanup_SelectsThrottledRetirementOnly"
+  },
+  {
+    "file": "AICodedbEditorLifecycleTests.cs",
+    "method": "ReadyCurrentInstance_WithRetainedOnlyCleanup_DoesNotScheduleRetirement"
+  },
+  {
+    "file": "AICodedbEditorLifecycleTests.cs",
+    "method": "MissingOrUnavailableCurrentInstance_StillRunsFullConvergence"
+  },
+  {
+    "file": "AICodedbEditorLifecycleTests.cs",
+    "method": "CurrentInstanceAvailabilityLoss_RecoversInPlaceInsteadOfDeployingReplacement"
+  },
+  {
+    "file": "AICodedbEditorLifecycleTests.cs",
+    "method": "CurrentInstanceMcpEvidenceBlocked_DoesNotTriggerReplacementDeployment"
+  },
+  {
+    "file": "AICodedbManagerUiTests.cs",
+    "method": "AssertUninstallEntryLocalRouting"
+  },
+  {
+    "file": "AICodedbManagerUiTests.cs",
+    "method": "UninstallEntry_CompleteDesiredStateAlwaysDefersToExistingBackend"
+  },
+  {
+    "file": "AICodedbManagerUiTests.cs",
+    "method": "UninstallEntry_FreshNoOpAndInvalidRefusalRemainLocalWithoutTerminalEvidence"
+  },
+  {
+    "file": "AICodedbManagerUiTests.cs",
+    "method": "UninstallEntry_LocalDecisionReleasesExactSessionWithoutWaitingForWriter"
+  },
+  {
+    "file": "AICodedbManagerUiTests.cs",
+    "method": "RemoveIntegration_AdmissionRequiresExactCachedAndCurrentEvidence"
+  },
+  {
+    "file": "AICodedbEditorLifecycleTests.cs",
+    "method": "ProjectIntegrationState_NoIntegrationOffersFirstInstallWithoutUninstallHistory"
+  },
+  {
+    "file": "AICodedbEditorLifecycleTests.cs",
+    "method": "ProjectIntegrationState_ValidUnicodeRootSuppressesLeaseAndRunsCleanup"
+  },
+  {
+    "file": "AICodedbEditorLifecycleTests.cs",
+    "method": "CurrentUninstalledPendingState_ExposesInstallWithoutEditorLease"
+  },
+  {
+    "file": "AICodedbEditorLifecycleTests.cs",
+    "method": "ProjectIntegrationState_CompleteSuppressesLeaseAndAutomaticCleanup"
+  },
+  {
+    "file": "AICodedbEditorLifecycleTests.cs",
+    "method": "ProjectIntegrationState_RejectsAmbiguousOrInvalidStrictJson"
+  },
+  {
+    "file": "AICodedbEditorLifecycleTests.cs",
+    "method": "ControlContractMigration_UsableStatesPreserveAutomaticConvergenceWithoutAdmissionDryRun"
+  },
+  {
+    "file": "AICodedbEditorLifecycleTests.cs",
+    "method": "ObsoleteInstance_RequiresExactOrphanedControlStateForRemoval"
+  },
+  {
+    "file": "AICodedbEditorLifecycleTests.cs",
+    "method": "ControlContractMigration_ColdStartMissingPrerequisiteTakesPriorityWithoutReinstall"
+  },
+  {
+    "file": "AICodedbEditorLifecycleTests.cs",
+    "method": "ControlContractMigration_TrustedIndependentPrerequisiteMapsBlockedStateWithoutCoordinatorProbe"
+  },
+  {
+    "file": "AICodedbEditorLifecycleTests.cs",
+    "method": "ControlContractMigration_UntrustworthyPrerequisiteEvidenceFailsClosedWithoutReinstall"
+  },
+  {
+    "file": "AICodedbEditorLifecycleTests.cs",
+    "method": "ControlContractMigration_UninstalledKeepsInstallSemanticsWithoutAdmissionDryRun"
+  },
+  {
+    "file": "AICodedbEditorLifecycleTests.cs",
+    "method": "ControlContractMigration_InvalidIntegrationKeepsExistingAttentionWithoutAdmissionDryRun"
+  },
+  {
+    "file": "AICodedbEditorLifecycleTests.cs",
+    "method": "LifecycleSource_UninstalledStatePrecedesEditorLeaseRejection"
+  },
+  {
+    "file": "AICodedbEditorLifecycleTests.cs",
+    "method": "ControlAuthenticationRetry_PublishesBoundedRecoveryWithoutAdmittingProbe"
+  }
+]

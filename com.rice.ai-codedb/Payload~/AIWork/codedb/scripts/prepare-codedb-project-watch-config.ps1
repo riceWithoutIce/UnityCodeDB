@@ -2,6 +2,7 @@
 
 [CmdletBinding()]
 param(
+    [string]$ExecutionBinding,
     [ValidateRange(1, 10)]
     [int]$PollIntervalSeconds = 1
 )
@@ -86,7 +87,7 @@ function Set-TomlSectionValues {
     return $result.ToArray()
 }
 
-$context = Get-ProjectCodedbContext
+$context = Get-ProjectCodedbContext -ExecutionBinding $ExecutionBinding
 Assert-CodedbUnityProject -Context $context
 $providerPaths = Assert-ProjectCodedbProviderFiles -Context $context
 Assert-ProjectCodedbRuntimeConfig -Context $context -ProviderPaths $providerPaths

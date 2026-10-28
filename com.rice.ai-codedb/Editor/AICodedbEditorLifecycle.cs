@@ -971,652 +971,113 @@ namespace Rice.AI.Codedb.Editor
             Func<bool> canContinue,
             CancellationToken cancellationToken)
         {
-            if (cancellationToken.IsCancellationRequested
-                || !canContinue())
-                return null;
-
+            if (cancellationToken.IsCancellationRequested || !canContinue()) return null;
             AICodedbLifecycleEvidence.RecordWork(AICodedbLifecycleWorkKind.FileSystem);
             AICodedbLifecycleEvidence.RecordWork(AICodedbLifecycleWorkKind.FullStatus);
-            var recoveredControlAuthentication = false;
-            var migrationStatus = AICodedbControlContractMigrationStore.Read(
-                context.ProjectRoot,
-                context.PackageRoot);
-            var integrationStatus = AICodedbProjectIntegrationStateStore.Read(context.ProjectRoot, migrationStatus);
-            if (integrationStatus.IsNotIntegrated)
+            AICodedbCommandResult result;
+            AICodedbIntegrationObservation observation;
+            try
             {
-                Interlocked.Exchange(ref _automaticSupervisorStartAllowed, 0);
-                Interlocked.Exchange(ref _leasePrerequisiteCurrent, 0);
-                PublishLifecycleStatusCache(null, AICodedbProductStatusBuilder.Build(integrationStatus, null),
-                    true, default(AICodedbSupervisorSnapshot), default(AICodedbTerminalConvergenceFailure));
-                return LifecycleReconcileResult.WithState(AICodedbProductState.NotIntegrated);
+                result = AICodedbHostPayloadMaterializer.ObserveIntegration(context, cancellationToken);
+                observation = AICodedbIntegrationObservation.Read(result, context);
             }
-            if (migrationStatus.IsTransientAuthenticationFailure
-                && integrationStatus.IsValid && !integrationStatus.IsUninstalled
-                && !AICodedbCurrentInstanceStore.Read(context.ProjectRoot, context.PackageRoot).IsTrustedPrevious)
+            catch (Exception exception)
             {
-                // Authentication uncertainty never admits start, mutation, or a
-                // new lease. Retry the full classifier against the same context.
-                Interlocked.Exchange(ref _automaticSupervisorStartAllowed, 0);
-                Interlocked.Exchange(ref _leasePrerequisiteCurrent, 0);
-                migrationStatus = RetryControlContractAuthentication(
-                    migrationStatus,
-                    () => AICodedbControlContractMigrationStore.Read(context.ProjectRoot, context.PackageRoot),
-                    status => RememberLifecycleProductStatus(status, null),
-                    canContinue,
-                    cancellationToken);
-                if (migrationStatus.IsTransientAuthenticationFailure)
-                    return LifecycleReconcileResult.WithState(AICodedbProductState.NeedsAttention);
-                recoveredControlAuthentication = true;
-                integrationStatus = AICodedbProjectIntegrationStateStore.Read(context.ProjectRoot, migrationStatus);
-            }
-            var currentInstance = AICodedbCurrentInstanceStore.Read(
-                context.ProjectRoot,
-                context.PackageRoot);
-            AICodedbLifecycleEvidence.RecordCurrentInstanceState(currentInstance.State);
-            // Historical selections must be handled even with an existing
-            // lease, before lease admission or the no-reconcile fast path.
-            AICodedbProductStatus historicalStatus;
-            AICodedbCommandResult historicalPrerequisiteResult;
-            if (TryRouteHistoricalRemoval(
-                    integrationStatus, migrationStatus, currentInstance,
-                    () => RememberHostStatusResult(
-                        AICodedbHostPayloadMaterializer.ReadStatus(context, cancellationToken)),
-                    status => WithRemovalPreflight(
-                        context, status, currentInstance, canContinue, cancellationToken),
-                    () =>
-                    {
-                        Interlocked.Exchange(ref _automaticSupervisorStartAllowed, 0);
-                        Interlocked.Exchange(ref _leasePrerequisiteCurrent, 0);
-                        Interlocked.Exchange(ref _currentInstanceAvailabilityRecoveryAttempts, 0);
-                        DeleteEditorLease();
-                    },
-                    canContinue, cancellationToken,
-                    out historicalStatus, out historicalPrerequisiteResult))
-            {
-                if (cancellationToken.IsCancellationRequested || !canContinue())
-                    return null;
-                AICodedbLifecycleEvidence.RecordCurrentInstanceConvergencePlan(
-                    AICodedbCurrentInstanceConvergencePlan.Blocked);
-                AICodedbLifecycleEvidence.RecordPostAdmissionDisposition(
-                    AICodedbPostAdmissionDisposition.ConvergenceBlocked);
-                RememberLifecycleProductStatus(historicalStatus, historicalPrerequisiteResult);
-                return LifecycleReconcileResult.WithState(historicalStatus.State);
-            }
-            var retainedInstanceRoot = Path.Combine(context.ProjectRoot, "AIWork/.runtime/codedb/instances");
-            if (!integrationStatus.IsUninstalled && ShouldBlockUnselectedInstanceConvergence(
-                    currentInstance.State, Directory.Exists(retainedInstanceRoot) || File.Exists(retainedInstanceRoot)))
-            {
-                Interlocked.Exchange(ref _automaticSupervisorStartAllowed, 0);
-                Interlocked.Exchange(ref _leasePrerequisiteCurrent, 0);
-                var retainedStatus = new AICodedbProductStatus(
-                    AICodedbProductState.NeedsAttention,
-                    AICodedbProductLayerState.Unknown, AICodedbProductLayerState.Missing,
-                    AICodedbProductLayerState.Missing, AICodedbProductLayerState.Unavailable,
-                    "An unselected CodeDB instance remains. Review the original Install result and remove the integration before an explicit fresh Install.");
-                retainedStatus = WithRemovalPreflight(context, retainedStatus, currentInstance, canContinue, cancellationToken, true);
-                RememberLifecycleProductStatus(retainedStatus, null);
-                return LifecycleReconcileResult.WithState(AICodedbProductState.NeedsAttention);
-            }
-            if (migrationStatus.BlocksAutomaticStart)
-                Interlocked.Exchange(ref _automaticSupervisorStartAllowed, 0);
-            if (cancellationToken.IsCancellationRequested || !canContinue())
-                return null;
-
-            // The immutable coordinator requires an interactive Editor lease
-            // before it can start. Establish that lease from the read-only
-            // prerequisite DryRun before asking the Supervisor to admit its
-            // first coordinator-backed Probe.
-            var independentPrerequisiteRead = !HasPublishedEditorLease();
-            var independentPrerequisiteCurrent = false;
-            var coordinatorAdmissionAllowed = !independentPrerequisiteRead;
-            var bootstrapWithoutCoordinatorAllowed = false;
-            var coordinatorAdmissionDisposition = independentPrerequisiteRead
-                ? AICodedbCoordinatorAdmissionDisposition.PrerequisiteEvidenceUntrustworthy
-                : AICodedbCoordinatorAdmissionDisposition.ExistingLease;
-            AICodedbCommandResult independentPrerequisiteResult = null;
-            AICodedbProductStatus independentPrerequisiteStatus = default(AICodedbProductStatus);
-            if (independentPrerequisiteRead
-                && integrationStatus.IsValid
-                && !integrationStatus.IsUninstalled)
-            {
-                independentPrerequisiteResult = RememberHostStatusResult(
-                    AICodedbHostPayloadMaterializer.ReadStatus(context, cancellationToken));
-                independentPrerequisiteStatus = AICodedbProductStatusBuilder.Build(
-                    integrationStatus,
-                    independentPrerequisiteResult);
-                AICodedbProductLayerState prerequisite;
-                var prerequisiteEvidenceDisposition = ClassifyIndependentPrerequisiteEvidence(
-                    independentPrerequisiteResult,
-                    independentPrerequisiteStatus,
-                    out prerequisite);
-                AICodedbLifecycleEvidence.RecordPrerequisiteEvidenceDisposition(
-                    prerequisiteEvidenceDisposition);
-                independentPrerequisiteCurrent =
-                    prerequisiteEvidenceDisposition ==
-                    AICodedbPrerequisiteEvidenceDisposition.TrustworthyCurrent;
-                if (!independentPrerequisiteCurrent)
-                {
-                    coordinatorAdmissionDisposition =
-                        prerequisiteEvidenceDisposition ==
-                        AICodedbPrerequisiteEvidenceDisposition.TrustworthyMissing
-                        ? AICodedbCoordinatorAdmissionDisposition.PrerequisiteMissing
-                        : AICodedbCoordinatorAdmissionDisposition.PrerequisiteEvidenceUntrustworthy;
-                }
-                else if (ShouldPublishEditorLeaseAfterPrerequisite(
-                             integrationStatus,
-                             independentPrerequisiteStatus))
-                {
-                    var leaseDisposition = AICodedbCoordinatorAdmissionDisposition.Unknown;
-                    ApplyPrerequisiteGatedLeaseRefresh(
-                        integrationStatus,
-                        independentPrerequisiteStatus,
-                        () => leaseDisposition = TryRefreshEditorLeaseForAdmission(context));
-                    coordinatorAdmissionDisposition = leaseDisposition;
-                }
-                else
-                    coordinatorAdmissionDisposition = AICodedbCoordinatorAdmissionDisposition.IntegrationNotEligible;
-                AICodedbLifecycleEvidence.RecordCoordinatorAdmissionDisposition(
-                    coordinatorAdmissionDisposition);
-                coordinatorAdmissionAllowed = ShouldAttemptCoordinatorAdmission(
-                    true,
-                    independentPrerequisiteCurrent,
-                    HasPublishedEditorLease());
-                bootstrapWithoutCoordinatorAllowed = ShouldContinueInstanceBootstrapWithoutCoordinator(
-                    true,
-                    independentPrerequisiteCurrent,
-                    integrationStatus.State,
-                    coordinatorAdmissionDisposition);
-                if (coordinatorAdmissionAllowed)
-                {
-                    Interlocked.Exchange(ref _leasePrerequisiteCurrent, 1);
-                    Interlocked.Exchange(ref _missingPrerequisiteFingerprint, string.Empty);
-                }
-                else
-                    Interlocked.Exchange(ref _leasePrerequisiteCurrent, 0);
-            }
-            if (cancellationToken.IsCancellationRequested || !canContinue())
-                return null;
-
-            AICodedbLifecycleEvidence.ResetPostAdmissionEvidence();
-            AICodedbLifecycleEvidence.RecordSourceStage("POST_ADMISSION_RESET");
-            AICodedbProductStatus migrationProductStatus;
-            AICodedbCommandResult migrationAdmissionResult;
-            if (TryResolveControlContractMigrationBlock(
-                    integrationStatus,
-                    migrationStatus,
-                    independentPrerequisiteCurrent
-                        ? independentPrerequisiteResult
-                        : null,
-                    () =>
-                    {
-                        if (!coordinatorAdmissionAllowed)
-                            return independentPrerequisiteResult;
-                        var result = RunSupervisorCommand(
-                            context,
-                            "materialize",
-                            "Probe",
-                            cancellationToken);
-                        return cancellationToken.IsCancellationRequested || !canContinue()
-                            ? null
-                            : result;
-                    },
-                    out migrationProductStatus,
-                    out migrationAdmissionResult))
-            {
-                AICodedbLifecycleEvidence.RecordPostAdmissionDisposition(
-                    AICodedbPostAdmissionDisposition.MigrationBlocked);
-                var suppressScheduledMigrationAdmission =
-                    integrationStatus.IsValid
-                    && !integrationStatus.IsUninstalled
-                    && migrationProductStatus.State == AICodedbProductState.NeedsAttention;
-                Interlocked.Exchange(
-                    ref _scheduledMigrationAdmissionBlocked,
-                    suppressScheduledMigrationAdmission ? 1 : 0);
-                Interlocked.Exchange(ref _automaticSupervisorStartAllowed, 0);
-                Interlocked.Exchange(ref _leasePrerequisiteCurrent, 0);
-                if (integrationStatus.IsUninstalled || !integrationStatus.IsValid)
-                    DeleteEditorLease();
-                if (migrationProductStatus.State == AICodedbProductState.MissingPrerequisite
-                    || suppressScheduledMigrationAdmission)
-                {
-                    Interlocked.Exchange(
-                        ref _missingPrerequisiteFingerprint,
-                        CaptureMachinePrerequisiteEvidenceFingerprint(context));
-                }
-                else
-                    Interlocked.Exchange(ref _missingPrerequisiteFingerprint, string.Empty);
-                if (integrationStatus.State == AICodedbProjectIntegrationState.Installed
-                    && migrationStatus.RequiresReinstall)
-                    migrationProductStatus = WithRemovalPreflight(
-                        context, migrationProductStatus, currentInstance, canContinue, cancellationToken);
-                RememberLifecycleProductStatus(migrationProductStatus, migrationAdmissionResult);
-                if (!integrationStatus.IsValid)
-                {
-                    return LifecycleReconcileResult.WithWarning(
-                        AICodedbProductState.NeedsAttention,
-                        "CodeDB project integration desired state is invalid: " + integrationStatus.Detail);
-                }
-                return LifecycleReconcileResult.WithState(migrationProductStatus.State);
-            }
-
-            AICodedbProductStatus obsoleteInstanceProductStatus;
-            AICodedbCommandResult obsoleteInstanceAdmissionResult;
-            if (TryResolveObsoleteInstanceBlock(
-                    integrationStatus,
-                    migrationStatus,
-                    currentInstance,
-                    independentPrerequisiteCurrent
-                        ? independentPrerequisiteResult
-                        : null,
-                    () =>
-                    {
-                        if (!coordinatorAdmissionAllowed)
-                            return independentPrerequisiteResult;
-                        var result = RunSupervisorCommand(
-                            context,
-                            "materialize",
-                            "Probe",
-                            cancellationToken);
-                        return cancellationToken.IsCancellationRequested || !canContinue()
-                            ? null
-                            : result;
-                    },
-                    out obsoleteInstanceProductStatus,
-                    out obsoleteInstanceAdmissionResult))
-            {
-                AICodedbLifecycleEvidence.RecordPostAdmissionDisposition(
-                    AICodedbPostAdmissionDisposition.CurrentInstanceInvalid);
-                Interlocked.Exchange(ref _scheduledMigrationAdmissionBlocked, 1);
-                Interlocked.Exchange(ref _automaticSupervisorStartAllowed, 0);
-                Interlocked.Exchange(ref _leasePrerequisiteCurrent, 0);
-                Interlocked.Exchange(ref _currentInstanceAvailabilityRecoveryAttempts, 0);
-                if (integrationStatus.State == AICodedbProjectIntegrationState.Installed)
-                    obsoleteInstanceProductStatus = WithRemovalPreflight(
-                        context, obsoleteInstanceProductStatus, currentInstance, canContinue, cancellationToken);
-                RememberLifecycleProductStatus(
-                    obsoleteInstanceProductStatus,
-                    obsoleteInstanceAdmissionResult);
-                return LifecycleReconcileResult.WithState(obsoleteInstanceProductStatus.State);
-            }
-
-            if (integrationStatus.IsUninstalled)
-            {
-                Interlocked.Exchange(ref _scheduledMigrationAdmissionBlocked, 0);
                 Interlocked.Exchange(ref _automaticSupervisorStartAllowed, 0);
                 Interlocked.Exchange(ref _leasePrerequisiteCurrent, 0);
                 DeleteEditorLease();
-                var uninstalledStatus = WithRemovalPreflight(context,
-                    AICodedbProductStatusBuilder.Build(integrationStatus, null), currentInstance,
-                    canContinue, cancellationToken, true);
-                if (ShouldRunAutomaticUninstallCleanup(integrationStatus))
-                {
-                    AICodedbLifecycleEvidence.RecordPostAdmissionDisposition(
-                        AICodedbPostAdmissionDisposition.UninstallCleanup);
-                    if (!canContinue())
-                    {
-                        RememberLifecycleProductStatus(
-                            uninstalledStatus);
-                        return LifecycleReconcileResult.WithState(AICodedbProductState.Uninstalled);
-                    }
-                    var cleanupResult = RememberHostStatusResult(
-                        RunSupervisorCommand(context, "materialize", "Upgrade", cancellationToken));
-                    RememberLifecycleProductStatus(
-                        uninstalledStatus);
-                    return cleanupResult.Succeeded
-                        ? LifecycleReconcileResult.WithState(AICodedbProductState.Uninstalled)
-                        : LifecycleReconcileResult.WithWarning(
-                            AICodedbProductState.Uninstalled,
-                            $"CodeDB automatic uninstall cleanup failed: {cleanupResult.GetSummary()} {cleanupResult.StandardError}".Trim());
-                }
-
-                AICodedbLifecycleEvidence.RecordPostAdmissionDisposition(
-                    AICodedbPostAdmissionDisposition.Uninstalled);
-                RememberLifecycleProductStatus(
-                    uninstalledStatus);
-                return LifecycleReconcileResult.WithState(AICodedbProductState.Uninstalled);
+                var blocked = new AICodedbProductStatus(AICodedbProductState.NeedsAttention,
+                    AICodedbProductLayerState.Unknown, AICodedbProductLayerState.Unknown,
+                    AICodedbProductLayerState.Unavailable, "CodeDB integration observation is unconfirmed: " + exception.Message);
+                PublishLifecycleStatusCache(null, blocked, true, null, default(AICodedbTerminalConvergenceFailure));
+                return LifecycleReconcileResult.WithState(blocked.State);
             }
-
-            if (independentPrerequisiteRead
-                && !coordinatorAdmissionAllowed
-                && !bootstrapWithoutCoordinatorAllowed)
+            if (cancellationToken.IsCancellationRequested || !canContinue()) return null;
+            var product = observation.Product;
+            AICodedbLifecycleEvidence.RecordCurrentInstanceConvergencePlan(observation.Plan);
+            AICodedbLifecycleEvidence.RecordPostAdmissionDisposition(ResolvePostAdmissionConvergenceDisposition(observation.Plan));
+            // Runtime eligibility is supplied by the backend. Re-reading the
+            // selected closure below protects lease publication from a changed
+            // pointer; it does not choose a deployment/recovery policy.
+            var runtimeEligible = observation.Integration == "INSTALLED"
+                && observation.Compatibility == "CURRENT"
+                && product.Prerequisite == AICodedbProductLayerState.Current
+                && observation.Plan != AICodedbCurrentInstanceConvergencePlan.Blocked;
+            if (!runtimeEligible)
             {
                 Interlocked.Exchange(ref _automaticSupervisorStartAllowed, 0);
-                if (independentPrerequisiteStatus.State == AICodedbProductState.MissingPrerequisite)
+                Interlocked.Exchange(ref _leasePrerequisiteCurrent, 0);
+                DeleteEditorLease();
+                if (observation.Integration == "INSTALLED")
                 {
-                    Interlocked.Exchange(
-                        ref _missingPrerequisiteFingerprint,
-                        CaptureMachinePrerequisiteEvidenceFingerprint(context));
-                    RememberLifecycleProductStatus(
-                        independentPrerequisiteStatus,
-                        independentPrerequisiteResult);
-                    return LifecycleReconcileResult.WithState(
-                        AICodedbProductState.MissingPrerequisite);
+                    var selected = AICodedbCurrentInstanceStore.Read(context.ProjectRoot, context.PackageRoot);
+                    product = WithRemovalPreflight(context, product, selected, canContinue, cancellationToken,
+                        observation.Compatibility == "CURRENT");
                 }
-
-                var detail = string.IsNullOrWhiteSpace(independentPrerequisiteStatus.Detail)
-                    ? "CodeDB could not establish the current Editor lease before coordinator admission."
-                    : independentPrerequisiteStatus.Detail;
-                var blockedStatus = new AICodedbProductStatus(
-                    AICodedbProductState.NeedsAttention,
-                    independentPrerequisiteStatus.Prerequisite,
-                    independentPrerequisiteStatus.Installed,
-                    independentPrerequisiteStatus.Configured,
-                    independentPrerequisiteStatus.McpAvailable,
-                    detail,
-                    independentPrerequisiteStatus.Command,
-                    AICodedbProductAttentionReason.None,
-                    independentPrerequisiteStatus.DiagnosticDetail);
-                RememberLifecycleProductStatus(blockedStatus, independentPrerequisiteResult);
-                return LifecycleReconcileResult.WithWarning(
-                    AICodedbProductState.NeedsAttention,
-                    detail);
+                PublishLifecycleStatusCache(result, product, true, null, default(AICodedbTerminalConvergenceFailure));
+                return LifecycleReconcileResult.WithState(product.State);
             }
-
-            Interlocked.Exchange(ref _scheduledMigrationAdmissionBlocked, 0);
+            var current = AICodedbCurrentInstanceStore.Read(context.ProjectRoot, context.PackageRoot);
+            if (!current.IsCurrent || current.InstanceId != observation.InstanceId
+                || current.ActivationEpoch != observation.ActivationEpoch)
+            {
+                Interlocked.Exchange(ref _automaticSupervisorStartAllowed, 0);
+                Interlocked.Exchange(ref _leasePrerequisiteCurrent, 0);
+                DeleteEditorLease();
+                return LifecycleReconcileResult.WithWarning(AICodedbProductState.NeedsAttention,
+                    "CodeDB selection changed after observation; no runtime action was admitted.");
+            }
+            Interlocked.Exchange(ref _leasePrerequisiteCurrent, 1);
+            var lease = TryRefreshEditorLeaseForAdmission(context);
+            AICodedbLifecycleEvidence.RecordCoordinatorAdmissionDisposition(lease);
+            if (lease != AICodedbCoordinatorAdmissionDisposition.EditorLeasePublished)
+            {
+                Interlocked.Exchange(ref _automaticSupervisorStartAllowed, 0);
+                return LifecycleReconcileResult.WithWarning(AICodedbProductState.NeedsAttention,
+                    "CodeDB could not publish the authenticated Editor lease: " + lease);
+            }
             Interlocked.Exchange(ref _automaticSupervisorStartAllowed, 1);
-            if (!force
-                && !recoveredControlAuthentication
-                && !BackendNeedsReconcile(context, previousProductState))
+            // The independent management read intentionally had no runtime
+            // evidence. Reach the same backend reader through authenticated
+            // IPC to supply it; do not treat its absence as runtime failure.
+            result = RunSupervisorCommand(context, "materialize", "ObserveIntegration", cancellationToken);
+            if (!result.Succeeded)
             {
-                AICodedbLifecycleEvidence.RecordPostAdmissionDisposition(
-                    AICodedbPostAdmissionDisposition.BackendReconcileNotRequired);
-                if (previousProductState == AICodedbProductState.Ready
-                    && currentInstance.IsCurrent
-                    && IsRemovalPreflightDue(context, currentInstance, true))
+                PublishLifecycleStatusCache(result, product, true, SupervisorBridge.CachedSnapshot,
+                    default(AICodedbTerminalConvergenceFailure));
+                return LifecycleReconcileResult.WithWarning(product.State, result.GetSummary() + " " + result.StandardError);
+            }
+            observation = AICodedbIntegrationObservation.Read(result, context);
+            product = observation.Product;
+            if (observation.Plan == AICodedbCurrentInstanceConvergencePlan.Retire
+                || observation.Plan == AICodedbCurrentInstanceConvergencePlan.RecoverAvailability)
+            {
+                var command = observation.Plan == AICodedbCurrentInstanceConvergencePlan.Retire
+                    ? RunSupervisorCommand(context, "materialize", "Upgrade", cancellationToken)
+                    : RunSupervisorCommand(context, "watcher", "Ensure", cancellationToken);
+                if (cancellationToken.IsCancellationRequested || !canContinue()) return null;
+                // Command completion, handoff and current runtime are separate
+                // facts. Re-observation never replays the preceding mutation.
+                result = RunSupervisorCommand(context, "materialize", "ObserveIntegration", cancellationToken);
+                observation = AICodedbIntegrationObservation.Read(result, context);
+                product = observation.Product;
+                if (!command.Succeeded)
                 {
-                    RefreshCachedLifecycleRemovalPreflight(
-                        context, currentInstance, canContinue, cancellationToken);
+                    PublishLifecycleStatusCache(result, product, true, SupervisorBridge.CachedSnapshot,
+                        default(AICodedbTerminalConvergenceFailure));
+                    return LifecycleReconcileResult.WithWarning(product.State, command.GetSummary() + " " + command.StandardError);
                 }
-                return null;
             }
-
-            if (integrationStatus.State == AICodedbProjectIntegrationState.Invalid)
-            {
-                AICodedbLifecycleEvidence.RecordPostAdmissionDisposition(
-                    AICodedbPostAdmissionDisposition.IntegrationInvalid);
-                Interlocked.Exchange(ref _leasePrerequisiteCurrent, 0);
-                DeleteEditorLease();
-                RememberLifecycleProductStatus(
-                    AICodedbProductStatusBuilder.Build(integrationStatus, null));
-                return LifecycleReconcileResult.WithWarning(
-                    AICodedbProductState.NeedsAttention,
-                    "CodeDB project integration desired state is invalid: " + integrationStatus.Detail);
-            }
-            if (!canContinue())
-                return null;
-            // A fresh project has no selected instance yet. A Probe requires
-            // that Package-owned runtime to exist, so probing first creates a
-            // deterministic exit-4 dead end before the Deploy convergence
-            // branch can publish the initial instance. Reuse the already
-            // admitted prerequisite evidence for this one cold-start path.
-            var skipInitialSupervisorProbe = ShouldSkipInitialSupervisorProbeForBootstrap(
-                bootstrapWithoutCoordinatorAllowed,
-                currentInstance.State);
-            AICodedbCommandResult hostResult;
-            AICodedbProductStatus productStatus;
-            if (skipInitialSupervisorProbe)
-            {
-                hostResult = independentPrerequisiteResult;
-                productStatus = independentPrerequisiteStatus;
-            }
-            else
-            {
-                hostResult = RunSupervisorCommand(
-                    context,
-                    "materialize",
-                    "Probe",
-                    cancellationToken);
-                productStatus = AICodedbProductStatusBuilder.Build(integrationStatus, hostResult);
-                AICodedbLifecycleEvidence.RecordPostAdmissionDisposition(
-                    AICodedbPostAdmissionDisposition.InitialSupervisorProbeEvaluated);
-            }
-            if (productStatus.State == AICodedbProductState.Ready)
-                productStatus = WithRemovalPreflight(
-                    context, productStatus, currentInstance, canContinue, cancellationToken, true);
-            productStatus = RememberLifecycleProductStatus(productStatus, hostResult);
-            AICodedbLifecycleEvidence.RecordSourceStage("INITIAL_PROBE_EVALUATED");
-            AICodedbLifecycleEvidence.RecordPostAdmissionProductLayers(productStatus);
-            var workerResult = LifecycleReconcileResult.WithState(productStatus.State);
-            if (productStatus.State == AICodedbProductState.MissingPrerequisite)
-            {
-                AICodedbLifecycleEvidence.RecordPostAdmissionDisposition(
-                    AICodedbPostAdmissionDisposition.ProbeReportedMissingPrerequisite);
-                Interlocked.Exchange(ref _leasePrerequisiteCurrent, 0);
-                Interlocked.Exchange(
-                    ref _missingPrerequisiteFingerprint,
-                    CaptureMachinePrerequisiteEvidenceFingerprint(context));
-                return workerResult;
-            }
-            if (!ApplyPrerequisiteGatedLeaseRefresh(
-                    integrationStatus,
-                    productStatus,
-                    () =>
-                    {
-                        Interlocked.Exchange(ref _leasePrerequisiteCurrent, 1);
-                        Interlocked.Exchange(ref _missingPrerequisiteFingerprint, string.Empty);
-                        RefreshEditorLeaseForIntegrationState(context);
-                    }))
-            {
-                Interlocked.Exchange(ref _leasePrerequisiteCurrent, 0);
-                return workerResult;
-            }
-            if (!canContinue())
-                return workerResult;
-
-            // Automatic lifecycle convergence is instance-first. The legacy
-            // flat/generation path remains available to diagnostics, but it
-            // must not be selected after a Package reload.
-            if (currentInstance.State == AICodedbCurrentInstanceState.Invalid)
-            {
-                AICodedbLifecycleEvidence.RecordPostAdmissionDisposition(
-                    AICodedbPostAdmissionDisposition.CurrentInstanceInvalid);
-                Interlocked.Exchange(ref _currentInstanceAvailabilityRecoveryAttempts, 0);
-                workerResult.ProductState = AICodedbProductState.NeedsAttention;
-                workerResult.Warning = "CodeDB current instance identity is invalid: " + currentInstance.Detail;
-                RememberLifecycleProductStatus(new AICodedbProductStatus(
-                    AICodedbProductState.NeedsAttention,
-                    productStatus.Prerequisite, productStatus.Installed,
-                    productStatus.Configured, productStatus.McpAvailable,
-                    workerResult.Warning, productStatus.Command,
-                    productStatus.AttentionReason, productStatus.DiagnosticDetail), hostResult);
-                return workerResult;
-            }
-            if (!currentInstance.Present || currentInstance.IsCurrent || currentInstance.IsTrustedPrevious)
-            {
-                var convergencePlan = ResolveCurrentInstanceConvergencePlan(
-                    currentInstance.State,
-                    productStatus,
-                    integrationStatus.CleanupState);
-                AICodedbLifecycleEvidence.RecordSourceStage("CONVERGENCE_PLAN_SELECTED");
-                AICodedbLifecycleEvidence.RecordCurrentInstanceConvergencePlan(convergencePlan);
-                AICodedbLifecycleEvidence.RecordPostAdmissionDisposition(
-                    ResolvePostAdmissionConvergenceDisposition(convergencePlan));
-                if (convergencePlan == AICodedbCurrentInstanceConvergencePlan.Retire)
-                {
-                    AICodedbLifecycleEvidence.RecordSourceStage("RETIRE_UPGRADE");
-                    var retirementResult = RunSupervisorCommand(
-                        context,
-                        "materialize",
-                        "Upgrade",
-                        cancellationToken);
-                    // Retirement output describes historical effects, not the
-                    // selected instance's readiness. Re-observe through the
-                    // same read-only Supervisor route and retain its identity
-                    // binding/freshness; never pin the pre-retirement Ready.
-                    if (cancellationToken.IsCancellationRequested || !canContinue())
-                        return workerResult;
-                    AICodedbCommandResult readinessResult;
-                    productStatus = ObserveProductAfterRetirement(
-                        integrationStatus, retirementResult,
-                        () => RunSupervisorCommand(context, "materialize", "Probe", cancellationToken),
-                        out readinessResult);
-                    if (productStatus.State == AICodedbProductState.Ready)
-                        productStatus = WithRemovalPreflight(
-                            context, productStatus, currentInstance, canContinue, cancellationToken, true);
-                    productStatus = RememberLifecycleProductStatus(productStatus, readinessResult);
-                    AICodedbLifecycleEvidence.RecordSourceStage("RETIRE_REPROBE_EVALUATED");
-                    workerResult.ProductState = productStatus.State;
-                    if (productStatus.State == AICodedbProductState.Ready)
-                        RefreshEditorLeaseForIntegrationState(context);
-                    if (!retirementResult.Succeeded)
-                        workerResult.Warning =
-                            $"CodeDB historical cleanup remains pending: {retirementResult.GetSummary()} {retirementResult.StandardError}".Trim();
-                    return workerResult;
-                }
-                if (convergencePlan == AICodedbCurrentInstanceConvergencePlan.Deploy)
-                {
-                    Interlocked.Exchange(ref _currentInstanceAvailabilityRecoveryAttempts, 0);
-                    if (!canContinue())
-                        return workerResult;
-                    var instanceResult = RunSupervisorCommand(
-                        context,
-                        "materialize",
-                        "Upgrade",
-                        cancellationToken);
-                    productStatus = AICodedbProductStatusBuilder.Build(integrationStatus, instanceResult);
-                    if (productStatus.State == AICodedbProductState.Ready)
-                        productStatus = WithRemovalPreflight(
-                            context, productStatus, currentInstance, canContinue, cancellationToken, true);
-                    productStatus = RememberLifecycleProductStatus(productStatus, instanceResult);
-                    workerResult.ProductState = productStatus.State;
-                    if (!canContinue())
-                        return workerResult;
-                    AICodedbCommandResult verifiedInstanceResult;
-                    var postUpgradeAdmissionDisposition = RunPostUpgradeBootstrapAdmission(
-                        bootstrapWithoutCoordinatorAllowed,
-                        instanceResult.Succeeded,
-                        () => TryRefreshEditorLeaseForAdmission(context),
-                        () => RunSupervisorCommand(
-                            context,
-                            "materialize",
-                            "Probe",
-                            cancellationToken),
-                        out verifiedInstanceResult);
-                    if (bootstrapWithoutCoordinatorAllowed
-                        && instanceResult.Succeeded
-                        && postUpgradeAdmissionDisposition !=
-                        AICodedbCoordinatorAdmissionDisposition.EditorLeasePublished)
-                    {
-                        AICodedbLifecycleEvidence.RecordCoordinatorAdmissionDisposition(
-                            postUpgradeAdmissionDisposition);
-                        var detail =
-                            "CodeDB could not publish the first Editor lease after instance deployment: "
-                            + postUpgradeAdmissionDisposition
-                            + ".";
-                        var blockedStatus = new AICodedbProductStatus(
-                            AICodedbProductState.NeedsAttention,
-                            productStatus.Prerequisite,
-                            productStatus.Installed,
-                            productStatus.Configured,
-                            productStatus.McpAvailable,
-                            detail,
-                            productStatus.Command,
-                            AICodedbProductAttentionReason.None,
-                            string.Empty);
-                        RememberLifecycleProductStatus(blockedStatus, instanceResult);
-                        workerResult.ProductState = AICodedbProductState.NeedsAttention;
-                        workerResult.Warning = detail;
-                        return workerResult;
-                    }
-                    productStatus = AICodedbProductStatusBuilder.Build(integrationStatus, verifiedInstanceResult);
-                    if (productStatus.State == AICodedbProductState.Ready)
-                        productStatus = WithRemovalPreflight(
-                            context, productStatus, currentInstance, canContinue, cancellationToken, true);
-                    productStatus = RememberLifecycleProductStatus(productStatus, verifiedInstanceResult);
-                    workerResult.ProductState = productStatus.State;
-                    if (productStatus.State == AICodedbProductState.Ready)
-                    {
-                        RefreshEditorLeaseForIntegrationState(context);
-                        return workerResult;
-                    }
-                    workerResult.Warning =
-                        $"CodeDB automatic instance convergence failed: {instanceResult.GetSummary()} {instanceResult.StandardError}".Trim();
-                    return workerResult;
-                }
-
-                if (convergencePlan == AICodedbCurrentInstanceConvergencePlan.RecoverAvailability)
-                {
-                    return RecoverCurrentInstanceAvailability(
-                        context,
-                        integrationStatus,
-                        currentInstance,
-                        canContinue,
-                        cancellationToken);
-                }
-
-                Interlocked.Exchange(ref _currentInstanceAvailabilityRecoveryAttempts, 0);
-                RefreshEditorLeaseForIntegrationState(context);
-                return workerResult;
-            }
-            AICodedbLifecycleEvidence.RecordCurrentInstanceConvergencePlan(
-                AICodedbCurrentInstanceConvergencePlan.Blocked);
-            AICodedbLifecycleEvidence.RecordPostAdmissionDisposition(
-                AICodedbPostAdmissionDisposition.ConvergenceBlocked);
-            workerResult.ProductState = AICodedbProductState.NeedsAttention;
-            workerResult.Warning = "CodeDB selected-instance state is unsupported by the v0.3 Supervisor route.";
-            RememberLifecycleProductStatus(new AICodedbProductStatus(
-                AICodedbProductState.NeedsAttention,
-                productStatus.Prerequisite, productStatus.Installed,
-                productStatus.Configured, productStatus.McpAvailable,
-                workerResult.Warning, productStatus.Command,
-                productStatus.AttentionReason, productStatus.DiagnosticDetail), hostResult);
-            return workerResult;
-        }
-
-        internal static bool TryRouteHistoricalRemoval(
-            AICodedbProjectIntegrationStatus integration,
-            AICodedbControlContractMigrationStatus migration,
-            AICodedbCurrentInstanceStatus selected,
-            Func<AICodedbCommandResult> readPrerequisite,
-            Func<AICodedbProductStatus, AICodedbProductStatus> removalPreflight,
-            Action blockOperationalAdmission,
-            Func<bool> canContinue,
-            CancellationToken cancellationToken,
-            out AICodedbProductStatus status,
-            out AICodedbCommandResult prerequisiteResult)
-        {
-            status = default(AICodedbProductStatus);
-            prerequisiteResult = null;
-            if (!selected.IsTrustedPrevious
-                || integration.State != AICodedbProjectIntegrationState.Installed)
-                return false;
-
-            // Historical identity is authenticated by the selection reader.
-            // Operational Supervisor availability does not authorize removal:
-            // the independent backend preflight must still prove it is safe.
-            // This route never grants bootstrap eligibility or a lease.
-            blockOperationalAdmission();
-            if (cancellationToken.IsCancellationRequested || !canContinue())
-                return true;
-            prerequisiteResult = readPrerequisite();
-            if (cancellationToken.IsCancellationRequested || !canContinue())
-                return true;
-            var observed = AICodedbProductStatusBuilder.Build(integration, prerequisiteResult);
-            AICodedbProductLayerState prerequisite;
-            var trustworthy = TryReadTrustworthyPrerequisiteEvidence(
-                prerequisiteResult, observed, out prerequisite);
-            if (!trustworthy || prerequisite != AICodedbProductLayerState.Current)
-            {
-                status = trustworthy && prerequisite == AICodedbProductLayerState.Missing
-                    ? observed
-                    : new AICodedbProductStatus(
-                        AICodedbProductState.NeedsAttention,
-                        AICodedbProductLayerState.Blocked, AICodedbProductLayerState.Blocked,
-                        AICodedbProductLayerState.Blocked, AICodedbProductLayerState.Blocked,
-                        "CodeDB could not verify prerequisites for historical instance removal.",
-                        observed.Command, AICodedbProductAttentionReason.None, selected.Detail);
-                return true;
-            }
-
-            status = new AICodedbProductStatus(
-                AICodedbProductState.NeedsAttention, prerequisite,
-                AICodedbProductLayerState.Blocked, AICodedbProductLayerState.Blocked,
-                AICodedbProductLayerState.Unavailable,
-                "CodeDB previous-v2 identity is retained for diagnostics only. Remove CodeDB Integration, then reinstall the current Package.",
-                observed.Command, AICodedbProductAttentionReason.InstanceIdentityReinstallRequired,
-                selected.Detail);
-            status = removalPreflight(status);
-            return true;
+            if (product.State == AICodedbProductState.Ready)
+                product = WithRemovalPreflight(context, product, current, canContinue, cancellationToken, true);
+            PublishLifecycleStatusCache(result, product, true, SupervisorBridge.CachedSnapshot,
+                default(AICodedbTerminalConvergenceFailure));
+            var completed = LifecycleReconcileResult.WithState(product.State);
+            if (product.State == AICodedbProductState.Starting)
+                completed.RetrySoon = Interlocked.Increment(ref _currentInstanceAvailabilityRecoveryAttempts)
+                    < MaximumCurrentInstanceAvailabilityRecoveryAttempts;
+            else Interlocked.Exchange(ref _currentInstanceAvailabilityRecoveryAttempts, 0);
+            return completed;
         }
 
         internal static AICodedbProductStatus ObserveProductAfterRetirement(
@@ -1733,7 +1194,7 @@ namespace Rice.AI.Codedb.Editor
                 status.AttentionReason,
                 statusDiagnostic,
                 available,
-                status.CleanupSchedulingDisposition);
+                status.CleanupSchedulingDisposition, status.Observation);
         }
 
         internal static bool IsRemovalPreflightAvailable(AICodedbCommandResult result)
@@ -1906,189 +1367,11 @@ namespace Rice.AI.Codedb.Editor
                 migrationStatus.DiagnosticDetail);
         }
 
-        internal static bool TryResolveControlContractMigrationBlock(
-            AICodedbProjectIntegrationStatus integrationStatus,
-            AICodedbControlContractMigrationStatus migrationStatus,
-            Func<AICodedbCommandResult> prerequisiteAdmissionProbe,
-            out AICodedbProductStatus productStatus,
-            out AICodedbCommandResult admissionResult)
-        {
-            return TryResolveControlContractMigrationBlock(
-                integrationStatus,
-                migrationStatus,
-                null,
-                prerequisiteAdmissionProbe,
-                out productStatus,
-                out admissionResult);
-        }
 
-        internal static bool TryResolveControlContractMigrationBlock(
-            AICodedbProjectIntegrationStatus integrationStatus,
-            AICodedbControlContractMigrationStatus migrationStatus,
-            AICodedbCommandResult independentPrerequisiteResult,
-            Func<AICodedbCommandResult> prerequisiteAdmissionProbe,
-            out AICodedbProductStatus productStatus,
-            out AICodedbCommandResult admissionResult)
-        {
-            admissionResult = null;
-            if (migrationStatus.IsUsableForAutomaticStart)
-            {
-                productStatus = default(AICodedbProductStatus);
-                return false;
-            }
 
-            if (integrationStatus.IsUninstalled || !integrationStatus.IsValid)
-            {
-                productStatus = AICodedbProductStatusBuilder.Build(integrationStatus, null);
-                return true;
-            }
 
-            if (migrationStatus.IsTransientAuthenticationFailure)
-            {
-                productStatus = CreateControlAuthenticationStatus(migrationStatus, true);
-                return true;
-            }
 
-            admissionResult = independentPrerequisiteResult
-                              ?? (prerequisiteAdmissionProbe == null
-                                  ? null
-                                  : prerequisiteAdmissionProbe());
-            var prerequisiteStatus = AICodedbProductStatusBuilder.Build(
-                integrationStatus,
-                admissionResult);
-            AICodedbProductLayerState prerequisite;
-            if (!TryReadTrustworthyPrerequisiteEvidence(
-                    admissionResult,
-                    prerequisiteStatus,
-                    out prerequisite))
-            {
-                productStatus = new AICodedbProductStatus(
-                    AICodedbProductState.NeedsAttention,
-                    AICodedbProductLayerState.Blocked,
-                    AICodedbProductLayerState.Blocked,
-                    AICodedbProductLayerState.Blocked,
-                    AICodedbProductLayerState.Blocked,
-                    string.IsNullOrWhiteSpace(prerequisiteStatus.Detail)
-                        ? "CodeDB could not verify the current prerequisite state."
-                        : prerequisiteStatus.Detail,
-                    prerequisiteStatus.Command,
-                    AICodedbProductAttentionReason.None,
-                    migrationStatus.DiagnosticDetail);
-                return true;
-            }
 
-            if (prerequisite == AICodedbProductLayerState.Missing)
-            {
-                productStatus = new AICodedbProductStatus(
-                    AICodedbProductState.MissingPrerequisite,
-                    AICodedbProductLayerState.Missing,
-                    prerequisiteStatus.Installed,
-                    prerequisiteStatus.Configured,
-                    prerequisiteStatus.McpAvailable,
-                    prerequisiteStatus.Detail,
-                    prerequisiteStatus.Command,
-                    AICodedbProductAttentionReason.None,
-                    migrationStatus.DiagnosticDetail);
-                return true;
-            }
-
-            var reason = migrationStatus.RequiresReinstall
-                ? AICodedbProductAttentionReason.ControlContractReinstallRequired
-                : AICodedbProductAttentionReason.ControlContractInvalidOrAmbiguous;
-            productStatus = new AICodedbProductStatus(
-                AICodedbProductState.NeedsAttention,
-                AICodedbProductLayerState.Current,
-                AICodedbProductLayerState.Blocked,
-                AICodedbProductLayerState.Blocked,
-                AICodedbProductLayerState.Blocked,
-                migrationStatus.Detail,
-                default(AICodedbMaterializerCommandStatus),
-                reason,
-                migrationStatus.DiagnosticDetail);
-            return true;
-        }
-
-        internal static bool TryResolveObsoleteInstanceBlock(
-            AICodedbProjectIntegrationStatus integrationStatus,
-            AICodedbControlContractMigrationStatus migrationStatus,
-            AICodedbCurrentInstanceStatus currentInstance,
-            AICodedbCommandResult independentPrerequisiteResult,
-            Func<AICodedbCommandResult> prerequisiteAdmissionProbe,
-            out AICodedbProductStatus productStatus,
-            out AICodedbCommandResult admissionResult)
-        {
-            admissionResult = null;
-            if (currentInstance.State != AICodedbCurrentInstanceState.ObsoleteReinstallRequired)
-            {
-                productStatus = default(AICodedbProductStatus);
-                return false;
-            }
-
-            if (integrationStatus.IsUninstalled || !integrationStatus.IsValid)
-            {
-                productStatus = AICodedbProductStatusBuilder.Build(integrationStatus, null);
-                return true;
-            }
-
-            admissionResult = independentPrerequisiteResult
-                              ?? (prerequisiteAdmissionProbe == null
-                                  ? null
-                                  : prerequisiteAdmissionProbe());
-            var prerequisiteStatus = AICodedbProductStatusBuilder.Build(
-                integrationStatus,
-                admissionResult);
-            AICodedbProductLayerState prerequisite;
-            if (!TryReadTrustworthyPrerequisiteEvidence(
-                    admissionResult,
-                    prerequisiteStatus,
-                    out prerequisite))
-            {
-                productStatus = new AICodedbProductStatus(
-                    AICodedbProductState.NeedsAttention,
-                    AICodedbProductLayerState.Blocked,
-                    AICodedbProductLayerState.Blocked,
-                    AICodedbProductLayerState.Blocked,
-                    AICodedbProductLayerState.Blocked,
-                    "CodeDB could not verify prerequisites for obsolete instance recovery.",
-                    prerequisiteStatus.Command,
-                    AICodedbProductAttentionReason.None,
-                    currentInstance.Detail);
-                return true;
-            }
-
-            if (prerequisite == AICodedbProductLayerState.Missing)
-            {
-                productStatus = new AICodedbProductStatus(
-                    AICodedbProductState.MissingPrerequisite,
-                    AICodedbProductLayerState.Missing,
-                    prerequisiteStatus.Installed,
-                    prerequisiteStatus.Configured,
-                    prerequisiteStatus.McpAvailable,
-                    prerequisiteStatus.Detail,
-                    prerequisiteStatus.Command,
-                    AICodedbProductAttentionReason.None,
-                    currentInstance.Detail);
-                return true;
-            }
-
-            var orphanedLegacySelection =
-                migrationStatus.State == AICodedbControlContractMigrationState.Missing;
-            productStatus = new AICodedbProductStatus(
-                AICodedbProductState.NeedsAttention,
-                AICodedbProductLayerState.Current,
-                AICodedbProductLayerState.Blocked,
-                AICodedbProductLayerState.Blocked,
-                AICodedbProductLayerState.Blocked,
-                orphanedLegacySelection
-                    ? currentInstance.Detail
-                    : "Obsolete instance evidence conflicts with an active control contract. No project changes were made.",
-                default(AICodedbMaterializerCommandStatus),
-                orphanedLegacySelection
-                    ? AICodedbProductAttentionReason.InstanceIdentityReinstallRequired
-                    : AICodedbProductAttentionReason.ControlContractInvalidOrAmbiguous,
-                currentInstance.Detail);
-            return true;
-        }
 
         private static bool TryReadTrustworthyPrerequisiteEvidence(
             AICodedbCommandResult result,
@@ -2389,140 +1672,16 @@ namespace Rice.AI.Codedb.Editor
             return hostStatus.IsCurrent && !availabilityConvergedByUpgrade;
         }
 
-        private static bool BackendNeedsReconcile(
-            AICodedbEditorExecutionContext context,
-            AICodedbProductState lastProductState)
-        {
-            var integrationStatus = AICodedbProjectIntegrationStateStore.Read(context.ProjectRoot);
-            if (ShouldRunAutomaticUninstallCleanup(integrationStatus))
-                return true;
-            if (integrationStatus.IsUninstalled)
-                return false;
-            if (!integrationStatus.IsValid)
-                return false;
-            if (!ShouldInspectBackendForScheduledReconcile(lastProductState))
-                return false;
-            var currentInstance = AICodedbCurrentInstanceStore.Read(context.ProjectRoot, context.PackageRoot);
-            if (!currentInstance.Present)
-                return true;
-            if (currentInstance.IsTrustedPrevious)
-                return false;
-            if (!currentInstance.IsCurrent)
-                return false;
-            AICodedbProductStatus cachedStatus;
-            bool hasCachedStatus;
-            AICodedbCommandResult cachedResult;
-            AICodedbSupervisorSnapshot cachedSnapshot;
-            AICodedbTerminalConvergenceFailure cachedFailure;
-            long cachedRevision;
-            TryGetCachedLifecycleStatus(out cachedResult, out cachedStatus, out hasCachedStatus,
-                out cachedSnapshot, out cachedFailure, out cachedRevision);
-            var cleanupDisposition = hasCachedStatus && cachedStatus.State == AICodedbProductState.Ready
-                ? cachedStatus.CleanupSchedulingDisposition
-                : AICodedbCleanupSchedulingDisposition.Unknown;
-            return ShouldRunInstalledInstanceConvergence(
-                currentInstance.Present,
-                currentInstance.IsCurrent,
-                lastProductState,
-                integrationStatus.CleanupState,
-                cleanupDisposition);
-        }
 
-        internal static bool ShouldRunInstalledInstanceConvergence(
-            bool currentInstancePresent,
-            bool currentInstanceIsCurrent,
-            AICodedbProductState productState,
-            AICodedbProjectCleanupState cleanupState)
-        {
-            return ShouldRunInstalledInstanceConvergence(
-                currentInstancePresent,
-                currentInstanceIsCurrent,
-                productState,
-                cleanupState,
-                AICodedbCleanupSchedulingDisposition.Unknown);
-        }
 
-        internal static bool ShouldRunInstalledInstanceConvergence(
-            bool currentInstancePresent,
-            bool currentInstanceIsCurrent,
-            AICodedbProductState productState,
-            AICodedbProjectCleanupState cleanupState,
-            AICodedbCleanupSchedulingDisposition cleanupDisposition)
-        {
-            // A Ready current instance remains usable while retained effects
-            // wait for their owners to drain. Only an actionable or legacy
-            // Pending disposition enters bounded convergence; it never
-            // redeploys current.
-            if (!currentInstancePresent)
-                return true;
-            if (!currentInstanceIsCurrent)
-                return false;
-            if (productState != AICodedbProductState.Ready)
-                return true;
-            return cleanupState == AICodedbProjectCleanupState.Pending
-                   && cleanupDisposition != AICodedbCleanupSchedulingDisposition.RetainedOnly
-                   && cleanupDisposition != AICodedbCleanupSchedulingDisposition.Unresolved;
-        }
+
+
+
 
         internal static bool ShouldBlockUnselectedInstanceConvergence(
             AICodedbCurrentInstanceState state, bool retainedInstanceRootPresent)
         {
             return state == AICodedbCurrentInstanceState.Missing && retainedInstanceRootPresent;
-        }
-
-        internal static AICodedbCurrentInstanceConvergencePlan ResolveCurrentInstanceConvergencePlan(
-            bool currentInstancePresent,
-            bool currentInstanceIsCurrent,
-            AICodedbProductStatus productStatus)
-        {
-            return ResolveCurrentInstanceConvergencePlan(
-                !currentInstancePresent
-                    ? AICodedbCurrentInstanceState.Missing
-                    : currentInstanceIsCurrent
-                        ? AICodedbCurrentInstanceState.Current
-                        : AICodedbCurrentInstanceState.Invalid,
-                productStatus);
-        }
-
-        internal static AICodedbCurrentInstanceConvergencePlan ResolveCurrentInstanceConvergencePlan(
-            AICodedbCurrentInstanceState currentInstanceState,
-            AICodedbProductStatus productStatus)
-        {
-            return ResolveCurrentInstanceConvergencePlan(
-                currentInstanceState,
-                productStatus,
-                AICodedbProjectCleanupState.Complete);
-        }
-
-        internal static AICodedbCurrentInstanceConvergencePlan ResolveCurrentInstanceConvergencePlan(
-            AICodedbCurrentInstanceState currentInstanceState,
-            AICodedbProductStatus productStatus,
-            AICodedbProjectCleanupState cleanupState)
-        {
-            if (currentInstanceState == AICodedbCurrentInstanceState.Missing)
-                return AICodedbCurrentInstanceConvergencePlan.Deploy;
-            if (currentInstanceState != AICodedbCurrentInstanceState.Current)
-                return AICodedbCurrentInstanceConvergencePlan.Blocked;
-            if (productStatus.State == AICodedbProductState.Ready)
-                return cleanupState == AICodedbProjectCleanupState.Pending
-                    ? productStatus.CleanupSchedulingDisposition == AICodedbCleanupSchedulingDisposition.RetainedOnly
-                        || productStatus.CleanupSchedulingDisposition == AICodedbCleanupSchedulingDisposition.Unresolved
-                        ? AICodedbCurrentInstanceConvergencePlan.None
-                        : AICodedbCurrentInstanceConvergencePlan.Retire
-                    : AICodedbCurrentInstanceConvergencePlan.None;
-            if (productStatus.Prerequisite != AICodedbProductLayerState.Current)
-                return AICodedbCurrentInstanceConvergencePlan.Blocked;
-
-            if (productStatus.Installed == AICodedbProductLayerState.Current
-                && productStatus.Configured == AICodedbProductLayerState.Current)
-            {
-                return productStatus.McpAvailable == AICodedbProductLayerState.Unavailable
-                       || productStatus.McpAvailable == AICodedbProductLayerState.Pending
-                    ? AICodedbCurrentInstanceConvergencePlan.RecoverAvailability
-                    : AICodedbCurrentInstanceConvergencePlan.Blocked;
-            }
-
-            return AICodedbCurrentInstanceConvergencePlan.Deploy;
         }
 
         internal static AICodedbPostAdmissionDisposition ResolvePostAdmissionConvergenceDisposition(
@@ -2543,72 +1702,7 @@ namespace Rice.AI.Codedb.Editor
             }
         }
 
-        private static LifecycleReconcileResult RecoverCurrentInstanceAvailability(
-            AICodedbEditorExecutionContext context,
-            AICodedbProjectIntegrationStatus integrationStatus,
-            AICodedbCurrentInstanceStatus currentInstance,
-            Func<bool> canContinue,
-            CancellationToken cancellationToken)
-        {
-            if (!canContinue())
-                return null;
 
-            AICodedbCommandResult ensureResult;
-            var probeResult = RunWatcherThenAvailability(
-                canContinue,
-                () => RunSupervisorCommand(context, "watcher", "Ensure", cancellationToken),
-                () => RunSupervisorCommand(
-                    context,
-                    "materialize",
-                    "Probe",
-                    cancellationToken),
-                out ensureResult);
-            if (probeResult == null)
-            {
-                if (ensureResult == null || ensureResult.Succeeded || !canContinue())
-                    return null;
-
-                var failedAttempt = Interlocked.Increment(ref _currentInstanceAvailabilityRecoveryAttempts);
-                if (failedAttempt < MaximumCurrentInstanceAvailabilityRecoveryAttempts)
-                {
-                    var retryAfterEnsureFailure = LifecycleReconcileResult.WithState(AICodedbProductState.Starting);
-                    retryAfterEnsureFailure.RetrySoon = true;
-                    return retryAfterEnsureFailure;
-                }
-
-                return LifecycleReconcileResult.WithWarning(
-                    AICodedbProductState.NeedsAttention,
-                    "CodeDB could not restore current-instance availability: "
-                    + $"{ensureResult.GetSummary()} {ensureResult.StandardError}".Trim());
-            }
-
-            var productStatus = AICodedbProductStatusBuilder.Build(integrationStatus, probeResult);
-            if (productStatus.State == AICodedbProductState.Ready)
-                productStatus = WithRemovalPreflight(
-                    context, productStatus, currentInstance, canContinue, cancellationToken, true);
-            productStatus = RememberLifecycleProductStatus(productStatus, probeResult);
-            if (productStatus.IsReady)
-            {
-                Interlocked.Exchange(ref _currentInstanceAvailabilityRecoveryAttempts, 0);
-                RefreshEditorLeaseForIntegrationState(context);
-                return LifecycleReconcileResult.WithState(AICodedbProductState.Ready);
-            }
-
-            var attempt = Interlocked.Increment(ref _currentInstanceAvailabilityRecoveryAttempts);
-            if (attempt < MaximumCurrentInstanceAvailabilityRecoveryAttempts)
-            {
-                var retry = LifecycleReconcileResult.WithState(AICodedbProductState.Starting);
-                retry.RetrySoon = true;
-                return retry;
-            }
-
-            var detail = ensureResult.Succeeded
-                ? productStatus.Detail
-                : $"{ensureResult.GetSummary()} {ensureResult.StandardError}".Trim();
-            return LifecycleReconcileResult.WithWarning(
-                AICodedbProductState.NeedsAttention,
-                "CodeDB could not restore current-instance availability without replacing the instance: " + detail);
-        }
 
         internal static bool ShouldInspectBackendForScheduledReconcile(
             AICodedbProductState lastProductState)
@@ -4047,11 +3141,7 @@ namespace Rice.AI.Codedb.Editor
             return true;
         }
 
-        internal static bool ShouldRunAutomaticUninstallCleanup(AICodedbProjectIntegrationStatus integrationStatus)
-        {
-            return integrationStatus.State == AICodedbProjectIntegrationState.Uninstalled
-                   && integrationStatus.CleanupState == AICodedbProjectCleanupState.Pending;
-        }
+
 
         internal static bool ShouldRefreshEditorLease(
             bool prerequisiteCurrent,
@@ -4084,25 +3174,25 @@ namespace Rice.AI.Codedb.Editor
             }
             if (Volatile.Read(ref _leasePrerequisiteCurrent) == 0)
             {
-                // A Manager can be opened before the first background pass has
-                // published the lease. Reuse the read-only materializer status
-                // as the prerequisite gate so an explicit Start does not lose
-                // a race with Editor initialization.
+                // Management observation does not require a running Supervisor
+                // or publish a lease. The selected binding is rechecked before
+                // this explicit runtime command can admit that lease.
                 try
                 {
-                    var integrationStatus = AICodedbProjectIntegrationStateStore.Read(context.ProjectRoot);
-                    var statusResult = RememberHostStatusResult(
-                        RunSupervisorCommand(context, "materialize", "Probe", CancellationToken.None));
-                    var productStatus = AICodedbProductStatusBuilder.Build(
-                        integrationStatus,
-                        statusResult);
-                    if (!ShouldPublishEditorLeaseAfterPrerequisite(integrationStatus, productStatus))
+                    var statusResult = AICodedbHostPayloadMaterializer.ObserveIntegration(context, CancellationToken.None);
+                    var observation = AICodedbIntegrationObservation.Read(statusResult, context);
+                    var selected = AICodedbCurrentInstanceStore.Read(context.ProjectRoot, context.PackageRoot);
+                    if (observation.Integration != "INSTALLED" || observation.Compatibility != "CURRENT"
+                        || observation.Product.Prerequisite != AICodedbProductLayerState.Current
+                        || observation.Plan == AICodedbCurrentInstanceConvergencePlan.Blocked
+                        || !selected.IsCurrent || selected.InstanceId != observation.InstanceId
+                        || selected.ActivationEpoch != observation.ActivationEpoch)
                     {
-                        detail = productStatus.State == AICodedbProductState.MissingPrerequisite
-                            ? "CodeDB dependencies are still being configured. Complete Configure Dependencies, then try again."
-                            : "The current Editor session is still starting. Wait for CodeDB status to finish loading, then try again.";
+                        detail = observation.Product.Detail;
                         return false;
                     }
+                    PublishLifecycleStatusCache(statusResult, observation.Product, true, null,
+                        default(AICodedbTerminalConvergenceFailure));
                     Interlocked.Exchange(ref _leasePrerequisiteCurrent, 1);
                 }
                 catch (Exception exception)

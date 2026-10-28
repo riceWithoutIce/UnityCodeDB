@@ -2,6 +2,7 @@
 
 [CmdletBinding()]
 param(
+    [string]$ExecutionBinding,
     [ValidateSet("Manual", "Automatic")]
     [string]$Reason = "Manual"
 )
@@ -10,7 +11,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 . "$PSScriptRoot\codedb-project-common.ps1"
 
-$context = Get-ProjectCodedbContext
+$context = Get-ProjectCodedbContext -ExecutionBinding $ExecutionBinding
 Assert-CodedbUnityProject -Context $context
 New-ProjectCodedbTextAdapterRuntime -Context $context
 

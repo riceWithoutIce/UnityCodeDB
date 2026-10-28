@@ -2,13 +2,14 @@
 
 [CmdletBinding()]
 param(
+    [string]$ExecutionBinding,
     [switch]$Force
 )
 
 Set-StrictMode -Version Latest
 . "$PSScriptRoot\codedb-project-common.ps1"
 
-$context = Get-ProjectCodedbContext
+$context = Get-ProjectCodedbContext -ExecutionBinding $ExecutionBinding
 Assert-CodedbUnityProject -Context $context
 New-ProjectCodedbRuntime -Context $context
 Test-ProjectCodedbRuntimeFileOperations -Context $context

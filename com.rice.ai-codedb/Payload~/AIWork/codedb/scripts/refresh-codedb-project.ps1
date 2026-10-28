@@ -2,6 +2,7 @@
 
 [CmdletBinding()]
 param(
+    [string]$ExecutionBinding,
     [switch]$GenerateUnityIgnore,
     [switch]$CleanFirst
 )
@@ -9,7 +10,7 @@ param(
 Set-StrictMode -Version Latest
 . "$PSScriptRoot\codedb-project-common.ps1"
 
-$context = Get-ProjectCodedbContext
+$context = Get-ProjectCodedbContext -ExecutionBinding $ExecutionBinding
 Assert-CodedbUnityProject -Context $context
 Assert-ProjectCodedbWatchCoordinatorStopped -Context $context
 $cleanTargetExists = Test-Path -LiteralPath $context.ProviderIndexRoot

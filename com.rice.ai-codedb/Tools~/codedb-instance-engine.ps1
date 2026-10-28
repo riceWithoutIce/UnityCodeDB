@@ -2568,18 +2568,52 @@ function Update-InstanceCandidateEditorLease {
         -StageRoot (Join-Path $InstanceRoot "tmp")
 }
 
+function New-InstanceExecutionBinding {
+    param($Manifest, [string]$ProjectRoot, [string]$InstanceRoot, [string]$LifecycleId)
+    $document = (Read-BoundedJsonDocument -Path (Join-Path $InstanceRoot 'instance.json') -Label 'execution instance' -MaximumBytes (128 * 1024)).Document
+    $id = Get-RequiredJsonString -Object $document -Name 'instance_id' -Label 'execution instance'
+    $current = Get-ValidatedCurrentInstance -Manifest $Manifest -ProjectRoot $ProjectRoot -AllowMissing
+    $activated = $null -ne $current -and $current.InstanceId -ceq $id
+    if ($activated -and $current.GenerationDisposition -cne 'CURRENT') { throw 'Historical context cannot admit target runtime work.' }
+    $origin = Get-ExactJsonProperty -Object $document -Name 'originating_action' -Label 'execution instance'
+    $binding = [ordered]@{
+        schema_version = 1
+        kind = if ($activated) { 'activated' } else { 'candidate' }
+        project_root = [IO.Path]::GetFullPath($ProjectRoot).TrimEnd('\', '/')
+        project_identity = Get-MaterializerProjectIdentity -ProjectRoot $ProjectRoot
+        instance_root = [IO.Path]::GetFullPath($InstanceRoot).TrimEnd('\', '/')
+        instance_id = $id
+        generation_id = $document.generation_id
+        generation_manifest_sha256 = $document.generation_manifest_sha256
+        runtime_contract_sha256 = $Manifest.RuntimeContractSha256
+        control_contract = ConvertTo-InstanceControlContractDocument -ControlContract $Manifest.ControlContract
+        lifecycle_id = $LifecycleId
+        action_id = if ($null -ne $origin) { $origin.Value.action_id } else { $null }
+        operation_id = if ($null -ne $origin) { $origin.Value.operation_id } else { $null }
+        activation_epoch = if ($activated) { $current.ActivationEpoch } else { $null }
+    }
+    return [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($binding | ConvertTo-Json -Depth 8 -Compress)))
+}
+
 function Invoke-InstancePowerShellScript {
     param(
         [Parameter(Mandatory = $true)][string]$ScriptPath,
         [Parameter(Mandatory = $true)][string]$ProjectRoot,
         [Parameter(Mandatory = $true)][string]$InstanceRoot,
+        [Parameter(Mandatory = $true)]$Manifest,
         [string[]]$Arguments = @(),
         [ValidateRange(1, 600000)][int]$TimeoutMilliseconds = 300000,
         [AllowNull()][scriptblock]$WhileRunning
     )
 
     $powershell = (Get-Command powershell.exe -CommandType Application -ErrorAction Stop).Source
-    $nativeArguments = @("-NoProfile", "-NonInteractive", "-NoLogo", "-ExecutionPolicy", "Bypass", "-File", $ScriptPath) + @($Arguments)
+    $lifecycle = 'candidate-' + (Split-Path -Leaf $InstanceRoot)
+    foreach ($key in @('-LifecycleId', '-ExpectedLifecycleId')) {
+        $position = [Array]::IndexOf($Arguments, $key)
+        if ($position -ge 0 -and $position + 1 -lt $Arguments.Length) { $lifecycle = $Arguments[$position + 1] }
+    }
+    $binding = New-InstanceExecutionBinding -Manifest $Manifest -ProjectRoot $ProjectRoot -InstanceRoot $InstanceRoot -LifecycleId $lifecycle
+    $nativeArguments = @("-NoProfile", "-NonInteractive", "-NoLogo", "-ExecutionPolicy", "Bypass", "-File", $ScriptPath, '-ExecutionBinding', $binding) + @($Arguments)
     $result = Invoke-BoundedNativeProcessWithFileOutput `
         -FilePath $powershell `
         -Arguments $nativeArguments `
@@ -2667,7 +2701,8 @@ function Invoke-InstanceCandidateProbe {
             $probePath,
             "--project-root", $ProjectRoot,
             "--wrapper", $workerTarget,
-            "--instance-root", $InstanceRelativePath
+            "--instance-root", $InstanceRelativePath,
+            "--execution-binding", (New-InstanceExecutionBinding -Manifest $Manifest -ProjectRoot $ProjectRoot -InstanceRoot (Join-Path $ProjectRoot $InstanceRelativePath) -LifecycleId ("candidate-" + (Split-Path -Leaf $InstanceRelativePath)))
         ) `
         -TimeoutMilliseconds 180000 `
         -WhileRunning $WhileRunning
@@ -2823,6 +2858,7 @@ function Write-InstanceCandidateHandoffObservation {
 
 function Complete-InstanceCandidateWatchHandoff {
     param(
+        [Parameter(Mandatory = $true)]$Manifest,
         [Parameter(Mandatory = $true)][string]$ProjectRoot,
         [Parameter(Mandatory = $true)][string]$InstanceRoot,
         [Parameter(Mandatory = $true)][string]$GenerationRoot,
@@ -2841,7 +2877,7 @@ function Complete-InstanceCandidateWatchHandoff {
     }
     $manager = Join-Path $GenerationRoot 'scripts\manage-codedb-project-watch.ps1'
     $HandoffState.Value = 'candidate_releasing'
-    $releaseResult = Invoke-InstancePowerShellScript `
+    $releaseResult = Invoke-InstancePowerShellScript -Manifest $Manifest `
         -ScriptPath $manager -ProjectRoot $ProjectRoot -InstanceRoot $InstanceRoot `
         -Arguments @('-Action', 'Stop', '-ExpectedLifecycleId', $LifecycleId.Value, '-CandidateRelease') `
         -TimeoutMilliseconds 30000 -WhileRunning $WhileRunning
@@ -2884,7 +2920,7 @@ function Complete-InstanceCandidateWatchHandoff {
     $HandoffState.Value = 'candidate_released'
     $LifecycleId.Value = $normalLifecycleId
     $HandoffState.Value = 'normal_starting'
-    $result = Invoke-InstancePowerShellScript `
+    $result = Invoke-InstancePowerShellScript -Manifest $Manifest `
         -ScriptPath $manager -ProjectRoot $ProjectRoot -InstanceRoot $InstanceRoot `
         -Arguments @('-Action', 'Ensure', '-LifecycleId', $normalLifecycleId, '-RequireNewOwner') `
         -WhileRunning $WhileRunning
@@ -2993,12 +3029,12 @@ function New-VerifiedInstanceCandidate {
             $prepare = Join-Path $GenerationRoot "scripts\prepare-codedb-project-runtime.ps1"
             $adapter = Join-Path $GenerationRoot "scripts\build-codedb-project-text-adapter.ps1"
             $manager = Join-Path $GenerationRoot "scripts\manage-codedb-project-watch.ps1"
-            $null = Invoke-InstancePowerShellScript -ScriptPath $prepare -ProjectRoot $ProjectRoot -InstanceRoot $instanceRoot -Arguments @("-Force") -WhileRunning $leaseHeartbeat
+            $null = Invoke-InstancePowerShellScript -Manifest $Manifest -ScriptPath $prepare -ProjectRoot $ProjectRoot -InstanceRoot $instanceRoot -Arguments @("-Force") -WhileRunning $leaseHeartbeat
             if (Copy-PreservedInstanceRuntimeConfig -ProjectRoot $ProjectRoot -PreviousInstance $PreviousInstance -InstanceRoot $instanceRoot -InstanceRelativePath $relativePath) {
-                $null = Invoke-InstancePowerShellScript -ScriptPath $prepare -ProjectRoot $ProjectRoot -InstanceRoot $instanceRoot -WhileRunning $leaseHeartbeat
+                $null = Invoke-InstancePowerShellScript -Manifest $Manifest -ScriptPath $prepare -ProjectRoot $ProjectRoot -InstanceRoot $instanceRoot -WhileRunning $leaseHeartbeat
             }
-            $null = Invoke-InstancePowerShellScript -ScriptPath $adapter -ProjectRoot $ProjectRoot -InstanceRoot $instanceRoot -WhileRunning $leaseHeartbeat
-            $null = Invoke-InstancePowerShellScript `
+            $null = Invoke-InstancePowerShellScript -Manifest $Manifest -ScriptPath $adapter -ProjectRoot $ProjectRoot -InstanceRoot $instanceRoot -WhileRunning $leaseHeartbeat
+            $null = Invoke-InstancePowerShellScript -Manifest $Manifest `
                 -ScriptPath $manager `
                 -ProjectRoot $ProjectRoot `
                 -InstanceRoot $instanceRoot `
@@ -3014,7 +3050,7 @@ function New-VerifiedInstanceCandidate {
             -WhileRunning $(if ($PocFixture) { $null } else { $leaseHeartbeat })
         $null = Write-InstanceAvailabilityEvidence -ProjectRoot $ProjectRoot -InstanceRoot $instanceRoot -InstanceId $instanceId -Probe $probe
         if ($TestFailInstanceCandidate) { throw "Injected candidate verification failure before activation." }
-        Complete-InstanceCandidateWatchHandoff `
+        Complete-InstanceCandidateWatchHandoff -Manifest $Manifest `
             -ProjectRoot $ProjectRoot -InstanceRoot $instanceRoot -GenerationRoot $GenerationRoot `
             -LifecycleId ([ref]$lifecycleId) `
             -HandoffState ([ref]$handoffState) `
@@ -3052,7 +3088,7 @@ function New-VerifiedInstanceCandidate {
                 if (-not $PocFixture) {
                     $manager = Join-Path $GenerationRoot "scripts\manage-codedb-project-watch.ps1"
                     try {
-                        $null = Invoke-InstancePowerShellScript -ScriptPath $manager -ProjectRoot $ProjectRoot -InstanceRoot $instanceRoot -Arguments @("-Action", "Stop", "-ExpectedLifecycleId", $candidateLifecycleId, "-CandidateRelease") -TimeoutMilliseconds 30000
+                        $null = Invoke-InstancePowerShellScript -Manifest $Manifest -ScriptPath $manager -ProjectRoot $ProjectRoot -InstanceRoot $instanceRoot -Arguments @("-Action", "Stop", "-ExpectedLifecycleId", $candidateLifecycleId, "-CandidateRelease") -TimeoutMilliseconds 30000
                         $stopSucceeded = $true
                     } catch {
                         Write-Warning "Candidate-owned watcher cleanup remains pending: $($_.Exception.Message)"
@@ -3824,7 +3860,9 @@ function Get-InstanceManifestExpectedHash {
 function Get-InstanceBootstrapTargets {
     # Fixed direct dependency closure; hashes and source bytes remain manifest-owned.
     return @('AIWork/codedb/wrapper/codedb-project-wrapper.mjs',
-        'AIWork/codedb/shared/codedb-instance-manifest-contract.mjs')
+        'AIWork/codedb/shared/codedb-instance-manifest-contract.mjs',
+        'AIWork/codedb/shared/codedb-execution-binding.mjs',
+        'AIWork/codedb/shared/codedb-execution-binding-contract.json')
 }
 
 function Assert-InstanceBootstrapPublication {
@@ -5797,6 +5835,17 @@ function Invoke-InstanceConvergence {
             -VerifyBeforeCommit $verification
 
         $activationCommitted = $true
+        Set-MaterializerCommandPhase -Phase 'ACTIVATED_HANDOFF'
+        # A pre-commit candidate owner cannot silently become an activated
+        # owner: it has no activation epoch. Release only this operation's
+        # authenticated normal owner, then start it with committed binding.
+        # Failures below retain the committed activation in the existing catch.
+        $activatedLifecycle = $candidate.LifecycleId
+        $activatedHandoff = 'normal_ready'
+        Complete-InstanceCandidateWatchHandoff -Manifest $Manifest `
+            -ProjectRoot $ProjectRoot -InstanceRoot $candidate.InstanceRoot -GenerationRoot $candidate.GenerationRoot `
+            -LifecycleId ([ref]$activatedLifecycle) -HandoffState ([ref]$activatedHandoff)
+        Write-Host '[PHASE ACTIVATED_HANDOFF] READY - committed instance binding and activation epoch admitted by a new normal owner.'
         Set-MaterializerCommandPhase -Phase 'MCP_AVAILABLE'
         Invoke-InstanceStableEntryProbe -ProjectRoot $ProjectRoot
 
@@ -5856,7 +5905,7 @@ function Invoke-InstanceConvergence {
                 if (-not $PocFixture) {
                     try {
                         $manager = Join-Path $candidate.GenerationRoot "scripts\manage-codedb-project-watch.ps1"
-                        $null = Invoke-InstancePowerShellScript -ScriptPath $manager -ProjectRoot $ProjectRoot -InstanceRoot $candidate.InstanceRoot -Arguments @("-Action", "Stop", "-ExpectedLifecycleId", $candidate.LifecycleId, "-CandidateRelease") -TimeoutMilliseconds 30000
+                        $null = Invoke-InstancePowerShellScript -Manifest $Manifest -ScriptPath $manager -ProjectRoot $ProjectRoot -InstanceRoot $candidate.InstanceRoot -Arguments @("-Action", "Stop", "-ExpectedLifecycleId", $candidate.LifecycleId, "-CandidateRelease") -TimeoutMilliseconds 30000
                         $stopSucceeded = $true
                     } catch {
                         Write-Warning "Candidate-owned watcher cleanup remains pending after activation failure: $($_.Exception.Message)"
@@ -5875,7 +5924,9 @@ function Invoke-InstanceConvergence {
         $rollbackUnproven = $originalError.Message.IndexOf(
             "rollback was not proven",
             [StringComparison]::OrdinalIgnoreCase) -ge 0
-        $reasonCode = if ($activationCommitted) {
+        $reasonCode = if ($activationCommitted -and $script:CommandPhase -ceq 'ACTIVATED_HANDOFF') {
+            'INSTANCE_ACTIVATED_HANDOFF_FAILED'
+        } elseif ($activationCommitted) {
             'INSTANCE_STABLE_ENTRY_FAILED'
         } elseif ($originalError.Data['InstanceExecutionObservationIncomplete']) {
             'INSTANCE_EXECUTION_OBSERVATION_INCOMPLETE'
@@ -5896,7 +5947,7 @@ function Invoke-InstanceConvergence {
             -NextAction "Review the original failure and retained or unknown candidate effects before another confirmed project change; no automatic replay is authorized."
         if ($script:RequestedExitCode -ne 0) { throw $originalError }
         $failureDetail = if ($activationCommitted) {
-            "Instance $ActionName activation is COMMITTED but the stable-entry check failed; selected instance and effects are retained. $($originalError.Message)"
+            "Instance $ActionName activation is COMMITTED but phase $($script:CommandPhase) failed; selected instance and effects are retained. $($originalError.Message)"
         } else { "Instance $ActionName failed without selecting an unverified candidate. $($originalError.Message)" }
         Throw-MaterializerError `
             -Message $failureDetail `

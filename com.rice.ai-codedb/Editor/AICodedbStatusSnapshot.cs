@@ -188,24 +188,10 @@ namespace Rice.AI.Codedb.Editor
             var cachedNeedsAttention = productState == AICodedbProductState.NeedsAttention;
             var showChecking = statusRefreshInFlight
                                && productState == AICodedbProductState.Starting;
-            var prerequisiteState = cachedReady
-                ? AICodedbProductLayerState.Current
-                : cachedMissingPrerequisite
-                    ? AICodedbProductLayerState.Missing
-                    : cachedUninstalled || cachedNotIntegrated
-                        ? AICodedbProductLayerState.Unknown
-                        : cachedNeedsAttention
-                            ? AICodedbProductLayerState.Blocked
-                    : AICodedbProductLayerState.Pending;
-            var layerState = cachedReady
-                ? AICodedbProductLayerState.Current
-                : cachedMissingPrerequisite
-                    ? AICodedbProductLayerState.Unknown
-                    : cachedUninstalled || cachedNotIntegrated
-                        ? AICodedbProductLayerState.Unknown
-                        : cachedNeedsAttention
-                            ? AICodedbProductLayerState.Blocked
-                    : AICodedbProductLayerState.Pending;
+            // A headline is not evidence of a child layer. Cached displays use
+            // the backend observation's independent facts or Unknown.
+            var prerequisiteState = hasCachedProductStatus ? cachedProductStatus.Prerequisite : AICodedbProductLayerState.Unknown;
+            var layerState = AICodedbProductLayerState.Unknown;
             var fallbackDetail = cachedReady
                 ? playModeSuspended
                     ? "The last verified Ready result is retained while Play mode is active; live checks resume after Play."
@@ -227,16 +213,15 @@ namespace Rice.AI.Codedb.Editor
                          && !string.IsNullOrWhiteSpace(cachedProductStatus.Detail)
                 ? cachedProductStatus.Detail
                 : fallbackDetail;
-            var runtimeRelativePath = cachedReady
-                ? AICodedbProjectSettings.RuntimeRelativePath
-                : string.Empty;
+            var bound = hasCachedProductStatus ? cachedProductStatus.Observation : null;
+            var runtimeRelativePath = bound != null && bound.InstanceId != null
+                ? AICodedbProjectSettings.InstancesRelativePath + "/" + bound.InstanceId : string.Empty;
             ProjectIntegrationStatus = new AICodedbProjectIntegrationStatus(
                 cachedUninstalled
                     ? AICodedbProjectIntegrationState.Uninstalled
                     : cachedNotIntegrated ? AICodedbProjectIntegrationState.NotIntegrated : AICodedbProjectIntegrationState.Installed,
-                cachedUninstalled
-                    ? AICodedbProjectCleanupState.Complete
-                    : AICodedbProjectCleanupState.None,
+                bound == null ? AICodedbProjectCleanupState.None
+                    : bound.CleanupState == "COMPLETE" ? AICodedbProjectCleanupState.Complete : AICodedbProjectCleanupState.Pending,
                 string.Empty,
                 detail);
             ProductStatus = hasCachedProductStatus
@@ -258,25 +243,20 @@ namespace Rice.AI.Codedb.Editor
                     "Terminal convergence failure",
                     retainedFailure.ReasonCode,
                     retainedFailure.DisplayDetail);
-            CurrentInstanceStatus = cachedReady
+            CurrentInstanceStatus = bound != null && bound.InstanceId != null
                 ? new AICodedbCurrentInstanceStatus(
-                    AICodedbCurrentInstanceState.Current,
-                    "cached-ready",
-                    AICodedbProjectSettings.InstancesRelativePath + "/cached-ready",
-                    string.Empty,
-                    string.Empty,
-                    string.Empty,
-                    string.Empty,
-                    string.Empty,
-                    0,
-                    0,
-                    detail)
+                    bound.Compatibility == "CURRENT" ? AICodedbCurrentInstanceState.Current
+                        : bound.Compatibility == "TRUSTED_PREVIOUS" ? AICodedbCurrentInstanceState.TrustedPrevious : AICodedbCurrentInstanceState.Invalid,
+                    bound.InstanceId, runtimeRelativePath, string.Empty, string.Empty, bound.GenerationId,
+                    string.Empty, string.Empty, 0, 0, detail, activationEpoch: bound.ActivationEpoch)
                 : default(AICodedbCurrentInstanceStatus);
             CurrentInstance = retainedFailure != null
                 ? AICodedbStatusItem.Error(
                     "Current instance",
                     "Needs attention",
                     retainedFailure.DisplayDetail)
+                : bound != null && bound.InstanceId != null
+                    ? CreateCurrentInstanceStatus(CurrentInstanceStatus)
                 : cachedReady
                 ? AICodedbStatusItem.Inactive(
                     "Current instance",
@@ -284,7 +264,13 @@ namespace Rice.AI.Codedb.Editor
                     playModeSuspended ? "Live instance checks resume after Play mode." : fallbackDetail)
                 : CachedUnknown("Current instance", showChecking, detail);
             CoordinatorFailure = CreateCoordinatorFailureStatus(coordinatorFailureCategory);
-            Cleanup = cachedReady
+            Cleanup = bound != null
+                ? bound.CleanupState == "COMPLETE"
+                    ? AICodedbStatusItem.Ok("Background cleanup", "Complete", "Last backend observation.")
+                    : bound.Product.CleanupSchedulingDisposition == AICodedbCleanupSchedulingDisposition.RetainedOnly
+                        ? AICodedbStatusItem.Inactive("Background cleanup", "Retained", bound.CleanupDetail)
+                        : AICodedbStatusItem.Warning("Background cleanup", "Pending", bound.CleanupDetail)
+                : cachedReady
                 ? AICodedbStatusItem.Inactive(
                     "Background cleanup",
                     "Not checked",
@@ -913,7 +899,7 @@ namespace Rice.AI.Codedb.Editor
             {
                 return AICodedbStatusItem.Warning(
                     "Current instance",
-                    "Updating from " + status.GenerationId,
+                    "Migration required: " + status.GenerationId,
                     status.Detail);
             }
             if (status.State == AICodedbCurrentInstanceState.ObsoleteReinstallRequired)

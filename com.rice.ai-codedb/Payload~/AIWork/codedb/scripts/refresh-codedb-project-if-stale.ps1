@@ -1,7 +1,7 @@
 #requires -Version 5.1
 
 [CmdletBinding()]
-param()
+param([string]$ExecutionBinding)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
@@ -23,7 +23,7 @@ function Invoke-CodedbScript {
     $previousErrorActionPreference = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
     try {
-        $output = & $ScriptPath @Arguments 6>&1 2>&1
+        $output = & $ScriptPath -ExecutionBinding $ExecutionBinding @Arguments 6>&1 2>&1
         $exitCode = if ($null -eq $LASTEXITCODE) { 0 } else { $LASTEXITCODE }
     } finally {
         $ErrorActionPreference = $previousErrorActionPreference
@@ -39,7 +39,7 @@ function Invoke-CodedbScript {
     return @($output | ForEach-Object { [string]$_ })
 }
 
-$context = Get-ProjectCodedbContext
+$context = Get-ProjectCodedbContext -ExecutionBinding $ExecutionBinding
 Assert-CodedbUnityProject -Context $context
 
 $freshnessScript = Join-Path $context.CodedbRoot "scripts\check-codedb-project-freshness.ps1"
