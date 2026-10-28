@@ -331,6 +331,13 @@ function buildWatchServiceProfile(root, selectedInstance) {
   };
 }
 
+function buildProjectChildEnvironment(context) {
+  return {
+    RICE_CODEDB_UNITY_ROOT: context.root,
+    RICE_CODEDB_INSTANCE_ROOT: context.selectedInstance.instanceRoot
+  };
+}
+
 function buildDaemonArguments(context, ownerEpoch = context.ownerEpoch) {
   const args = [
     fileURLToPath(import.meta.url),
@@ -2077,7 +2084,7 @@ async function ensureCoordinator(context, operation = null) {
     context.root,
     context.startupTimeoutMs + 5000,
     (child) => queueChildEvidenceCapture(context, operation, process.execPath, args, child),
-    null, operationChildCloseRecorder(context, operation));
+    buildProjectChildEnvironment(context), operationChildCloseRecorder(context, operation));
   if (result.code !== 0) {
     const category = result.timedOut
       ? "STARTUP_TIMEOUT"

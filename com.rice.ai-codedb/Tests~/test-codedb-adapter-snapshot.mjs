@@ -5,6 +5,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import net from 'node:net';
 import readline from 'node:readline';
+import vm from 'node:vm';
 import { spawn } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 const self = fileURLToPath(import.meta.url), pkg = path.resolve(path.dirname(self), '..');
@@ -26,6 +27,7 @@ const sourceHashes = Object.fromEntries([
   'scripts/build-codedb-project-text-adapter.ps1','scripts/probe-codedb-project-text-adapter.ps1',
   'wrapper/codedb-project-instance-worker.mjs','coordinator/codedb-watch-coordinator.mjs'
 ].map(name=>[name,hash(fs.readFileSync(path.join(sourceGeneration,name)))]));
+sourceHashes['Tools~/codedb-project-supervisor.mjs']=hash(fs.readFileSync(path.join(pkg,'Tools~/codedb-project-supervisor.mjs')));
 let root;
 
 function launch(command, args, options = {}) {
@@ -378,6 +380,85 @@ async function ensureCurrent() {
     } finally { states.close(); await stopFixture(f); }
   }
 }
+
+// Execute the normal Supervisor startup functions, not the PS Ensure shortcut
+// or a harness-injected selected-instance environment. Only the admitted context
+// and absent operation record are controlled; actual spawn, daemon launcher,
+// Coordinator, worker, builder, validation and authenticated stop are production.
+async function supervisorPublication(inheritance) {
+  const f=await ensureFixture('supervisor-'+inheritance);
+  await execute(ps,['-NoProfile','-ExecutionPolicy','Bypass','-File',path.join(f.gen,'scripts/prepare-codedb-project-watch-config.ps1')],
+    {cwd:f.project,env:{...process.env,...f.env}});
+  const inventory=directory=>fs.existsSync(directory)?fs.readdirSync(directory,{withFileTypes:true}).flatMap(entry=>{
+    assert.equal(entry.isSymbolicLink(),false);
+    const file=path.join(directory,entry.name);
+    return entry.isDirectory()?inventory(file):[[path.relative(f.project,file),hash(fs.readFileSync(file))]];
+  }).sort(([a],[b])=>a.localeCompare(b)):[];
+  const foreign=path.join(f.project,'AIWork/.runtime/codedb/instances','f'.repeat(32));
+  const legacy=path.join(f.project,'AIWork/.runtime/codedb','codedb-'+path.basename(f.project).toLowerCase());
+  text(path.join(foreign,'adapter/text-index/sentinel'),'FOREIGN_UNCHANGED');
+  text(path.join(legacy,'adapter/text-index/sentinel'),'LEGACY_UNCHANGED');
+  const beforeForeign=inventory(foreign),beforeLegacy=inventory(legacy);
+  const old=await api.decodeSnapshot(f.indexPath);
+  text(path.join(f.project,'Assets/a.shader'),'NEW MARKER'); // Offline; no coordinator exists yet.
+  const inherited={...process.env,TEMP:root,TMP:root,FIXTURE_UNRELATED:'preserve'};
+  for(const key of Object.keys(inherited)) if(/^RICE_CODEDB_(INSTANCE|UNITY)_ROOT$/i.test(key)) delete inherited[key];
+  if(inheritance==='foreign') {
+    inherited.RICE_CODEDB_INSTANCE_ROOT=foreign;
+    inherited.RICE_CODEDB_UNITY_ROOT=path.join(f.project,'foreign-project');
+  }
+  const parentBefore={...inherited};
+  const source=fs.readFileSync(path.join(pkg,'Tools~/codedb-project-supervisor.mjs'),'utf8');
+  const extract=name=>{
+    const lines=source.split(/\r?\n/),start=lines.findIndex(l=>new RegExp(`^(?:async )?function ${name}\\(`).test(l));
+    const end=lines.findIndex((l,i)=>i>start&&/^(?:async )?function |^await main\(/.test(l));
+    assert.ok(start>=0&&end>start,name);return lines.slice(start,end).join('\n');
+  };
+  const names=['ensureCoordinator','runChild','buildProjectChildEnvironment','buildWatchServiceProfile',
+    'createCoordinatorFailure','coordinatorReadinessTimeout','sanitizeCoordinatorFailureCategory',
+    'assertReviewedPath','assertNoRedirectedAncestors','assertInside','isPathInside','pathsEqual'];
+  const sandbox={fs,path,spawn,Buffer,setTimeout,clearTimeout,
+    process:{platform:process.platform,execPath:process.execPath,env:inherited},
+    requestCoordinatorStatus:async()=>null,
+    prepareOperationChildEvidence:async(_context,operation)=>assert.equal(operation,null),
+    queueChildEvidenceCapture:(_context,operation)=>assert.equal(operation,null),
+    operationChildCloseRecorder:(_context,operation)=>{assert.equal(operation,null);return null;},
+    COORDINATOR_FAILURE_CATEGORIES:new Set(['STARTUP_TIMEOUT','LAUNCH_FAILED','UNKNOWN_FAILURE','NONZERO_EXIT'])};
+  const producer=vm.runInNewContext(names.map(extract).join('\n')+'\n({ensureCoordinator,buildWatchServiceProfile})',sandbox);
+  const context={root:f.project,selectedInstance:{instanceRoot:f.instance,generationRoot:f.gen},
+    coordinatorScript:path.join(f.gen,'coordinator/codedb-watch-coordinator.mjs'),
+    coordinatorRuntime:f.runtime,generationId:generation,provider:f.provider,lifecycleId:'s45-fixture',startupTimeoutMs:10000};
+  context.watchService=producer.buildWatchServiceProfile(f.project,context.selectedInstance);
+  const states=eventState(f.statePath);
+  const input={evidence:'CONTRACT_ISOLATED',inheritance,project:f.project,instance:f.instance,
+    foreign,legacy,generation,controlled:['selected context','null operation evidence','initial absent status','synthetic Provider and Editor demand'],
+    production:['ensureCoordinator','runChild','Coordinator start','native daemon launcher','PS worker','PS builder','snapshot validator'],
+    env:{TEMP:root,TMP:root,root_variables:inheritance},network:'none',
+    node:{path:process.execPath,version:process.version,sha256:hash(fs.readFileSync(process.execPath))},
+    powershell:{path:ps,sha256:hash(fs.readFileSync(ps))},
+    native_sha256:hash(fs.readFileSync(path.join(f.gen,'native/win-x64/codedb-daemon-launch.exe'))),source_hashes:sourceHashes};
+  json(path.join(root,'supervisor-input.json'),input);
+  let stopped=false;
+  try {
+    const launchResult=await producer.ensureCoordinator(context);
+    assert.equal(launchResult.action,'started');
+    const state=await states.wait(s=>s.adapter_state==='failed'||(s.adapter_build_count===1&&s.adapter_state==='watching'));
+    assert.equal(state.adapter_state,'watching',state.adapter_last_error);
+    assert.equal(state.adapter_build_attempt_count,1);assert.equal(state.adapter_build_count,1);
+    const result=await query(f);check(result,'FRESH');assert.equal(result.entries[0].text,'NEW MARKER');
+    assert.notEqual(result.freshness.snapshot_id,old.header.snapshot_id);
+    assert.equal(result.freshness.snapshot_id,state.adapter_last_build_id);
+    assert.deepEqual(inventory(foreign),beforeForeign);assert.deepEqual(inventory(legacy),beforeLegacy);
+    assert.deepEqual(inherited,parentBefore,'Supervisor must not mutate its inherited environment');
+    const status=await rpc(f,{...state,statePath:f.statePath},'status');assert.equal(status.ok,true);
+    const stop=await stopFixture(f);assert.match(stop.stdout,/"action"\s*:\s*"stopped"/);stopped=true;
+    receipt('Supervisor-real-publication-'+inheritance,{build_attempts:1,build_completions:1,
+      snapshot_id:result.freshness.snapshot_id,foreign_unchanged:true,legacy_unchanged:true,
+      inherited_environment_unchanged:true,cleanup:'authenticated Coordinator stop'});
+  } finally {states.close();if(!stopped)await stopFixture(f);}
+}
+const supervisorAbsent=()=>supervisorPublication('absent');
+const supervisorForeign=()=>supervisorPublication('foreign');
 async function startupFailure() {
   const f=await ensureFixture('startup-failure'), old=fs.readFileSync(f.indexPath);
   text(path.join(f.project,'Assets/a.shader'),Buffer.from([0xff]));
@@ -407,8 +488,8 @@ async function probeRead() {
   const assessed=await api.assessSnapshot({root:f.project,indexPath:f.indexPath},{limits:{query_entries:1}});check(assessed,'UNKNOWN','VALIDATION_BUDGET_EXCEEDED');receipt('startup-assessment-budget-does-not-attest-fresh');
 }
 
-const scenarios={codec,atomic,coordinator,ensureChanged,ensureCurrent,startupFailure,probeRead};
-const scenarioDirectories={codec:'c',atomic:'a',coordinator:'w',ensureChanged:'e',ensureCurrent:'u',startupFailure:'f',probeRead:'r'};
+const scenarios={codec,atomic,coordinator,ensureChanged,ensureCurrent,startupFailure,probeRead,supervisorAbsent,supervisorForeign};
+const scenarioDirectories={codec:'c',atomic:'a',coordinator:'w',ensureChanged:'e',ensureCurrent:'u',startupFailure:'f',probeRead:'r',supervisorAbsent:'s',supervisorForeign:'v'};
 const mode=process.argv[2];
 if(mode==='--scenario') {
   root=path.resolve(process.argv[4]); fs.mkdirSync(root,{recursive:true});

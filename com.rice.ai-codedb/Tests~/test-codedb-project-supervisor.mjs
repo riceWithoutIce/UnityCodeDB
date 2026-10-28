@@ -193,6 +193,7 @@ if (process.argv[2] === "--query-readiness-contract-fixture") {
     "updateReadiness","coordinatorServiceMismatch","coordinatorProcessMayBeAlive","ensureCoordinator",
     "createCoordinatorFailure","coordinatorReadinessTimeout","sanitizeCoordinatorFailureCategory","pathsEqual",
     "assertReviewedPath","assertNoRedirectedAncestors","assertInside","isPathInside","isFile","isDirectory","realDirectory",
+    "buildProjectChildEnvironment",
     "validId","positiveInt","canonicalPipeIdentityPath","hash"];
   const sandbox = {fs,path,crypto,Buffer,START_TIMEOUT_MS:30000,OPERATIONAL_READINESS_SCHEMA_VERSION:1,
     process:{platform:process.platform,execPath:process.execPath,kill:pid=>{if(pid===999999)throw Object.assign(new Error("gone"),{code:"ESRCH"});}},
@@ -204,14 +205,14 @@ if (process.argv[2] === "--query-readiness-contract-fixture") {
     prepareOperationChildEvidence:async(...args)=>{admissions.push(args);},
     operationChildCloseRecorder:()=>null,
     queueChildEvidenceCapture:(...args)=>captures.push(args),
-    runChild:async(command,args,cwd,timeout,capture)=>{launches.push({command,args,cwd,timeout});capture({pid:123});return launchResult;}};
+    runChild:async(command,args,cwd,timeout,capture,environment)=>{launches.push({command,args,cwd,timeout,environment});capture({pid:123});return launchResult;}};
   // Use the production filename constants required by the real context builder.
   for(const name of ["STATE_NAME","LOCK_NAME","OPERATION_NAME","OPERATION_HISTORY_NAME","ACTION_OPERATION_NAME",
     "TAKEOVER_CLAIM_NAME","EVENT_NAME","ERROR_NAME"]) {
     sandbox[name]=JSON.parse(supervisorSource.match(new RegExp(`^const ${name} = (.*);$`,"m"))[1]);
   }
   const producer = vm.runInNewContext(names.map(name=>extract(supervisorSource,name)).join("\n")
-    + "\n({buildContext,ensureCoordinator,resolveOperationalReadiness,publishOperationalReadiness,updateReadiness})", sandbox);
+    + "\n({buildContext,ensureCoordinator,resolveOperationalReadiness,publishOperationalReadiness,updateReadiness,buildProjectChildEnvironment})", sandbox);
   const context = producer.buildContext({root:project,runtime,packageRoot,provider:process.execPath,lifecycleId:"lifecycle"});
   assert.equal(context.providerConfig,path.join(selected.instanceRoot,"config/codedb-mcp.toml"),"Formal CLI config preserved");
   const service = context.watchService;
@@ -232,6 +233,12 @@ if (process.argv[2] === "--query-readiness-contract-fixture") {
   assert.equal(launches.length,1);assert.equal(admissions.length,1);assert.equal(captures.length,1);
   const launch=launches[0]; const options=Object.fromEntries(Array.from({length:(launch.args.length-2)/2},(_,i)=>launch.args.slice(2+i*2,4+i*2)));
   assert.equal(launch.command,process.execPath);assert.equal(launch.cwd,project);
+  assert.equal(launch.environment.RICE_CODEDB_UNITY_ROOT, project);
+  assert.equal(launch.environment.RICE_CODEDB_INSTANCE_ROOT, selected.instanceRoot,
+    "Coordinator startup must inherit the selected instance root");
+  const environment = producer.buildProjectChildEnvironment(context);
+  assert.equal(environment.RICE_CODEDB_UNITY_ROOT, project);
+  assert.equal(environment.RICE_CODEDB_INSTANCE_ROOT, selected.instanceRoot);
   assert.equal(launch.args[0],path.join(selected.generationRoot,"coordinator/codedb-watch-coordinator.mjs"));
   assert.equal(launch.args[1],"start");
   for(const [name,value] of Object.entries({"--generation-id":selected.generationId,"--root":project,"--provider":process.execPath,
