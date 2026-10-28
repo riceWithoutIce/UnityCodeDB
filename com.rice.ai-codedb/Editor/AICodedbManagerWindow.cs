@@ -659,10 +659,8 @@ namespace Rice.AI.Codedb.Editor
             using (var observationLifetime = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
             try
             {
-                var observation = AICodedbStatusSnapshot.RefreshAsync(
-                    context,
-                    hostPayloadResult,
-                    observationLifetime.Token);
+                var observation = AICodedbEditorLifecycle.RefreshIntegrationStatusAsync(
+                    context, observationLifetime.Token);
                 if (await Task.WhenAny(observation, Task.Delay(5000, cancellationToken)) != observation)
                 {
                     observationLifetime.Cancel();
@@ -673,7 +671,7 @@ namespace Rice.AI.Codedb.Editor
                     disposition = AICodedbManagerStatusRefreshDisposition.Cancelled;
                     return false;
                 }
-                var snapshot = await observation;
+                var accepted = await observation;
                 if (this == null
                     || windowStatusGeneration != _windowStatusGeneration
                     || !IsSameStatusContext(_executionContext, context)
@@ -701,7 +699,8 @@ namespace Rice.AI.Codedb.Editor
                     return false;
                 }
 
-                ApplyStatusSnapshot(snapshot, true, false);
+                if (!accepted || !TryApplyCachedLifecycleStatus())
+                    return false;
                 await RefreshRetainedEffectsAsync(context, windowStatusGeneration, cancellationToken);
                 disposition = AICodedbManagerStatusRefreshDisposition.Completed;
             }
@@ -3613,8 +3612,6 @@ namespace Rice.AI.Codedb.Editor
             // Recovery remains visible as history and keeps mutation admission
             // blocked, but is not a current product-status classification.
             return phase != AICodedbUserActionPhase.Recovery && (presentation.IsRunning
-                   || (phase == AICodedbUserActionPhase.Completed
-                       && presentation.State == AICodedbStatusState.Warning)
                    || (phase == AICodedbUserActionPhase.Failed && !hasFreshProductState));
         }
 

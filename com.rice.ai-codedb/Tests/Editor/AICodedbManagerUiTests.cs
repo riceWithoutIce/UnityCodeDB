@@ -1947,7 +1947,7 @@ namespace Rice.AI.Codedb.Editor.Tests
         }
 
         [Test]
-        public void ManagerStatusOverride_PreservesRunningAndTerminalPresentation()
+        public void ManagerStatusOverride_PreservesRunningAndFailureButKeepsCompletedWarningInHistory()
         {
             var status = new AICodedbUserActionStatus();
             status.Start("Install CodeDB", 0d);
@@ -1956,7 +1956,7 @@ namespace Rice.AI.Codedb.Editor.Tests
             status.Complete(new AICodedbCommandResult(0, string.Empty, string.Empty, false),
                 AICodedbProductState.NeedsAttention, true, 2d);
             Assert.That(AICodedbManagerWindow.ShouldOverrideProductStatus(status.Phase,
-                status.BuildPresentation(2d), status.HasFreshProductState), Is.True);
+                status.BuildPresentation(2d), status.HasFreshProductState), Is.False);
             status.Complete(new AICodedbCommandResult(4, string.Empty, "failed", false),
                 AICodedbProductState.Starting, false, 3d);
             Assert.That(AICodedbManagerWindow.ShouldOverrideProductStatus(status.Phase,

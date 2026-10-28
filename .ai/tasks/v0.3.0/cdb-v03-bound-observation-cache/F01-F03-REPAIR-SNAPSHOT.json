@@ -1,0 +1,132 @@
+{
+  "task": "cdb-v03-bound-observation-cache",
+  "repair": "F01-F03",
+  "baseline_snapshot": ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/SOURCE-SNAPSHOT.json",
+  "baseline_verification": ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/VERIFICATION.md",
+  "checkout": "G:\\RiceProgram\\UnityCodeDB\\.worktrees\\cdb-v03-install-quarantine-admission",
+  "branch": "codex/install-quarantine-admission",
+  "base": "9f76fd1ea56d22025f7720ba7af9f3ceba77332c",
+  "generated_at_utc": "2026-10-28T10:35:46.5220775Z",
+  "model": "inherited gpt-6.1-sol / Max, no override",
+  "files": [
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-project-supervisor.mjs",
+      "sha256": "b35c79528d0b292733c3f7093ef193d8344826917df7b2cb5689414665151038"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-integration-control.ps1",
+      "sha256": "d6c8a4c9401fee05f68e7ff90200a6491d734f603ff9607cc07fb30fa4daa681"
+    },
+    {
+      "path": "com.rice.ai-codedb/Editor/AICodedbIntegrationObservation.cs",
+      "sha256": "312a5e9d4b9eb371f2314cec117230d5a595edf44f1390335132a3b5cf67fc2c"
+    },
+    {
+      "path": "com.rice.ai-codedb/Editor/AICodedbSupervisorBridge.cs",
+      "sha256": "ff29a3361822d48221d972e69282dd66db8c338eeaa24f31b0bcc68299877ee5"
+    },
+    {
+      "path": "com.rice.ai-codedb/Editor/AICodedbEditorLifecycle.cs",
+      "sha256": "b1d7af94c0a5b4eb0fa81eef434d8116fde7653cc886c62af617220cdf73d557"
+    },
+    {
+      "path": "com.rice.ai-codedb/Editor/AICodedbManagerWindow.cs",
+      "sha256": "604610f37fe1f0059a6a26f62a4bd624de71bda9edc78f421543842b286e61bf"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests/Editor/AICodedbIntegrationObservationTests.cs",
+      "sha256": "0530ea9c7c831d8c40b0b0696ed1c21999f9e198f72e35a6ff97b302002b2288"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests/Editor/AICodedbManagerUiTests.cs",
+      "sha256": "5898ed8687591ccbcbce5549efa31d47be340732fc82dc62eb5142fc8bd184d8"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests~/test-codedb-project-supervisor.mjs",
+      "sha256": "c288dbac127c5b181a17a8c1d92c6d00128c9e462a3996637b068fc23f793217"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests~/test-codedb-integration-plan.ps1",
+      "sha256": "213610909d0b551db371251e347ca104a2caa7e31d9cb4fbf2f3bfae3b7b2c50"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/assembled-classifier.ps1",
+      "sha256": "1f09e472bd1758d72cb2122489ee3c5b81ea9c1d94340f6afae1ff17655572c2"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/assembled-host.ps1",
+      "sha256": "8e533fb64c2fa5b96e8eef61202ff28fdcdde1a34255ef92f7b147ab424389d4"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/assembled-unity-boundary.cs",
+      "sha256": "c90bf27752cb62e76ee1683407fb331316c3b1d06f441666654189b23b319f6b"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/assembled-consumer.cs",
+      "sha256": "b392c6a8c950726dba2393f48b70163da49efe0ba043adcdaa0376634732105a"
+    }
+  ],
+  "evidence": [
+    {
+      "path": ".artifacts/tests/bound-observation-assembled-repair-01/result.json",
+      "sha256": "d7974dec16862af130bd3de889768700fa51da9197d5720cc13c85c2e929d3b8",
+      "status": "PASS",
+      "class": "ASSEMBLED_ISOLATED"
+    },
+    {
+      "path": ".artifacts/tests/candidate-handoff/repair-compile-01/result.json",
+      "sha256": "e742718057fa8214fc3144aafb4e002108024aa95254460528b29660c383b5c4",
+      "status": "PASS",
+      "class": "STATIC_COMPILE"
+    },
+    {
+      "path": ".artifacts/tests/bound-observation-assembled-repair-01/consumer-result.json",
+      "sha256": "a06eea90c94d33d5984afeb5bd83d6ab394df823e1ce6a94ecad5f9b1bec576b",
+      "status": "PASS",
+      "class": "ACTUAL_COMPILED_CONSUMER"
+    }
+  ],
+  "assembled_input": ".artifacts/tests/bound-observation-assembled-repair-01/producer-input.json",
+  "limits": [
+    "Unity editor, NUnit, real Provider/MCP/UI, Test7/Test8, lease repair, generation, packaging and delivery were not run.",
+    "Application native calls are isolated by an explicit test-host boundary; actual Editor production sources and cache/Manager consumers execute unchanged.",
+    "Synthetic lower installation/provider facts and controlled expiry clock are declared in consumer result.",
+    "No commit, stage, push, reset, clean or deletion of protected history."
+  ],
+  "git_status": [
+    " M com.rice.ai-codedb/Editor/AICodedbEditorLifecycle.cs",
+    " M com.rice.ai-codedb/Editor/AICodedbIntegrationObservation.cs",
+    " M com.rice.ai-codedb/Editor/AICodedbManagerWindow.cs",
+    " M com.rice.ai-codedb/Editor/AICodedbSupervisorBridge.cs",
+    " M com.rice.ai-codedb/Tests/Editor/AICodedbIntegrationObservationTests.cs",
+    " M com.rice.ai-codedb/Tests/Editor/AICodedbManagerUiTests.cs",
+    " M com.rice.ai-codedb/Tests~/test-codedb-integration-plan.ps1",
+    " M com.rice.ai-codedb/Tests~/test-codedb-project-supervisor.mjs",
+    " M com.rice.ai-codedb/Tools~/codedb-integration-control.ps1",
+    " M com.rice.ai-codedb/Tools~/codedb-project-supervisor.mjs",
+    "?? .ai/tasks/v0.3.0/cdb-v0.3-p0-s45-adapter-snapshot/POC50-TEST7-CONTROLLED-REMOVAL-RESULT.md",
+    "?? .ai/tasks/v0.3.0/cdb-v0.3-p0-s45-adapter-snapshot/POC50-TEST7-DELIVERY-RESULT.md",
+    "?? .ai/tasks/v0.3.0/cdb-v0.3-p0-s45-adapter-snapshot/POC50-TEST7-DISK-BASELINE.json",
+    "?? .ai/tasks/v0.3.0/cdb-v0.3-p0-s45-adapter-snapshot/POC50-TEST7-MIGRATION-CHECK.md",
+    "?? .ai/tasks/v0.3.0/cdb-v0.3-p0-s45-adapter-snapshot/POC50-TEST7-REAL-ACCEPTANCE-PLAN.md",
+    "?? .ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/",
+    "?? .ai/tasks/v0.3.0/cdb-v03-f1-publication-instance-root/DELIVERY-RESULT.md",
+    "?? .ai/tasks/v0.3.0/cdb-v03-f1-publication-instance-root/EXPORT-RESULT.md",
+    "?? .ai/tasks/v0.3.0/cdb-v03-f1-publication-instance-root/ROUTE-REASSESSMENT.md",
+    "?? .ai/tasks/v0.3.0/cdb-v03-f1-publication-instance-root/deliver-poc51-test7.ps1",
+    "?? .ai/tasks/v0.3.0/cdb-v03-integration-control-convergence/EXPORT-RESULT.md",
+    "?? .ai/tasks/v0.3.0/cdb-v03-integration-control-convergence/TEST7-DELIVERY-BASELINE.json",
+    "?? .ai/tasks/v0.3.0/cdb-v03-integration-control-convergence/TEST7-DELIVERY-PLAN.md",
+    "?? .ai/tasks/v0.3.0/cdb-v03-integration-control-convergence/TEST7-DELIVERY-RESULT.md",
+    "?? .ai/tasks/v0.3.0/cdb-v03-integration-control-convergence/TEST7-MIGRATION-OBSERVATION.md",
+    "?? .ai/tasks/v0.3.0/cdb-v03-integration-control-convergence/TEST8-CLEAN-BASELINE.json",
+    "?? .ai/tasks/v0.3.0/cdb-v03-integration-control-convergence/TEST8-DELIVERY-PLAN.md",
+    "?? .ai/tasks/v0.3.0/cdb-v03-integration-control-convergence/TEST8-DELIVERY-RESULT.md",
+    "?? .ai/tasks/v0.3.0/cdb-v03-integration-control-convergence/TEST8-READY-UNCONFIRMED-OBSERVATION.md",
+    "?? .ai/tasks/v0.3.0/cdb-v03-integration-control-convergence/deliver-poc52-test7.ps1",
+    "?? .ai/tasks/v0.3.0/cdb-v03-integration-control-convergence/deliver-poc52-test8.ps1",
+    "?? .ai/tasks/v0.3.0/cdb-v03-integration-control-convergence/verify-exact-artifact.mjs",
+    "?? .ai/tasks/v0.3.0/cdb-v03-runtime-manager-reload/",
+    "?? .ai/tasks/v0.3.0/cdb-v03-selected-instance-client-acceptance/"
+  ]
+}

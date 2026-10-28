@@ -18,7 +18,7 @@ function Get-IntegrationObservation {
     param($Manifest, [string]$ProjectRoot)
 
     $observation = [ordered]@{
-        schema_version = 1
+        schema_version = 2
         managed_by = 'com.rice.ai-codedb'
         project_identity = (Get-MaterializerProjectIdentity -ProjectRoot $ProjectRoot)
         target = [ordered]@{ package_version = $Manifest.PackageVersion; generation_id = $Manifest.GenerationId; runtime_contract_sha256 = $Manifest.RuntimeContractSha256 }
@@ -30,7 +30,7 @@ function Get-IntegrationObservation {
         integration = 'UNRESOLVED'
         compatibility = 'UNRESOLVED'
         operation = $null
-        runtime = [ordered]@{ state = 'NOT_EVALUATED'; observation_id = $null; observed_at_utc = $null; reason = 'Runtime not evaluated.' }
+        runtime = [ordered]@{ state = 'NOT_EVALUATED'; observation_id = $null; observed_at_utc = $null; evidence = $null; reason = 'Runtime not evaluated.' }
         cleanup = [ordered]@{ state = 'PENDING'; disposition = 'Unresolved'; state_id = $null; detail = '' }
         prerequisite = 'Unknown'
         installed = 'Unknown'
@@ -118,12 +118,13 @@ function Get-IntegrationObservation {
         $observation.mcp_available = if ($readiness.McpAvailable) { 'Current' } elseif ($readiness.RuntimeTransitional) { 'Pending' } else { 'Unavailable' }
         $observation.runtime.reason = $readiness.Reason
         $observation.detail = $readiness.Reason
-        if ($null -ne $readiness.OperationalObservation) {
+        if ($null -ne $readiness.OperationalObservation -and $readiness.OperationalObservation.Present) {
             $operational = $readiness.OperationalObservation
             $observation.runtime.state = if ($readiness.Ready) { 'READY' } elseif ($operational.State -ceq 'starting') { 'STARTING' } elseif ($operational.State -ceq 'stopping') { 'STOPPING' } else { 'UNAVAILABLE' }
             $document = $operational.Json | ConvertFrom-Json
             $observation.runtime.observation_id = $document.observation_id
             $observation.runtime.observed_at_utc = $document.observed_at_utc
+            $observation.runtime.evidence = $document
         }
         $cleanup = Get-VersionedInstanceRetirementCleanupState -ProjectRoot $ProjectRoot -Manifest $Manifest
         if ($desired.CleanupState -ceq 'PENDING') { $cleanup = 'PENDING' }

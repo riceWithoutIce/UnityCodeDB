@@ -1266,6 +1266,15 @@ namespace Rice.AI.Codedb.Editor
                 cancellationToken);
         }
 
+        /// <summary>Read the backend product through an existing authenticated
+        /// owner only. A periodic observation never starts or repairs a daemon.</summary>
+        internal Task<AICodedbSupervisorCommandResponse> ObserveIntegrationAsync(
+            string projectRoot, CancellationToken cancellationToken)
+        {
+            return Task.Run(() => SendCommandWorker(projectRoot, "materialize", "ObserveIntegration",
+                null, false, cancellationToken, false), cancellationToken);
+        }
+
         internal Task<AICodedbSupervisorCommandResponse> RecoverManagerActionAsync(
             string projectRoot,
             string managerActionId,
@@ -2006,7 +2015,8 @@ namespace Rice.AI.Codedb.Editor
                 if (!startIfMissing)
                 {
                     if (!string.Equals(command, "shutdown", StringComparison.Ordinal)
-                        && !string.Equals(command, "manager_action_operation", StringComparison.Ordinal))
+                        && !string.Equals(command, "manager_action_operation", StringComparison.Ordinal)
+                        && !(command == "materialize" && action == "ObserveIntegration"))
                     {
                         return new AICodedbSupervisorCommandResponse(
                             false,
@@ -2021,6 +2031,13 @@ namespace Rice.AI.Codedb.Editor
                             string.Empty,
                             0);
                     }
+                }
+                if (!startIfMissing && command == "materialize" && action == "ObserveIntegration"
+                    && !File.Exists(statePath))
+                {
+                    return new AICodedbSupervisorCommandResponse(false, 4, "SUPERVISOR_STATE_UNAVAILABLE",
+                        "No published Supervisor is available for passive integration observation.",
+                        string.Empty, string.Empty, null, string.Empty, 0);
                 }
                 if (string.Equals(command, "shutdown", StringComparison.Ordinal))
                 {
@@ -2209,6 +2226,19 @@ namespace Rice.AI.Codedb.Editor
                         identity.SupervisorProcessId);
                     eventName = AICodedbStrictJson.GetOptionalNullableString(status, "last_event", "CodeDB Supervisor command status") ?? string.Empty;
                     eventSequence = AICodedbStrictJson.GetOptionalNullableInt32(status, "event_sequence", "CodeDB Supervisor command status") ?? 0;
+                }
+                if (command == "materialize" && action == "ObserveIntegration" && succeeded)
+                {
+                    if (result == null
+                        || AICodedbStrictJson.GetOptionalBoolean(result, "output_overflow", "CodeDB Supervisor command result", false)
+                        || AICodedbStrictJson.GetOptionalBoolean(result, "output_drain_incomplete", "CodeDB Supervisor command result", false))
+                        throw new InvalidOperationException("Integration observation output is incomplete.");
+                    if (snapshot == null || !snapshot.IsConnected || snapshot.OwnerEpoch != identity.OwnerEpoch)
+                        throw new InvalidOperationException("Integration observation has no status from its authenticated owner epoch.");
+                    // Validate the cross-language response before it can escape
+                    // this transport; never match it against the Bridge cache.
+                    AICodedbIntegrationObservation.Read(new AICodedbCommandResult(exitCode,
+                        standardOutput, standardError, timedOut), context, snapshot);
                 }
                 var commandSucceeded = succeeded && exitCode == 0;
                 AICodedbCommandResult boundTerminalResult = null;

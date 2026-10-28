@@ -18,7 +18,7 @@ function Get-ValidatedCurrentInstance { @{ InstanceId = ('c' * 32); Generation =
 function Get-InstanceActivationContractState { @{ Operation = @{ Attempt = @{ OperationId = ('e' * 32) }; Phase = 'COMMITTED' }; Activation = @{ Phase = 'COMMITTED' } } }
 function Get-MaterializerMachinePrerequisiteStatus { @{ Current = $true } }
 function Get-InstanceCurrentReadiness {
-    $observation = if ($script:runtimeReady) { @{ State = 'core_ready'; Json = '{"observation_id":"fixture","observed_at_utc":"2026-10-28T00:00:00Z"}' } } else { $null }
+    $observation = if ($script:runtimeReady) { @{ Present = $true; State = 'core_ready'; Json = '{"observation_id":"fixture","observed_at_utc":"2026-10-28T00:00:00Z"}' } } else { $null }
     @{ Configured = $true; McpAvailable = $script:runtimeReady; RuntimeTransitional = $false; Ready = $script:runtimeReady; Reason = 'Synthetic runtime observation'; OperationalObservation = $observation }
 }
 function Get-VersionedInstanceRetirementCleanupState { 'PENDING' }

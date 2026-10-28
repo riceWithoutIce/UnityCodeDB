@@ -71,6 +71,8 @@ namespace Rice.AI.Codedb.Editor
         private static AICodedbProductState _lastProductState = AICodedbProductState.Starting;
         private static AICodedbCommandResult _cachedHostStatusResult;
         private static AICodedbProductStatus _cachedLifecycleProductStatus;
+        private static AICodedbIntegrationObservation _acceptedIntegrationObservation;
+        private static AICodedbSupervisorSnapshot _acceptedRuntimeHighWater;
         private static AICodedbSupervisorSnapshot _cachedLifecycleSupervisorSnapshot;
         private static AICodedbTerminalConvergenceFailure _cachedTerminalConvergenceFailure;
         private static bool _hasCachedLifecycleProductStatus;
@@ -1040,14 +1042,15 @@ namespace Rice.AI.Codedb.Editor
             // The independent management read intentionally had no runtime
             // evidence. Reach the same backend reader through authenticated
             // IPC to supply it; do not treat its absence as runtime failure.
-            result = RunSupervisorCommand(context, "materialize", "ObserveIntegration", cancellationToken);
+            var pairedResponse = RunSupervisorObservation(context, cancellationToken);
+            result = pairedResponse.ToCommandResult();
             if (!result.Succeeded)
             {
-                PublishLifecycleStatusCache(result, product, true, SupervisorBridge.CachedSnapshot,
+                PublishLifecycleStatusCache(result, product, true, null,
                     default(AICodedbTerminalConvergenceFailure));
                 return LifecycleReconcileResult.WithWarning(product.State, result.GetSummary() + " " + result.StandardError);
             }
-            observation = AICodedbIntegrationObservation.Read(result, context);
+            observation = AICodedbIntegrationObservation.Read(result, context, pairedResponse.Snapshot);
             product = observation.Product;
             if (observation.Plan == AICodedbCurrentInstanceConvergencePlan.Retire
                 || observation.Plan == AICodedbCurrentInstanceConvergencePlan.RecoverAvailability)
@@ -1058,19 +1061,20 @@ namespace Rice.AI.Codedb.Editor
                 if (cancellationToken.IsCancellationRequested || !canContinue()) return null;
                 // Command completion, handoff and current runtime are separate
                 // facts. Re-observation never replays the preceding mutation.
-                result = RunSupervisorCommand(context, "materialize", "ObserveIntegration", cancellationToken);
-                observation = AICodedbIntegrationObservation.Read(result, context);
+                pairedResponse = RunSupervisorObservation(context, cancellationToken);
+                result = pairedResponse.ToCommandResult();
+                observation = AICodedbIntegrationObservation.Read(result, context, pairedResponse.Snapshot);
                 product = observation.Product;
                 if (!command.Succeeded)
                 {
-                    PublishLifecycleStatusCache(result, product, true, SupervisorBridge.CachedSnapshot,
+                    PublishLifecycleStatusCache(result, product, true, observation.RuntimeSnapshot,
                         default(AICodedbTerminalConvergenceFailure));
                     return LifecycleReconcileResult.WithWarning(product.State, command.GetSummary() + " " + command.StandardError);
                 }
             }
             if (product.State == AICodedbProductState.Ready)
                 product = WithRemovalPreflight(context, product, current, canContinue, cancellationToken, true);
-            PublishLifecycleStatusCache(result, product, true, SupervisorBridge.CachedSnapshot,
+            PublishLifecycleStatusCache(result, product, true, observation.RuntimeSnapshot,
                 default(AICodedbTerminalConvergenceFailure));
             var completed = LifecycleReconcileResult.WithState(product.State);
             if (product.State == AICodedbProductState.Starting)
@@ -1537,6 +1541,50 @@ namespace Rice.AI.Codedb.Editor
             return commandResult;
         }
 
+        private static AICodedbSupervisorCommandResponse RunSupervisorObservation(
+            AICodedbEditorExecutionContext context, CancellationToken cancellationToken)
+        {
+            using var captured = UseLifecycleExecutionContext(context);
+            return SupervisorBridge.SendCommand(context.ProjectRoot, "materialize", "ObserveIntegration",
+                null, false, cancellationToken);
+        }
+
+        // The periodic and post-command paths use the very same backend product
+        // reader as reconcile. This is a read; no Ensure, mutation or retry.
+        internal static async Task<bool> RefreshIntegrationStatusAsync(
+            AICodedbEditorExecutionContext context, CancellationToken cancellationToken)
+        {
+            using var captured = UseLifecycleExecutionContext(context);
+            var response = await SupervisorBridge.ObserveIntegrationAsync(context.ProjectRoot, cancellationToken)
+                .ConfigureAwait(false);
+            AICodedbCommandResult result;
+            AICodedbIntegrationObservation observation;
+            if (response.ErrorCode == "SUPERVISOR_STATE_UNAVAILABLE")
+            {
+                result = await Task.Run(() => AICodedbHostPayloadMaterializer.ObserveIntegration(
+                    context, cancellationToken), cancellationToken).ConfigureAwait(false);
+                observation = AICodedbIntegrationObservation.Read(result, context);
+            }
+            else
+            {
+                result = response.ToCommandResult();
+                if (!result.Succeeded) return false;
+                observation = AICodedbIntegrationObservation.Read(result, context, response.Snapshot);
+            }
+            cancellationToken.ThrowIfCancellationRequested();
+            var product = observation.Product;
+            if (observation.Compatibility == "CURRENT")
+            {
+                var current = AICodedbCurrentInstanceStore.Read(context.ProjectRoot, context.PackageRoot);
+                if (!current.IsCurrent || current.InstanceId != observation.InstanceId
+                    || current.ActivationEpoch != observation.ActivationEpoch) return false;
+                product = WithRemovalPreflight(context, product, current,
+                    () => !cancellationToken.IsCancellationRequested, cancellationToken, true);
+            }
+            cancellationToken.ThrowIfCancellationRequested();
+            return TryPublishIntegrationObservation(result, observation, product);
+        }
+
         internal static bool IsSupervisorOneShotFallbackAllowed(AICodedbCommandResult result)
         {
             return result != null
@@ -1635,14 +1683,9 @@ namespace Rice.AI.Codedb.Editor
         {
             if (snapshot == null)
                 return;
-            // The Bridge remains the source of truth for the observation. A
-            // cache revision lets Manager consume it without contacting the
-            // runtime or becoming a second readiness authority.
-            lock (HostStatusCacheLock)
-            {
-                _cachedLifecycleSupervisorSnapshot = snapshot;
-                _cachedHostStatusRevision++;
-            }
+            // Status/reconnect evidence is diagnostic only. Product publication
+            // requires the backend observation produced from this exact input;
+            // never replace one member of an accepted cache tuple.
             AICodedbLifecycleEvidence.RecordSupervisorObservation(snapshot);
         }
 
@@ -1908,7 +1951,10 @@ namespace Rice.AI.Codedb.Editor
         internal static void RequestBackgroundStatusObservation(bool force)
         {
             if (_initialized && !_quitting)
-                QueueSupervisorReconnect(force);
+            {
+                Interlocked.Exchange(ref _operationalObservationPending, 1);
+                QueueOperationalObservation();
+            }
         }
 
         internal static bool IsLifecycleInitialized => _initialized && !_quitting;
@@ -2645,6 +2691,13 @@ namespace Rice.AI.Codedb.Editor
             AICodedbSupervisorSnapshot supervisorSnapshot,
             AICodedbTerminalConvergenceFailure terminalFailure)
         {
+            if (hasProductStatus && productStatus.Observation != null)
+            {
+                if (!ReferenceEquals(productStatus.Observation.RuntimeSnapshot, supervisorSnapshot))
+                    throw new InvalidOperationException("Product publication requires its exact runtime observation.");
+                TryPublishIntegrationObservation(result, productStatus.Observation, productStatus);
+                return;
+            }
             lock (HostStatusCacheLock)
             {
                 _cachedHostStatusResult = result;
@@ -2653,6 +2706,39 @@ namespace Rice.AI.Codedb.Editor
                 _cachedTerminalConvergenceFailure = terminalFailure;
                 _hasCachedLifecycleProductStatus = hasProductStatus;
                 _cachedHostStatusRevision++;
+            }
+        }
+
+        internal static bool TryPublishIntegrationObservation(AICodedbCommandResult result,
+            AICodedbIntegrationObservation observation, AICodedbProductStatus product)
+        {
+            if (observation == null || !ReferenceEquals(product.Observation, observation))
+                throw new InvalidOperationException("Product and integration observation must be one tuple.");
+            lock (HostStatusCacheLock)
+            {
+                if (!observation.CanReplace(_acceptedIntegrationObservation, _acceptedRuntimeHighWater)) return false;
+                _acceptedIntegrationObservation = observation;
+                if (observation.RuntimeSnapshot != null)
+                    _acceptedRuntimeHighWater = observation.RuntimeSnapshot;
+                var terminal = _cachedTerminalConvergenceFailure;
+                if (observation.Product.State == AICodedbProductState.Uninstalled
+                    || ShouldClearTerminalConvergenceFailure(terminal, product, result, observation.RuntimeSnapshot))
+                    terminal = null;
+                else if (TryCreateTerminalConvergenceFailure(product, result, observation.RuntimeSnapshot,
+                             out var candidate) && ShouldReplaceTerminalConvergenceFailure(terminal, candidate))
+                    terminal = candidate;
+                else if (terminal != null && terminal.IsValid)
+                    product = terminal.ToProductStatus();
+                if (terminal != null && terminal.IsValid && product.Observation == null
+                    && product.State != AICodedbProductState.NeedsAttention)
+                    product = terminal.ToProductStatus();
+                _cachedHostStatusResult = result;
+                _cachedLifecycleProductStatus = product;
+                _cachedLifecycleSupervisorSnapshot = observation.RuntimeSnapshot;
+                _cachedTerminalConvergenceFailure = terminal;
+                _hasCachedLifecycleProductStatus = true;
+                _cachedHostStatusRevision++;
+                return true;
             }
         }
 
@@ -3296,12 +3382,10 @@ namespace Rice.AI.Codedb.Editor
                 return;
             }
             Interlocked.Exchange(ref _operationalObservationPending, 0);
-            var projectRoot = _projectRoot;
+            var context = _executionContext;
             var task = SupervisorIntentAdapter.Dispatch(
                 AICodedbSupervisorRequestKind.ObserveStatus,
-                cancellationToken => SupervisorBridge.ObserveOperationalStatusAsync(
-                    projectRoot,
-                    cancellationToken),
+                cancellationToken => RefreshIntegrationStatusAsync(context, cancellationToken),
                 true);
             _ = task.ContinueWith(
                 completed => CompleteOperationalObservation(completed),
@@ -3311,7 +3395,7 @@ namespace Rice.AI.Codedb.Editor
         }
 
         private static void CompleteOperationalObservation(
-            Task<AICodedbSupervisorSnapshot> completed)
+            Task<bool> completed)
         {
             try
             {
@@ -3323,12 +3407,8 @@ namespace Rice.AI.Codedb.Editor
                     return;
                 }
 
-                var snapshot = completed.Result;
-                if (IsCompleteOperationalObservation(snapshot))
-                    RememberSupervisorSnapshot(snapshot);
-                else
-                    RecordOperationalObservationFailure(
-                        snapshot == null ? "NO_SNAPSHOT" : snapshot.ReasonCode);
+                if (!completed.Result)
+                    RecordOperationalObservationFailure("NO_ACCEPTED_PRODUCT_OBSERVATION");
             }
             catch (Exception exception)
             {

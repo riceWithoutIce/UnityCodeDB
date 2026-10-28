@@ -2955,6 +2955,98 @@ async function verifyOwnerIdentityV2CsharpFixture() {
 }
 
 async function main() {
+  if (process.env.RICE_CODEDB_SUPERVISOR_TEST_FILTER === "bound-observation-assembled") {
+    const run = path.resolve(process.env.CODEDB_ASSEMBLED_RUN);
+    const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+    assert.ok(run.startsWith(path.join(repo, ".artifacts", "tests") + path.sep));
+    assert.equal(fs.existsSync(path.join(run, "packets.json")), false, "Preserve previous receipts");
+    assert.ok(os.tmpdir().startsWith(run + path.sep), "Declared repository-local TEMP/TMP required");
+    const task = path.join(repo, ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache");
+    const fixture = createFixture(TARGET);
+    const packets = {};
+    let state;
+    const startedAt = Date.now();
+    try {
+      fs.copyFileSync(path.join(task, "assembled-classifier.ps1"), fixture.materializerScript);
+      const manifest = JSON.parse(fs.readFileSync(fixture.contractPath));
+      const facts = { classifier_source: path.join(repo, "com.rice.ai-codedb/Tools~/codedb-integration-control.ps1"),
+        project_identity: projectIdentity(fixture.root), instance_id: fixture.instanceId,
+        activation_epoch: fixture.activationEpoch, generation_id: TARGET.generationId,
+        package_version: TARGET.packageVersion, runtime_contract_sha256: fixture.contractSha256 };
+      json(path.join(fixture.root,"assembled-facts.json"), facts);
+      write(path.join(fixture.root,"assembled-mode.txt"), "normal");
+      const independent = await runSupervisor(fixture,"observe");
+      assert.equal(independent.status,0,independent.stderr);
+      assert.equal(fs.existsSync(path.join(fixture.runtime,"supervisor-state.json")),false);
+      packets["independent-management"]={response:{ok:true,result:{stdout:independent.stdout,stderr:independent.stderr}}};
+      await startCoordinator(fixture);
+      const started = await runSupervisor(fixture,"start");
+      assert.equal(started.status,0,started.stderr);
+      state=JSON.parse(fs.readFileSync(path.join(fixture.runtime,"supervisor-state.json")));
+      let lastRevision=0;
+      const capture=async(name, providerState, mode="normal")=>{
+        write(path.join(fixture.root,"assembled-mode.txt"),mode);
+        const coordinator=JSON.parse(fs.readFileSync(fixture.coordinatorStatePath));
+        coordinator.provider_state=providerState;
+        json(fixture.coordinatorStatePath,coordinator);
+        const expected=providerState==="ready"?"core_ready":providerState==="starting"?"starting":"degraded";
+        const deadline=Date.now()+6000;
+        let status;
+        do {
+          status=(await requestPipe(state.pipe_name,state.auth_token,{command:"status"})).status;
+          if(status.operational_readiness.state===expected && status.operational_readiness.revision>lastRevision)break;
+          await new Promise(resolve=>setTimeout(resolve,40));
+        } while(Date.now()<deadline);
+        assert.equal(status.operational_readiness.state,expected,`Fixture convergence: ${name}`);
+        assert.ok(status.operational_readiness.revision>lastRevision,`Fresh fixture runtime: ${name}`);
+        const response=await requestPipe(state.pipe_name,state.auth_token,{command:"materialize",action:"ObserveIntegration"});
+        assert.equal(response.ok,true,JSON.stringify(response));
+        assert.equal(response.result.exit_code,0,JSON.stringify(response));
+        assert.ok(response.result.stdout.startsWith("[INTEGRATION_OBSERVATION] "),response.result.stdout);
+        packets[name]={response};
+        lastRevision=response.status.operational_readiness.revision;
+      };
+      await capture("starting","starting");
+      await capture("ready","ready");
+      await capture("missing-prerequisite","ready","missing-prerequisite");
+      await capture("missing-configuration","ready","missing-configuration");
+      await capture("fresh-ready","ready");
+      await capture("terminal","failed","terminal");
+      await capture("old-ready","ready");
+      await capture("later-starting","starting");
+      await capture("newest-ready","ready");
+      const packetFile=path.join(run,"packets.json");
+      json(packetFile,{project_root:fixture.root,package_root:fixture.packageRoot,packets});
+      const input={source_sha256:hashFile(supervisorScript),classifier_sha256:hashFile(facts.classifier_source),
+        adapter_sha256:hashFile(path.join(task,"assembled-classifier.ps1")),node:{path:process.execPath,sha256:hashFile(process.execPath)},
+        powershell:{path:process.env.CODEDB_ASSEMBLED_PWSH,sha256:hashFile(process.env.CODEDB_ASSEMBLED_PWSH)},
+        fixture: {root:fixture.root,package_root:fixture.packageRoot,runtime:fixture.runtime,facts,
+          contract_sha256:hashFile(fixture.contractPath)},
+        environment:{TEMP:process.env.TEMP,TMP:process.env.TMP,LOCALAPPDATA:process.env.LOCALAPPDATA},
+        boundaries:"Synthetic installation facts/coordinator IPC; actual Node dispatch and actual PS classifier; no install or external Provider"};
+      json(path.join(run,"producer-input.json"),input);
+      const host=spawn(process.env.CODEDB_ASSEMBLED_PWSH,["-NoProfile","-File",path.join(task,"assembled-host.ps1"),
+        "-RunRoot",run,"-PacketFile",packetFile],{cwd:repo,windowsHide:true,env:{...process.env,CODEDB_ASSEMBLED_PROJECT:fixture.root},stdio:["ignore","pipe","pipe"]});
+      let output="",error="";
+      host.stdout.on("data",c=>output+=c);host.stderr.on("data",c=>error+=c);
+      const code=await new Promise(resolve=>host.once("close",resolve));
+      write(path.join(run,"host.log"),output+"\n"+error);
+      assert.equal(code,0,output+"\n"+error);
+      assert.equal(JSON.parse(fs.readFileSync(path.join(run,"consumer-result.json"))).status,"PASS");
+      assert.ok(Date.now()-startedAt<180000,"One bounded assembled scenario <=180 seconds");
+      json(path.join(run,"result.json"),{status:"PASS",evidence:"ASSEMBLED_ISOLATED",elapsed_ms:Date.now()-startedAt,
+        packets_sha256:hashFile(packetFile),consumer_result_sha256:hashFile(path.join(run,"consumer-result.json")),unity:0,real_provider:0});
+      console.log("[PASS] Assembled actual Node -> PS classifier -> compiled C# reader/cache/Manager consumer.");
+    } catch(error) {
+      json(path.join(run,"failure.json"),{status:"FAIL",error:String(error),stack:error.stack,elapsed_ms:Date.now()-startedAt});
+      throw error;
+    } finally {
+      // Authenticated owned-fixture shutdown only. Preserve all fixture files.
+      if(state){const stopped=await runSupervisor(fixture,"stop");assert.equal(stopped.status,0,stopped.stderr);}
+      await stopFixtureCoordinator(fixture);
+    }
+    return;
+  }
   if (process.env.RICE_CODEDB_SUPERVISOR_TEST_FILTER === "integration-observe") {
     const fixture = createFixture(TARGET);
     const receipts = [];
@@ -2989,6 +3081,13 @@ async function main() {
       assert.equal(readiness.selected_instance_id, fixture.instanceId);
       assert.equal(readiness.activation_epoch, fixture.activationEpoch);
       assert.equal(readiness.owner_epoch, state.owner_epoch);
+       assert.ok(response.status, "ObserveIntegration must return its bound Supervisor status.");
+       assert.equal(response.status.owner_epoch, state.owner_epoch);
+       assert.equal(response.status.operational_readiness.observation_id, readiness.observation_id);
+       assert.equal(response.status.operational_readiness.revision, readiness.revision);
+       assert.equal(response.status.operational_readiness.observed_at_utc, readiness.observed_at_utc);
+       assert.equal(response.status.operational_readiness.activation_epoch, readiness.activation_epoch);
+       assert.equal(response.status.operational_readiness.selected_instance_id, readiness.selected_instance_id);
       assert.deepEqual(fs.existsSync(operation) ? fs.readFileSync(operation) : null, before);
       receipts.push({ check: "authenticated-ipc-forwards-current-evidence-without-mutation", response });
       const result = { status: "PASS", evidence: "CONTRACT_ISOLATED", supervisor_source_sha256: hashFile(supervisorScript),

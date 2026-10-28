@@ -1676,9 +1676,15 @@ async function runDaemon(raw) {
       if (action === "ObserveIntegration") {
         // This read neither admits maintenance nor starts a Coordinator. The
         // current authenticated runtime observation is an optional input to PS.
-        return resultResponse(await queueQuery(
-          () => runMaterializer(context, action, request, null, state.operational_readiness),
-          queryRequestKey(name, request)));
+        return queueQuery(async () => {
+          // Capture before awaiting PS: a refresh/maintenance completion may
+          // replace state while the classifier is running. The returned status
+          // must be the very input that produced this integration observation.
+          const status = structuredClone(publicStatus(state, coordinatorStatus));
+          const result = await runMaterializer(
+            context, action, request, null, status.operational_readiness);
+          return { ...resultResponse(result), status };
+        }, queryRequestKey(name, request));
       }
       if (!["DryRun", "Probe", "Verify", "Upgrade", "Redeploy", "Sync", "Remove", "Repair", "Reinstall", "Uninstall", "Install"].includes(action)) {
         return { ok: false, error_code: "INVALID_ARGUMENT", error: "Unsupported materializer action." };

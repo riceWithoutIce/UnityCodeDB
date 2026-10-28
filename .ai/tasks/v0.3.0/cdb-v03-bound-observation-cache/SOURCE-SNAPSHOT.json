@@ -1,0 +1,110 @@
+{
+  "task": "cdb-v03-bound-observation-cache",
+  "checkout": "G:\\RiceProgram\\UnityCodeDB\\.worktrees\\cdb-v03-install-quarantine-admission",
+  "branch": "codex/install-quarantine-admission",
+  "base": "9f76fd1ea56d22025f7720ba7af9f3ceba77332c",
+  "generated_at_utc": "2026-10-28T09:41:08.5484619Z",
+  "files": [
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-project-supervisor.mjs",
+      "sha256": "b35c79528d0b292733c3f7093ef193d8344826917df7b2cb5689414665151038"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-integration-control.ps1",
+      "sha256": "d6c8a4c9401fee05f68e7ff90200a6491d734f603ff9607cc07fb30fa4daa681"
+    },
+    {
+      "path": "com.rice.ai-codedb/Editor/AICodedbIntegrationObservation.cs",
+      "sha256": "666d48cd7a1e5aba422512e9286756372eaa84730bb8a5e351c3c33b11e1a6ae"
+    },
+    {
+      "path": "com.rice.ai-codedb/Editor/AICodedbSupervisorBridge.cs",
+      "sha256": "ff29a3361822d48221d972e69282dd66db8c338eeaa24f31b0bcc68299877ee5"
+    },
+    {
+      "path": "com.rice.ai-codedb/Editor/AICodedbEditorLifecycle.cs",
+      "sha256": "99e23cb9da08f66bfc66d682a156e26d239b0e59fef232022a195d630340d2ff"
+    },
+    {
+      "path": "com.rice.ai-codedb/Editor/AICodedbManagerWindow.cs",
+      "sha256": "604610f37fe1f0059a6a26f62a4bd624de71bda9edc78f421543842b286e61bf"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests/Editor/AICodedbIntegrationObservationTests.cs",
+      "sha256": "0530ea9c7c831d8c40b0b0696ed1c21999f9e198f72e35a6ff97b302002b2288"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests/Editor/AICodedbManagerUiTests.cs",
+      "sha256": "5898ed8687591ccbcbce5549efa31d47be340732fc82dc62eb5142fc8bd184d8"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests~/test-codedb-project-supervisor.mjs",
+      "sha256": "45508bdddeb2715503c4f25595869b1244f622d9b95f3feabf4d3d98fdaeadf3"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests~/test-codedb-integration-plan.ps1",
+      "sha256": "213610909d0b551db371251e347ca104a2caa7e31d9cb4fbf2f3bfae3b7b2c50"
+    }
+  ],
+  "evidence": [
+    {
+      "path": ".artifacts/tests/integration-observe-bound-observation-03/result.json",
+      "status": "PASS",
+      "class": "CONTRACT_ISOLATED",
+      "notes": "Actual Node supervisor dispatch and authenticated IPC; declared synthetic provider/Unity boundary; TEMP/TMP repo-local."
+    },
+    {
+      "path": ".artifacts/tests/integration-plan-bound-observation-03/result.json",
+      "status": "PASS",
+      "class": "HARNESS",
+      "notes": "Actual PowerShell integration classifier with synthetic lower facts; Unity/Provider absent."
+    },
+    {
+      "path": ".artifacts/tests/candidate-handoff/manager-compile-yy/result.json",
+      "status": "PASS",
+      "class": "STATIC_COMPILE",
+      "notes": "Actual Editor and Tests sources compiled with manifest-bound existing references; no Unity/NUnit execution."
+    }
+  ],
+  "limits": [
+    "No Unity Editor, NUnit, real Provider, MCP, UI, Test7/Test8, install/uninstall/repair or process control run.",
+    "No full assembled Node→PowerShell→compiled C# runtime scenario was executable without Unity; static C# compile is not runtime acceptance.",
+    "No generation, package manifest, lease, freshness, retry or delivery changes."
+  ],
+  "git_status": [
+    " M com.rice.ai-codedb/Editor/AICodedbEditorLifecycle.cs",
+    " M com.rice.ai-codedb/Editor/AICodedbIntegrationObservation.cs",
+    " M com.rice.ai-codedb/Editor/AICodedbManagerWindow.cs",
+    " M com.rice.ai-codedb/Editor/AICodedbSupervisorBridge.cs",
+    " M com.rice.ai-codedb/Tests/Editor/AICodedbIntegrationObservationTests.cs",
+    " M com.rice.ai-codedb/Tests/Editor/AICodedbManagerUiTests.cs",
+    " M com.rice.ai-codedb/Tests~/test-codedb-integration-plan.ps1",
+    " M com.rice.ai-codedb/Tests~/test-codedb-project-supervisor.mjs",
+    " M com.rice.ai-codedb/Tools~/codedb-integration-control.ps1",
+    " M com.rice.ai-codedb/Tools~/codedb-project-supervisor.mjs",
+    "?? .ai/tasks/v0.3.0/cdb-v0.3-p0-s45-adapter-snapshot/POC50-TEST7-CONTROLLED-REMOVAL-RESULT.md",
+    "?? .ai/tasks/v0.3.0/cdb-v0.3-p0-s45-adapter-snapshot/POC50-TEST7-DELIVERY-RESULT.md",
+    "?? .ai/tasks/v0.3.0/cdb-v0.3-p0-s45-adapter-snapshot/POC50-TEST7-DISK-BASELINE.json",
+    "?? .ai/tasks/v0.3.0/cdb-v0.3-p0-s45-adapter-snapshot/POC50-TEST7-MIGRATION-CHECK.md",
+    "?? .ai/tasks/v0.3.0/cdb-v0.3-p0-s45-adapter-snapshot/POC50-TEST7-REAL-ACCEPTANCE-PLAN.md",
+    "?? .ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/",
+    "?? .ai/tasks/v0.3.0/cdb-v03-f1-publication-instance-root/DELIVERY-RESULT.md",
+    "?? .ai/tasks/v0.3.0/cdb-v03-f1-publication-instance-root/EXPORT-RESULT.md",
+    "?? .ai/tasks/v0.3.0/cdb-v03-f1-publication-instance-root/ROUTE-REASSESSMENT.md",
+    "?? .ai/tasks/v0.3.0/cdb-v03-f1-publication-instance-root/deliver-poc51-test7.ps1",
+    "?? .ai/tasks/v0.3.0/cdb-v03-integration-control-convergence/EXPORT-RESULT.md",
+    "?? .ai/tasks/v0.3.0/cdb-v03-integration-control-convergence/TEST7-DELIVERY-BASELINE.json",
+    "?? .ai/tasks/v0.3.0/cdb-v03-integration-control-convergence/TEST7-DELIVERY-PLAN.md",
+    "?? .ai/tasks/v0.3.0/cdb-v03-integration-control-convergence/TEST7-DELIVERY-RESULT.md",
+    "?? .ai/tasks/v0.3.0/cdb-v03-integration-control-convergence/TEST7-MIGRATION-OBSERVATION.md",
+    "?? .ai/tasks/v0.3.0/cdb-v03-integration-control-convergence/TEST8-CLEAN-BASELINE.json",
+    "?? .ai/tasks/v0.3.0/cdb-v03-integration-control-convergence/TEST8-DELIVERY-PLAN.md",
+    "?? .ai/tasks/v0.3.0/cdb-v03-integration-control-convergence/TEST8-DELIVERY-RESULT.md",
+    "?? .ai/tasks/v0.3.0/cdb-v03-integration-control-convergence/TEST8-READY-UNCONFIRMED-OBSERVATION.md",
+    "?? .ai/tasks/v0.3.0/cdb-v03-integration-control-convergence/deliver-poc52-test7.ps1",
+    "?? .ai/tasks/v0.3.0/cdb-v03-integration-control-convergence/deliver-poc52-test8.ps1",
+    "?? .ai/tasks/v0.3.0/cdb-v03-integration-control-convergence/verify-exact-artifact.mjs",
+    "?? .ai/tasks/v0.3.0/cdb-v03-runtime-manager-reload/",
+    "?? .ai/tasks/v0.3.0/cdb-v03-selected-instance-client-acceptance/"
+  ]
+}

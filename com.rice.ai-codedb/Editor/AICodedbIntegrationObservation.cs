@@ -16,11 +16,39 @@ namespace Rice.AI.Codedb.Editor
         internal string InstanceId { get; private set; }
         internal string ActivationEpoch { get; private set; }
         internal string ObservationId { get; private set; }
+        internal string ProducerEpoch { get; private set; }
+        internal long Revision { get; private set; }
+        internal DateTimeOffset ObservedAtUtc { get; private set; }
+        internal AICodedbSupervisorSnapshot RuntimeSnapshot { get; private set; }
         internal string GenerationId { get; private set; }
         internal string CleanupState { get; private set; }
         internal string CleanupDetail { get; private set; }
         internal AICodedbCurrentInstanceConvergencePlan Plan { get; private set; }
         internal AICodedbProductStatus Product { get; private set; }
+
+        internal bool CanReplace(AICodedbIntegrationObservation previous,
+            AICodedbSupervisorSnapshot runtimeHighWater = null)
+        {
+            if (previous == null) return true;
+            if (string.Equals(ProducerEpoch, previous.ProducerEpoch, StringComparison.Ordinal))
+            {
+                if (Revision <= previous.Revision) return false;
+            }
+            else if (ObservedAtUtc <= previous.ObservedAtUtc) return false;
+            var prior = runtimeHighWater ?? previous.RuntimeSnapshot;
+            var next = RuntimeSnapshot;
+            if (prior == null) return true;
+            // New management facts are authoritative even when prerequisite or
+            // configuration admission intentionally omitted a runtime read.
+            // The cache retains its runtime cursor independently.
+            if (next == null) return true;
+            if (next.SupervisorId == prior.SupervisorId && next.OwnerEpoch == prior.OwnerEpoch)
+                return next.OperationalObservationRevision > prior.OperationalObservationRevision
+                    || (next.OperationalObservationRevision == prior.OperationalObservationRevision
+                        && next.OperationalObservationId == prior.OperationalObservationId
+                        && next.ObservedAtUtc == prior.ObservedAtUtc);
+            return next.ObservedAtUtc > prior.ObservedAtUtc;
+        }
 
         private const string Label = "Integration observation";
         private static readonly string[] Fields = {
@@ -31,9 +59,11 @@ namespace Rice.AI.Codedb.Editor
         };
 
         internal static AICodedbIntegrationObservation Read(
-            AICodedbCommandResult result, AICodedbEditorExecutionContext context)
+            AICodedbCommandResult result, AICodedbEditorExecutionContext context,
+            AICodedbSupervisorSnapshot pairedSnapshot = null)
         {
-            if (result == null || !result.Succeeded) throw new InvalidOperationException("Integration observation did not complete.");
+            if (result == null || !result.Succeeded || result.OutputDrainIncomplete)
+                throw new InvalidOperationException("Integration observation did not complete.");
             const string prefix = "[INTEGRATION_OBSERVATION] ";
             string json = null;
             foreach (var line in (result.StandardOutput ?? string.Empty).Split('\n'))
@@ -48,7 +78,7 @@ namespace Rice.AI.Codedb.Editor
             var contract = AICodedbPackageRuntimeContractStore.Read(context.PackageRoot);
             var target = Object(value, "target");
             Exact(target, "package_version", "generation_id", "runtime_contract_sha256");
-            if (AICodedbStrictJson.GetRequiredInt32(value, "schema_version", Label) != 1
+            if (AICodedbStrictJson.GetRequiredInt32(value, "schema_version", Label) != 2
                 || Text(value, "managed_by") != "com.rice.ai-codedb"
                 || Text(value, "project_identity") != AICodedbEditorLifecycle.CreateProjectIdentity(context.ProjectRoot)
                 || Text(target, "package_version") != contract.Target.PackageVersion
@@ -74,8 +104,10 @@ namespace Rice.AI.Codedb.Editor
                 if (string.IsNullOrWhiteSpace(Text(selection, "generation_id"))) throw new InvalidOperationException("Empty selected generation.");
             }
             var runtime = Object(value, "runtime");
-            Exact(runtime, "state", "observation_id", "observed_at_utc", "reason");
+            Exact(runtime, "state", "observation_id", "observed_at_utc", "evidence", "reason");
             OneOf(Text(runtime, "state"), "NOT_EVALUATED", "STARTING", "READY", "UNAVAILABLE", "STOPPING", "UNCONFIRMED");
+            var runtimeSnapshot = BindRuntime(runtime, pairedSnapshot, context, contract,
+                instance, epoch, selection == null ? null : Text(selection, "generation_id"));
             var cleanup = Object(value, "cleanup");
             Exact(cleanup, "state", "disposition", "state_id", "detail");
             OneOf(Text(cleanup, "state"), "PENDING", "COMPLETE");
@@ -90,7 +122,8 @@ namespace Rice.AI.Codedb.Editor
                 || (compatibility == "CURRENT" && (selection == null || epoch == null || Text(selection, "generation_id") != contract.Target.GenerationId))
                 || ((plan == AICodedbCurrentInstanceConvergencePlan.Retire || plan == AICodedbCurrentInstanceConvergencePlan.RecoverAvailability)
                     && (integration != "INSTALLED" || compatibility != "CURRENT" || selection == null))
-                || (product == AICodedbProductState.Ready && (Text(runtime, "state") != "READY" || selection == null)))
+                || (product == AICodedbProductState.Ready && (Text(runtime, "state") != "READY"
+                    || selection == null || runtimeSnapshot == null || !runtimeSnapshot.IsCoreReady)))
                 throw new InvalidOperationException("Integration observation contains contradictory runtime admission.");
             var actions = value["allowed_actions"] as List<object>;
             if (actions == null) throw new InvalidOperationException("Action explanation must be an array.");
@@ -120,6 +153,8 @@ namespace Rice.AI.Codedb.Editor
             var observation = new AICodedbIntegrationObservation {
                 Integration = integration, Compatibility = compatibility, Reason = reason,
                 InstanceId = instance, ActivationEpoch = epoch, ObservationId = Text(value, "observation_id"), Plan = plan,
+                ProducerEpoch = Text(value, "producer_epoch"), Revision = AICodedbStrictJson.GetRequiredInt64(value, "revision", Label),
+                ObservedAtUtc = time, RuntimeSnapshot = runtimeSnapshot,
                 GenerationId = selection == null ? null : Text(selection, "generation_id"),
                 CleanupState = Text(cleanup, "state"), CleanupDetail = Text(cleanup, "detail")
             };
@@ -131,6 +166,61 @@ namespace Rice.AI.Codedb.Editor
                     attentionReason: reason == "MIGRATION_REQUIRED" ? AICodedbProductAttentionReason.InstanceIdentityReinstallRequired : AICodedbProductAttentionReason.None,
                     cleanupSchedulingDisposition: disposition, observation: observation);
             return observation;
+        }
+
+        // The backend document and authenticated response are one observation.
+        // A same-id but altered field is not a compatible replacement.
+        private static AICodedbSupervisorSnapshot BindRuntime(Dictionary<string, object> runtime,
+            AICodedbSupervisorSnapshot snapshot, AICodedbEditorExecutionContext context,
+            AICodedbPackageRuntimeContract contract, string instance, string epoch, string generation)
+        {
+            if (runtime["evidence"] == null)
+            {
+                if (Text(runtime, "state") != "NOT_EVALUATED" || runtime["observation_id"] != null
+                    || runtime["observed_at_utc"] != null)
+                    throw new InvalidOperationException("Missing paired runtime evidence.");
+                return null;
+            }
+            var evidence = Object(runtime, "evidence");
+            if (!AICodedbSupervisorProtocol.HasExactOperationalReadinessFields(evidence)
+                || snapshot == null || !snapshot.IsConnected || !snapshot.HasOperationalReadinessObservation)
+                throw new InvalidOperationException("Runtime observation has no authenticated paired snapshot.");
+            var state = Text(evidence, "state");
+            var expectedState = snapshot.IsCoreReady ? "core_ready"
+                : snapshot.ReadinessState == AICodedbSupervisorReadinessState.Starting ? "starting"
+                : snapshot.ReadinessState == AICodedbSupervisorReadinessState.Stopping ? "stopping" : "degraded";
+            var expectedProductRuntime = state == "core_ready" ? "READY"
+                : state == "starting" ? "STARTING" : state == "stopping" ? "STOPPING" : "UNAVAILABLE";
+            DateTimeOffset runtimeTime;
+            if (!DateTimeOffset.TryParse(Text(evidence, "observed_at_utc"), CultureInfo.InvariantCulture,
+                    DateTimeStyles.RoundtripKind, out runtimeTime)
+                || runtimeTime != snapshot.ObservedAtUtc || runtimeTime.Offset != TimeSpan.Zero
+                || Text(runtime, "state") != expectedProductRuntime || state != expectedState
+                || Text(runtime, "observation_id") != snapshot.OperationalObservationId
+                || Text(runtime, "observed_at_utc") != Text(evidence, "observed_at_utc")
+                || Text(evidence, "observation_id") != snapshot.OperationalObservationId
+                || AICodedbStrictJson.GetRequiredInt64(evidence, "revision", Label) != snapshot.OperationalObservationRevision
+                || AICodedbStrictJson.GetRequiredInt32(evidence, "schema_version", Label) != snapshot.OperationalObservationSchemaVersion
+                || Text(evidence, "owner_epoch") != snapshot.OwnerEpoch
+                || Text(evidence, "supervisor_id") != snapshot.SupervisorId
+                || Text(evidence, "lifecycle_id") != snapshot.LifecycleId
+                || AICodedbStrictJson.GetRequiredInt32(evidence, "supervisor_pid", Label) != snapshot.SupervisorProcessId
+                || AICodedbStrictJson.GetRequiredInt32(evidence, "owner_identity_version", Label) != snapshot.OwnerIdentityVersion
+                || !AICodedbSupervisorProtocol.PathsEqual(Text(evidence, "project_root"), context.ProjectRoot)
+                || Text(evidence, "project_identity") != AICodedbEditorLifecycle.CreateProjectIdentity(context.ProjectRoot)
+                || Text(evidence, "selected_instance_id") != instance || instance != snapshot.SelectedInstanceId
+                || Text(evidence, "activation_epoch") != epoch || epoch != snapshot.ActivationEpoch
+                || Text(evidence, "selected_generation_id") != generation || generation != snapshot.SelectedGenerationId
+                || Text(evidence, "target_generation_id") != contract.Target.GenerationId
+                || Text(evidence, "target_generation_id") != snapshot.TargetGenerationId
+                || Text(evidence, "runtime_contract_sha256") != contract.Sha256
+                || Text(evidence, "runtime_contract_sha256") != snapshot.RuntimeContractSha256
+                || Text(evidence, "generation_disposition") != snapshot.GenerationDisposition
+                || !AICodedbSupervisorProtocol.PathsEqual(Text(evidence, "runtime"), snapshot.RuntimePath)
+                || Text(evidence, "reason_code") != snapshot.ReasonCode || Text(evidence, "detail") != snapshot.Detail
+                || Text(evidence, "coordinator_failure_category") != snapshot.CoordinatorFailureCode)
+                throw new InvalidOperationException("Runtime evidence does not match its exact paired snapshot.");
+            return snapshot;
         }
 
         private static string Text(Dictionary<string, object> value, string key) => AICodedbStrictJson.GetRequiredString(value, key, Label);
