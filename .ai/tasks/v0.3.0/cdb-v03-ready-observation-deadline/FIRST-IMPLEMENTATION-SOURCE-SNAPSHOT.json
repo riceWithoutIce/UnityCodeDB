@@ -1,0 +1,13 @@
+{
+  "task": "cdb-v03-ready-observation-deadline",
+  "base_commit": "eebb46c3b1ed2094b44d3e4e59eae2197b7b3b64",
+  "branch": "codex/install-quarantine-admission",
+  "files": {
+    "com.rice.ai-codedb/Editor/AICodedbSupervisorBridge.cs": "90CC1119480DFBDB205541F84DD49896867E67E40E1948502D888936827270CD",
+    "com.rice.ai-codedb/Editor/AICodedbManagerWindow.cs": "19C3587559FE4CCC539295B199449545FD04539A510A246046C1518C85B4A85E",
+    "com.rice.ai-codedb/Tools~/codedb-project-supervisor.mjs": "21301F913B2839BEDACF1E8718CFCB00E1A1CAFAC437400345C63E0F60E179BF",
+    ".ai/tasks/v0.3.0/cdb-v03-ready-observation-deadline/isolated-observation-deadline.mjs": "46B6AF1B5EA052DFB697E21E38A0A2AAD89CEA7C2994D22B6158722869CE5BAC"
+  },
+  "working_tree_policy": "preserve existing dirty and untracked state; no commit or export",
+  "unity_or_mcp": "NOT_RUN"
+}

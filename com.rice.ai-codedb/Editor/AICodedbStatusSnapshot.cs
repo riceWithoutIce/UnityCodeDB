@@ -13,6 +13,9 @@ namespace Rice.AI.Codedb.Editor
         internal string OverallDescription { get; }
         internal AICodedbProjectIntegrationStatus ProjectIntegrationStatus { get; }
         internal AICodedbProductStatus ProductStatus { get; }
+        internal bool IsObservationUnconfirmed => ProductStatus.AttentionReason
+            == AICodedbProductAttentionReason.ObservationUnconfirmed;
+        internal bool IsChecking { get; }
         internal AICodedbEditorLifecycle.AICodedbTerminalConvergenceFailure TerminalConvergenceFailureEvidence { get; }
         internal bool IsProjectUninstalled => ProjectIntegrationStatus.IsUninstalled;
         internal bool IsProjectNotIntegrated => ProjectIntegrationStatus.IsNotIntegrated;
@@ -187,7 +190,9 @@ namespace Rice.AI.Codedb.Editor
             var cachedNotIntegrated = productState == AICodedbProductState.NotIntegrated;
             var cachedNeedsAttention = productState == AICodedbProductState.NeedsAttention;
             var showChecking = statusRefreshInFlight
-                               && productState == AICodedbProductState.Starting;
+                               && productState == AICodedbProductState.Starting
+                               && (!hasCachedProductStatus || cachedProductStatus.Observation?.RuntimeSnapshot == null);
+            IsChecking = showChecking;
             // A headline is not evidence of a child layer. Cached displays use
             // the backend observation's independent facts or Unknown.
             var prerequisiteState = hasCachedProductStatus ? cachedProductStatus.Prerequisite : AICodedbProductLayerState.Unknown;
@@ -390,7 +395,9 @@ namespace Rice.AI.Codedb.Editor
                 : cachedNeedsAttention
                     ? AICodedbStatusState.Error
                     : AICodedbStatusState.Warning;
-            OverallTitle = CreateOverallTitle(productState, projectDisplayName);
+            OverallTitle = showChecking ? projectDisplayName + " · Checking"
+                : IsObservationUnconfirmed ? projectDisplayName + " · State unconfirmed"
+                : CreateOverallTitle(productState, projectDisplayName);
             OverallDescription = retainedFailure != null
                 ? retainedFailure.DisplayDetail
                 : cachedReady
@@ -434,6 +441,22 @@ namespace Rice.AI.Codedb.Editor
                 AICodedbCoordinatorFailureCategory.NotEvaluated)
         {
             return new AICodedbStatusSnapshot(projectDisplayName, coordinatorFailureCategory);
+        }
+
+        internal static AICodedbStatusSnapshot CreateObservationUnconfirmed(
+            string projectDisplayName, string reason, DateTimeOffset lastReadyAt = default(DateTimeOffset))
+        {
+            var detail = reason;
+            if (lastReadyAt != default(DateTimeOffset))
+                detail += " Last accepted Ready: " + lastReadyAt.ToString("o")
+                    + "; historical evidence only.";
+            return CreateCachedStatus(projectDisplayName, new AICodedbProductStatus(
+                AICodedbProductState.NeedsAttention,
+                AICodedbProductLayerState.Unknown, AICodedbProductLayerState.Unknown,
+                AICodedbProductLayerState.Unknown, AICodedbProductLayerState.Unknown,
+                "Current state is unconfirmed.",
+                attentionReason: AICodedbProductAttentionReason.ObservationUnconfirmed,
+                diagnosticDetail: detail));
         }
 
         /// <summary>
@@ -742,6 +765,11 @@ namespace Rice.AI.Codedb.Editor
                             ? "This project uses obsolete CodeDB owner evidence. Remove CodeDB Integration, then reinstall the Package to continue."
                             : status.Detail;
                     }
+                    if (status.AttentionReason
+                        == AICodedbProductAttentionReason.ObservationUnconfirmed)
+                        return string.IsNullOrWhiteSpace(status.DiagnosticDetail)
+                            ? "The latest integration observation is unconfirmed; the previous Ready result is retained as history only."
+                            : status.DiagnosticDetail;
                     if (status.AttentionReason
                         == AICodedbProductAttentionReason.InstanceIdentityReinstallRequired)
                     {

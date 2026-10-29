@@ -25,6 +25,8 @@ namespace Rice.AI.Codedb.Editor
         internal string CleanupDetail { get; private set; }
         internal AICodedbCurrentInstanceConvergencePlan Plan { get; private set; }
         internal AICodedbProductStatus Product { get; private set; }
+        internal bool IsRuntimeUnconfirmed => RuntimeSnapshot == null
+            && Product.State == AICodedbProductState.Starting;
 
         internal bool CanReplace(AICodedbIntegrationObservation previous,
             AICodedbSupervisorSnapshot runtimeHighWater = null)

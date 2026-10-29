@@ -1,0 +1,31 @@
+{
+  "task": "cdb-v03-ready-observation-deadline",
+  "follow_up": "F2",
+  "base_commit": "eebb46c3b1ed2094b44d3e4e59eae2197b7b3b64",
+  "branch": "codex/install-quarantine-admission",
+  "status": "F2_REPAIRED_REVIEW_PENDING",
+  "files": {
+    "com.rice.ai-codedb/Editor/AICodedbEditorLifecycle.cs": "3a9f82ec5a80ba545409986d255b0c0a0611d896467ef06d690e666049e9cbbb",
+    "com.rice.ai-codedb/Editor/AICodedbHostPayloadMaterializer.cs": "d99807aa21fec70ce5dcbdebccee7e6234e7d7f49cb789fbc59fbca82aac59e1",
+    "com.rice.ai-codedb/Editor/AICodedbIntegrationObservation.cs": "63601b1b530d9f258e7aea602f98ed52d3acf95d225d5be1a9775873c4ea5272",
+    "com.rice.ai-codedb/Editor/AICodedbManagerWindow.cs": "da0653a6c92b579d9ee3c03d186eeacb237de206b0e779cd6456f1ad800c01fd",
+    "com.rice.ai-codedb/Editor/AICodedbStatusSnapshot.cs": "c101ce2cb35dbdd2d17c9956c3f4fb43880ef01e9f2027bb5571163ca87c9616",
+    "com.rice.ai-codedb/Editor/AICodedbSupervisorBridge.cs": "04e706b98f77318c4c5dc9094469bebb81254c9c87dd06a9825a82f8e7858c40",
+    "com.rice.ai-codedb/Tools~/codedb-project-supervisor.mjs": "5e4d2e9a569365e4dd24e633cc072959514f5e609e97bb1a06facd6ae3a63df9",
+    ".ai/tasks/v0.3.0/cdb-v03-ready-observation-deadline/assembled-unity-boundary.cs": "c90bf27752cb62e76ee1683407fb331316c3b1d06f441666654189b23b319f6b",
+    ".ai/tasks/v0.3.0/cdb-v03-ready-observation-deadline/f2-consumer.cs": "3fadd7ab6a91a26c771564d4dac28a429850341feb3d94872ce82a5578060cce",
+    ".ai/tasks/v0.3.0/cdb-v03-ready-observation-deadline/F2-RESULT.md": "0853b629c14c84e3f279e2c10b39e73566cc1fe451134434879e3d474ff1363e",
+    ".ai/tasks/v0.3.0/cdb-v03-ready-observation-deadline/f2-unity-boundary.cs": "fd84ebfc9937c0b13047eae45002198d36a24c04640ca83d0df7adb23efe12db",
+    ".ai/tasks/v0.3.0/cdb-v03-ready-observation-deadline/INTERFACES.md": "1d745a5c36d3d0dba1f024aa189f0c80a9caf329973fc134804fe7e8a960836e",
+    ".ai/tasks/v0.3.0/cdb-v03-ready-observation-deadline/REPAIR-RESULT.md": "240294b22158b95a4788009b4ec2ed17ea0409b294adb6deebe4d533dcd7f765",
+    ".ai/tasks/v0.3.0/cdb-v03-ready-observation-deadline/RESULT.md": "2883879bbc4ebb4341e4d107f9260e0d1f13c50a912fa2a71d6a906c187594f0",
+    ".ai/tasks/v0.3.0/cdb-v03-ready-observation-deadline/transport-consumer.cs": "a2b599c9b6a05b28a982fcad476a9af20a6cb7e330fd79125697851bc9f841ed",
+    ".ai/tasks/v0.3.0/cdb-v03-ready-observation-deadline/transport-fixture.mjs": "1c28f878b91cb1b558ab6a8e87af37c0546334cd27189887d6a6736d08588c38",
+    ".ai/tasks/v0.3.0/cdb-v03-ready-observation-deadline/transport-host.ps1": "8a6cf14f4525f817c968e0f0d8c9a1c37adbd443236ce54f94f7f48ade6e9abf"
+  },
+  "compile_receipt": ".artifacts/tests/candidate-handoff/ready-f2-compile-01/result.json",
+  "transport_receipt": ".artifacts/tests/cdb-v03-ready-observation-deadline/f2-08/consumer-result.json",
+  "previous_transport_receipt": ".artifacts/tests/cdb-v03-ready-observation-deadline/transport-03/result.json",
+  "unity_or_mcp": "NOT_RUN",
+  "working_tree_policy": "preserved dirty/untracked state; no commit/export/delivery"
+}

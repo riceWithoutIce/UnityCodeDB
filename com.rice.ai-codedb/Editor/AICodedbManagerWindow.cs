@@ -358,11 +358,19 @@ namespace Rice.AI.Codedb.Editor
                 {
                     _statusSnapshot = AICodedbStatusSnapshot.CreateCachedState(
                         _executionContext.ProjectDisplayName,
-                        persistedState == AICodedbProductState.Ready
-                            ? AICodedbProductState.Starting : persistedState,
+                        persistedState,
                         AICodedbEditorLifecycle.IsReconcileInFlight,
                         GetCachedCoordinatorFailureCategory(),
                         persistedTerminalFailure);
+                    if (persistedTerminalFailure == null
+                        && (persistedState == AICodedbProductState.Ready
+                            || persistedState == AICodedbProductState.Starting))
+                        _statusSnapshot = AICodedbEditorLifecycle.IsReconcileInFlight
+                            ? AICodedbStatusSnapshot.CreateStarting(_executionContext.ProjectDisplayName,
+                                GetCachedCoordinatorFailureCategory())
+                            : AICodedbStatusSnapshot.CreateObservationUnconfirmed(
+                                _executionContext.ProjectDisplayName,
+                                "The persisted state has not been confirmed in this Editor lifetime.");
                 }
             }
             if (_statusSnapshot == null)
@@ -371,11 +379,9 @@ namespace Rice.AI.Codedb.Editor
                     ? AICodedbStatusSnapshot.CreateStarting(
                         _executionContext.ProjectDisplayName,
                         GetCachedCoordinatorFailureCategory())
-                    : AICodedbStatusSnapshot.CreateCachedState(
+                    : AICodedbStatusSnapshot.CreateObservationUnconfirmed(
                         _executionContext.ProjectDisplayName,
-                        AICodedbProductState.Starting,
-                        false,
-                        GetCachedCoordinatorFailureCategory());
+                        "No current integration observation is available.");
             }
             // A cached Ready snapshot is still a verified observation. Record
             // it before Play can trigger a domain reload, even when the
@@ -661,16 +667,6 @@ namespace Rice.AI.Codedb.Editor
             {
                 var observation = AICodedbEditorLifecycle.RefreshIntegrationStatusAsync(
                     context, observationLifetime.Token);
-                if (await Task.WhenAny(observation, Task.Delay(5000, cancellationToken)) != observation)
-                {
-                    observationLifetime.Cancel();
-                    // This bounds observation, not backend execution or effects.
-                    // A late worker cannot reach ApplyStatusSnapshot in this pass.
-                    var ignored = observation.ContinueWith(completed => { var fault = completed.Exception; },
-                        TaskContinuationOptions.OnlyOnFaulted);
-                    disposition = AICodedbManagerStatusRefreshDisposition.Cancelled;
-                    return false;
-                }
                 var accepted = await observation;
                 if (this == null
                     || windowStatusGeneration != _windowStatusGeneration
@@ -699,7 +695,8 @@ namespace Rice.AI.Codedb.Editor
                     return false;
                 }
 
-                if (!accepted || !TryApplyCachedLifecycleStatus())
+                // Failed attempts publish a truthful observation outcome too.
+                if (!TryApplyCachedLifecycleStatus() || !accepted)
                     return false;
                 await RefreshRetainedEffectsAsync(context, windowStatusGeneration, cancellationToken);
                 disposition = AICodedbManagerStatusRefreshDisposition.Completed;
@@ -777,8 +774,11 @@ namespace Rice.AI.Codedb.Editor
             {
                 _expiredReadyAtUtc = _readyObservationAtUtc;
                 _readyExpiryAtUtc = DateTimeOffset.UtcNow;
-                ApplyStatusSnapshot(AICodedbStatusSnapshot.CreateStarting(_executionContext.ProjectDisplayName),
-                    true, _statusSnapshot == null, null, "READY_EXPIRED");
+                ApplyStatusSnapshot(AICodedbStatusSnapshot.CreateObservationUnconfirmed(
+                    _executionContext.ProjectDisplayName,
+                    "The previous Ready observation has expired; the current state is unconfirmed.",
+                    _expiredReadyAtUtc),
+                    false, _statusSnapshot == null, null, "READY_EXPIRED");
             }
 
             AICodedbCommandResult cachedResult;
@@ -809,8 +809,12 @@ namespace Rice.AI.Codedb.Editor
                     hasProductStatus, cachedSupervisorSnapshot, DateTimeOffset.UtcNow);
             if (_candidateDisposition != "ACCEPTED")
             {
-                ApplyStatusSnapshot(AICodedbStatusSnapshot.CreateStarting(_executionContext.ProjectDisplayName),
-                    true, _statusSnapshot == null, null, "DISPLAY_BOUNDARY_REJECTED");
+                ApplyStatusSnapshot(AICodedbStatusSnapshot.CreateObservationUnconfirmed(
+                    _executionContext.ProjectDisplayName,
+                    "The latest observation was rejected: " + _candidateDisposition,
+                    _lastKnownReadyAtUtc == default(DateTime) ? default(DateTimeOffset)
+                        : new DateTimeOffset(DateTime.SpecifyKind(_lastKnownReadyAtUtc, DateTimeKind.Utc))),
+                    false, _statusSnapshot == null, null, "DISPLAY_BOUNDARY_REJECTED");
                 return false;
             }
 
@@ -824,7 +828,7 @@ namespace Rice.AI.Codedb.Editor
                         AICodedbEditorLifecycle.IsReconcileInFlight,
                         GetCoordinatorFailureCategory(cachedSupervisorSnapshot),
                         cachedTerminalFailure),
-                    true,
+                    cachedProductStatus.AttentionReason != AICodedbProductAttentionReason.ObservationUnconfirmed,
                     false,
                     cachedSupervisorSnapshot?.ObservedAtUtc,
                     "LIFECYCLE_PRODUCT_CACHE");
@@ -3561,6 +3565,10 @@ namespace Rice.AI.Codedb.Editor
         {
             if (TryGetActionStatusOverride(out var presentation))
                 return GetActionStatusTitle(presentation);
+            if (_statusSnapshot.IsObservationUnconfirmed)
+                return "CodeDB state is unconfirmed";
+            if (_statusSnapshot.IsChecking)
+                return "Checking CodeDB state";
             switch (_statusSnapshot.ProductStatus.State)
             {
                 case AICodedbProductState.Ready:

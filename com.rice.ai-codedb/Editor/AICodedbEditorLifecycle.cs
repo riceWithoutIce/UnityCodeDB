@@ -73,6 +73,7 @@ namespace Rice.AI.Codedb.Editor
         private static AICodedbProductStatus _cachedLifecycleProductStatus;
         private static AICodedbIntegrationObservation _acceptedIntegrationObservation;
         private static AICodedbSupervisorSnapshot _acceptedRuntimeHighWater;
+        private static AICodedbSupervisorSnapshot _lastAcceptedReadyRuntime;
         private static AICodedbSupervisorSnapshot _cachedLifecycleSupervisorSnapshot;
         private static AICodedbTerminalConvergenceFailure _cachedTerminalConvergenceFailure;
         private static bool _hasCachedLifecycleProductStatus;
@@ -683,6 +684,8 @@ namespace Rice.AI.Codedb.Editor
             try
             {
                 var previousProductState = _lastProductState;
+                var observationDeadline = DateTimeOffset.UtcNow.AddMilliseconds(
+                    AICodedbSupervisorProtocol.ObservationTimeoutMilliseconds);
                 // This adapter only moves lifecycle intent off the callback and
                 // guards the local lifetime. The external Supervisor owns
                 // runtime ordering, coalescing, and maintenance admission.
@@ -694,7 +697,8 @@ namespace Rice.AI.Codedb.Editor
                             force,
                             previousProductState,
                             canContinue,
-                            workerCancellationToken)),
+                            workerCancellationToken,
+                            observationDeadline)),
                     true);
                 if (result == null || _quitting)
                     return;
@@ -971,16 +975,45 @@ namespace Rice.AI.Codedb.Editor
             bool force,
             AICodedbProductState previousProductState,
             Func<bool> canContinue,
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken,
+            DateTimeOffset observationDeadline)
+        {
+            var revision = GetLifecycleCacheRevision();
+            var attempt = AICodedbObservationAttempt.Start(cancellationToken, observationDeadline);
+            try
+            {
+                return RunReconcileObservationWorker(context, force, previousProductState,
+                    canContinue, cancellationToken, ref attempt);
+            }
+            catch (Exception exception) when (exception is OperationCanceledException
+                || exception is TimeoutException || exception is InvalidOperationException)
+            {
+                if (cancellationToken.IsCancellationRequested || !canContinue()) return null;
+                PublishUnconfirmedObservation("Integration observation is unconfirmed: " + exception.Message, revision);
+                return LifecycleReconcileResult.WithWarning(AICodedbProductState.NeedsAttention, exception.Message);
+            }
+            finally { attempt.Dispose(); }
+        }
+
+        private static LifecycleReconcileResult RunReconcileObservationWorker(
+            AICodedbEditorExecutionContext context,
+            bool force,
+            AICodedbProductState previousProductState,
+            Func<bool> canContinue,
+            CancellationToken cancellationToken,
+            ref AICodedbObservationAttempt attempt)
         {
             if (cancellationToken.IsCancellationRequested || !canContinue()) return null;
+            attempt.ThrowIfExpired();
             AICodedbLifecycleEvidence.RecordWork(AICodedbLifecycleWorkKind.FileSystem);
             AICodedbLifecycleEvidence.RecordWork(AICodedbLifecycleWorkKind.FullStatus);
             AICodedbCommandResult result;
             AICodedbIntegrationObservation observation;
             try
             {
-                result = AICodedbHostPayloadMaterializer.ObserveIntegration(context, cancellationToken);
+                var managementAttempt = attempt;
+                result = attempt.RunRead(() => AICodedbHostPayloadMaterializer.ObserveIntegration(
+                    context, managementAttempt.Token, managementAttempt.RemainingMilliseconds));
                 observation = AICodedbIntegrationObservation.Read(result, context);
             }
             catch (Exception exception)
@@ -988,13 +1021,10 @@ namespace Rice.AI.Codedb.Editor
                 Interlocked.Exchange(ref _automaticSupervisorStartAllowed, 0);
                 Interlocked.Exchange(ref _leasePrerequisiteCurrent, 0);
                 DeleteEditorLease();
-                var blocked = new AICodedbProductStatus(AICodedbProductState.NeedsAttention,
-                    AICodedbProductLayerState.Unknown, AICodedbProductLayerState.Unknown,
-                    AICodedbProductLayerState.Unavailable, "CodeDB integration observation is unconfirmed: " + exception.Message);
-                PublishLifecycleStatusCache(null, blocked, true, null, default(AICodedbTerminalConvergenceFailure));
-                return LifecycleReconcileResult.WithState(blocked.State);
+                throw new InvalidOperationException("The management observation is unconfirmed.", exception);
             }
             if (cancellationToken.IsCancellationRequested || !canContinue()) return null;
+            attempt.ThrowIfExpired();
             var product = observation.Product;
             AICodedbLifecycleEvidence.RecordCurrentInstanceConvergencePlan(observation.Plan);
             AICodedbLifecycleEvidence.RecordPostAdmissionDisposition(ResolvePostAdmissionConvergenceDisposition(observation.Plan));
@@ -1013,10 +1043,13 @@ namespace Rice.AI.Codedb.Editor
                 if (observation.Integration == "INSTALLED")
                 {
                     var selected = AICodedbCurrentInstanceStore.Read(context.ProjectRoot, context.PackageRoot);
-                    product = WithRemovalPreflight(context, product, selected, canContinue, cancellationToken,
-                        observation.Compatibility == "CURRENT");
+                    product = WithBoundedRemovalPreflight(context, product, selected, canContinue,
+                        observation.Compatibility == "CURRENT", attempt);
                 }
-                PublishLifecycleStatusCache(result, product, true, null, default(AICodedbTerminalConvergenceFailure));
+                attempt.ThrowIfExpired();
+                var publicationAttempt = attempt;
+                TryPublishIntegrationObservation(result, observation, product,
+                    () => canContinue() && CanAcceptObservation(context, observation, publicationAttempt));
                 return LifecycleReconcileResult.WithState(product.State);
             }
             var current = AICodedbCurrentInstanceStore.Read(context.ProjectRoot, context.PackageRoot);
@@ -1042,40 +1075,56 @@ namespace Rice.AI.Codedb.Editor
             // The independent management read intentionally had no runtime
             // evidence. Reach the same backend reader through authenticated
             // IPC to supply it; do not treat its absence as runtime failure.
-            var pairedResponse = RunSupervisorObservation(context, cancellationToken);
+            var pairedResponse = RunSupervisorObservation(context, attempt);
             result = pairedResponse.ToCommandResult();
             if (!result.Succeeded)
             {
-                PublishLifecycleStatusCache(result, product, true, null,
-                    default(AICodedbTerminalConvergenceFailure));
-                return LifecycleReconcileResult.WithWarning(product.State, result.GetSummary() + " " + result.StandardError);
+                PublishUnconfirmedObservation("The paired runtime observation failed: "
+                    + result.GetSummary() + " " + result.StandardError);
+                return LifecycleReconcileResult.WithWarning(AICodedbProductState.NeedsAttention,
+                    result.GetSummary() + " " + result.StandardError);
             }
             observation = AICodedbIntegrationObservation.Read(result, context, pairedResponse.Snapshot);
             product = observation.Product;
             if (observation.Plan == AICodedbCurrentInstanceConvergencePlan.Retire
                 || observation.Plan == AICodedbCurrentInstanceConvergencePlan.RecoverAvailability)
             {
+                // The admitted command keeps its existing mutation budget. Its
+                // subsequent passive observation owns a distinct attempt.
+                attempt.Dispose();
                 var command = observation.Plan == AICodedbCurrentInstanceConvergencePlan.Retire
                     ? RunSupervisorCommand(context, "materialize", "Upgrade", cancellationToken)
                     : RunSupervisorCommand(context, "watcher", "Ensure", cancellationToken);
                 if (cancellationToken.IsCancellationRequested || !canContinue()) return null;
+                attempt = AICodedbObservationAttempt.Start(cancellationToken);
                 // Command completion, handoff and current runtime are separate
                 // facts. Re-observation never replays the preceding mutation.
-                pairedResponse = RunSupervisorObservation(context, cancellationToken);
+                pairedResponse = RunSupervisorObservation(context, attempt);
                 result = pairedResponse.ToCommandResult();
+                if (!result.Succeeded)
+                {
+                    PublishUnconfirmedObservation("The post-command runtime observation failed.");
+                    return LifecycleReconcileResult.WithWarning(AICodedbProductState.NeedsAttention, result.GetSummary());
+                }
                 observation = AICodedbIntegrationObservation.Read(result, context, pairedResponse.Snapshot);
                 product = observation.Product;
                 if (!command.Succeeded)
                 {
-                    PublishLifecycleStatusCache(result, product, true, observation.RuntimeSnapshot,
-                        default(AICodedbTerminalConvergenceFailure));
+                    attempt.ThrowIfExpired();
+                    var failedCommandAttempt = attempt;
+                    TryPublishIntegrationObservation(result, observation, product,
+                        () => canContinue() && CanAcceptObservation(context, observation, failedCommandAttempt));
                     return LifecycleReconcileResult.WithWarning(product.State, command.GetSummary() + " " + command.StandardError);
                 }
             }
             if (product.State == AICodedbProductState.Ready)
-                product = WithRemovalPreflight(context, product, current, canContinue, cancellationToken, true);
-            PublishLifecycleStatusCache(result, product, true, observation.RuntimeSnapshot,
-                default(AICodedbTerminalConvergenceFailure));
+                product = WithBoundedRemovalPreflight(context, product, current, canContinue, true, attempt);
+            attempt.ThrowIfExpired();
+            var finalAttempt = attempt;
+            TryPublishIntegrationObservation(result, observation, product,
+                () => canContinue() && CanAcceptObservation(context, observation, finalAttempt));
+            if (observation.IsRuntimeUnconfirmed)
+                return LifecycleReconcileResult.WithState(AICodedbProductState.NeedsAttention);
             var completed = LifecycleReconcileResult.WithState(product.State);
             if (product.State == AICodedbProductState.Starting)
                 completed.RetrySoon = Interlocked.Increment(ref _currentInstanceAvailabilityRecoveryAttempts)
@@ -1140,13 +1189,24 @@ namespace Rice.AI.Codedb.Editor
             }
         }
 
+        private static AICodedbProductStatus WithBoundedRemovalPreflight(
+            AICodedbEditorExecutionContext context, AICodedbProductStatus status,
+            AICodedbCurrentInstanceStatus selected, Func<bool> canContinue,
+            bool currentIntegration, AICodedbObservationAttempt attempt)
+        {
+            return attempt.RunRead(() => WithRemovalPreflight(context, status, selected,
+                () => !attempt.IsExpired && canContinue(), attempt.Token,
+                currentIntegration, attempt.RemainingMilliseconds));
+        }
+
         private static AICodedbProductStatus WithRemovalPreflight(
             AICodedbEditorExecutionContext context,
             AICodedbProductStatus status,
             AICodedbCurrentInstanceStatus currentInstance,
             Func<bool> canContinue,
             CancellationToken cancellationToken,
-            bool currentIntegration = false)
+            bool currentIntegration = false,
+            int remainingMilliseconds = 0)
         {
             if (cancellationToken.IsCancellationRequested || !canContinue())
                 return status;
@@ -1169,8 +1229,12 @@ namespace Rice.AI.Codedb.Editor
                 AICodedbLifecycleEvidence.RecordWork(AICodedbLifecycleWorkKind.FileSystem);
                 AICodedbLifecycleEvidence.RecordWork(AICodedbLifecycleWorkKind.PowerShellOrNode);
                 result = currentIntegration
-                    ? AICodedbHostPayloadMaterializer.ReadUninstallPreflight(context, cancellationToken)
-                    : AICodedbHostPayloadMaterializer.ReadRemoveIntegrationPreflight(context, cancellationToken);
+                    ? (remainingMilliseconds > 0
+                        ? AICodedbHostPayloadMaterializer.ReadUninstallPreflight(context, cancellationToken, remainingMilliseconds)
+                        : AICodedbHostPayloadMaterializer.ReadUninstallPreflight(context, cancellationToken))
+                    : (remainingMilliseconds > 0
+                        ? AICodedbHostPayloadMaterializer.ReadRemoveIntegrationPreflight(context, cancellationToken, remainingMilliseconds)
+                        : AICodedbHostPayloadMaterializer.ReadRemoveIntegrationPreflight(context, cancellationToken));
                 if (cancellationToken.IsCancellationRequested || !canContinue())
                     return status;
                 var preflightAction = currentIntegration
@@ -1179,8 +1243,11 @@ namespace Rice.AI.Codedb.Editor
                 available = IsRemovalPreflightAvailable(result, preflightAction);
                 diagnostic = !available ? GetRemovalPreflightDiagnostic(result, preflightAction) : string.Empty;
                 lock (RemovalPreflightCacheLock)
+                {
+                    if (cancellationToken.IsCancellationRequested || !canContinue()) return status;
                     _removalPreflightCache = new RemovalPreflightCacheEntry(
                         cacheKey, now.AddSeconds(RemovalPreflightCacheSeconds), available, diagnostic);
+                }
             }
             if (cancellationToken.IsCancellationRequested || !canContinue())
                 return status;
@@ -1542,47 +1609,242 @@ namespace Rice.AI.Codedb.Editor
         }
 
         private static AICodedbSupervisorCommandResponse RunSupervisorObservation(
-            AICodedbEditorExecutionContext context, CancellationToken cancellationToken)
+            AICodedbEditorExecutionContext context, AICodedbObservationAttempt attempt)
         {
             using var captured = UseLifecycleExecutionContext(context);
-            return SupervisorBridge.SendCommand(context.ProjectRoot, "materialize", "ObserveIntegration",
-                null, false, cancellationToken);
+            attempt.ThrowIfExpired();
+            var work = SupervisorBridge.ObserveIntegrationAsync(context.ProjectRoot,
+                attempt.Token, attempt.DeadlineUnixMilliseconds);
+            work.Wait(attempt.Token);
+            attempt.ThrowIfExpired();
+            return work.GetAwaiter().GetResult();
         }
 
         // The periodic and post-command paths use the very same backend product
         // reader as reconcile. This is a read; no Ensure, mutation or retry.
-        internal static async Task<bool> RefreshIntegrationStatusAsync(
+        internal static Task<bool> RefreshIntegrationStatusAsync(
             AICodedbEditorExecutionContext context, CancellationToken cancellationToken)
         {
+            return RefreshIntegrationStatusAsync(context, cancellationToken,
+                DateTimeOffset.UtcNow.AddMilliseconds(AICodedbSupervisorProtocol.ObservationTimeoutMilliseconds));
+        }
+
+        private static async Task<bool> RefreshIntegrationStatusAsync(
+            AICodedbEditorExecutionContext context, CancellationToken cancellationToken, DateTimeOffset deadline)
+        {
+            using var attempt = AICodedbObservationAttempt.Start(cancellationToken, deadline);
+            var revision = GetLifecycleCacheRevision();
+            var worker = Task.Run(() => RefreshIntegrationStatusWorkerAsync(context, attempt), attempt.Token);
+            var expired = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            using (attempt.Token.Register(() => expired.TrySetResult(false)))
+            {
+                if (await Task.WhenAny(worker, expired.Task).ConfigureAwait(false) == worker)
+                {
+                    try { return await worker.ConfigureAwait(false); }
+                    catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+                    {
+                        PublishUnconfirmedObservation("The observation expired before worker admission.", revision);
+                        return false;
+                    }
+                }
+                // The worker may still be draining its owned process output. It
+                // cannot publish after cancellation; consume a later fault.
+                _ = worker.ContinueWith(t => { var ignored = t.Exception; },
+                    CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+                cancellationToken.ThrowIfCancellationRequested();
+                PublishUnconfirmedObservation("The complete integration observation deadline elapsed.", revision);
+                return false;
+            }
+        }
+
+        private static async Task<bool> RefreshIntegrationStatusWorkerAsync(
+            AICodedbEditorExecutionContext context, AICodedbObservationAttempt attempt)
+        {
             using var captured = UseLifecycleExecutionContext(context);
-            var response = await SupervisorBridge.ObserveIntegrationAsync(context.ProjectRoot, cancellationToken)
-                .ConfigureAwait(false);
-            AICodedbCommandResult result;
-            AICodedbIntegrationObservation observation;
-            if (response.ErrorCode == "SUPERVISOR_STATE_UNAVAILABLE")
+            var revision = GetLifecycleCacheRevision();
             {
-                result = await Task.Run(() => AICodedbHostPayloadMaterializer.ObserveIntegration(
-                    context, cancellationToken), cancellationToken).ConfigureAwait(false);
-                observation = AICodedbIntegrationObservation.Read(result, context);
+                try
+                {
+                    attempt.ThrowIfExpired();
+                    var response = await SupervisorBridge.ObserveIntegrationAsync(
+                            context.ProjectRoot,
+                            attempt.Token,
+                            attempt.DeadlineUnixMilliseconds)
+                        .ConfigureAwait(false);
+                    AICodedbCommandResult result;
+                    AICodedbIntegrationObservation observation;
+                    if (response.ErrorCode == "SUPERVISOR_STATE_UNAVAILABLE")
+                    {
+                        attempt.ThrowIfExpired();
+                        result = await Task.Run(() => AICodedbHostPayloadMaterializer.ObserveIntegration(
+                            context, attempt.Token, attempt.RemainingMilliseconds), attempt.Token).ConfigureAwait(false);
+                        observation = AICodedbIntegrationObservation.Read(result, context);
+                    }
+                    else
+                    {
+                        result = response.ToCommandResult();
+                        attempt.ThrowIfExpired();
+                        if (!result.Succeeded)
+                        {
+                            PublishUnconfirmedObservation("Supervisor observation failed: "
+                                + response.ErrorCode, revision);
+                            return false;
+                        }
+                        observation = AICodedbIntegrationObservation.Read(result, context, response.Snapshot);
+                    }
+                    attempt.ThrowIfExpired();
+                    var product = observation.Product;
+                    if (observation.Compatibility == "CURRENT")
+                    {
+                        var current = AICodedbCurrentInstanceStore.Read(context.ProjectRoot, context.PackageRoot);
+                        if (!current.IsCurrent || current.InstanceId != observation.InstanceId
+                            || current.ActivationEpoch != observation.ActivationEpoch) return false;
+                        product = WithRemovalPreflight(context, product, current,
+                            () => !attempt.Token.IsCancellationRequested,
+                            attempt.Token, true, attempt.RemainingMilliseconds);
+                    }
+                    attempt.ThrowIfExpired();
+                    return TryPublishIntegrationObservation(result, observation, product,
+                        () => CanAcceptObservation(context, observation, attempt));
+                }
+                catch (OperationCanceledException)
+                {
+                    if (!attempt.Caller.IsCancellationRequested)
+                        PublishUnconfirmedObservation("Integration observation timed out before acceptance.", revision);
+                    return false;
+                }
+                catch (TimeoutException exception)
+                {
+                    if (attempt.Caller.IsCancellationRequested)
+                        throw;
+                    PublishUnconfirmedObservation("Integration observation timed out: " + exception.Message, revision);
+                    return false;
+                }
+                catch (Exception exception)
+                {
+                    if (attempt.Caller.IsCancellationRequested)
+                        throw;
+                    PublishUnconfirmedObservation("Integration observation failed: " + exception.Message, revision);
+                    return false;
+                }
             }
-            else
-            {
-                result = response.ToCommandResult();
-                if (!result.Succeeded) return false;
-                observation = AICodedbIntegrationObservation.Read(result, context, response.Snapshot);
-            }
-            cancellationToken.ThrowIfCancellationRequested();
-            var product = observation.Product;
+        }
+
+        private static bool CanAcceptObservation(AICodedbEditorExecutionContext context,
+            AICodedbIntegrationObservation observation, AICodedbObservationAttempt attempt)
+        {
+            if (attempt.IsExpired) return false;
             if (observation.Compatibility == "CURRENT")
             {
-                var current = AICodedbCurrentInstanceStore.Read(context.ProjectRoot, context.PackageRoot);
-                if (!current.IsCurrent || current.InstanceId != observation.InstanceId
-                    || current.ActivationEpoch != observation.ActivationEpoch) return false;
-                product = WithRemovalPreflight(context, product, current,
-                    () => !cancellationToken.IsCancellationRequested, cancellationToken, true);
+                var selected = AICodedbCurrentInstanceStore.Read(context.ProjectRoot, context.PackageRoot);
+                if (!selected.IsCurrent || selected.InstanceId != observation.InstanceId
+                    || selected.ActivationEpoch != observation.ActivationEpoch) return false;
             }
-            cancellationToken.ThrowIfCancellationRequested();
-            return TryPublishIntegrationObservation(result, observation, product);
+            return !attempt.IsExpired;
+        }
+
+        private sealed class AICodedbObservationAttempt : IDisposable
+        {
+            private readonly CancellationTokenSource _lifetime;
+            internal CancellationToken Caller { get; }
+            internal DateTimeOffset DeadlineUtc { get; }
+            internal long DeadlineUnixMilliseconds => DeadlineUtc.ToUnixTimeMilliseconds();
+            internal CancellationToken Token { get; }
+            internal bool IsExpired => Token.IsCancellationRequested || DateTimeOffset.UtcNow >= DeadlineUtc;
+            internal int RemainingMilliseconds
+            {
+                get
+                {
+                    ThrowIfExpired();
+                    return Math.Max(1, (int)Math.Ceiling((DeadlineUtc - DateTimeOffset.UtcNow).TotalMilliseconds));
+                }
+            }
+
+            private AICodedbObservationAttempt(CancellationTokenSource lifetime, DateTimeOffset deadline,
+                CancellationToken caller)
+            {
+                _lifetime = lifetime;
+                Token = lifetime.Token;
+                Caller = caller;
+                DeadlineUtc = deadline;
+            }
+
+            internal static AICodedbObservationAttempt Start(CancellationToken caller, DateTimeOffset? admittedDeadline = null)
+            {
+                var lifetime = CancellationTokenSource.CreateLinkedTokenSource(caller);
+                var deadline = admittedDeadline ?? DateTimeOffset.UtcNow.AddMilliseconds(
+                    AICodedbSupervisorProtocol.ObservationTimeoutMilliseconds);
+                lifetime.CancelAfter(Math.Max(0, (int)Math.Ceiling((deadline - DateTimeOffset.UtcNow).TotalMilliseconds)));
+                return new AICodedbObservationAttempt(lifetime, deadline, caller);
+            }
+
+            internal void ThrowIfExpired()
+            {
+                if (DateTimeOffset.UtcNow >= DeadlineUtc)
+                    throw new TimeoutException("The complete integration observation deadline elapsed.");
+                Token.ThrowIfCancellationRequested();
+            }
+
+            // Only a read runs behind this handoff. Reconcile keeps ownership
+            // of lease decisions and final publication. An owned ProcessRunner
+            // may finish its output drain after this wait ends, but its value
+            // cannot re-enter the completed observation lifetime.
+            internal T RunRead<T>(Func<T> read)
+            {
+                ThrowIfExpired();
+                var worker = Task.Run(() =>
+                {
+                    ThrowIfExpired();
+                    return read();
+                }, Token);
+                var cancelled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                using (Token.Register(() => cancelled.TrySetResult(true)))
+                {
+                    if (Task.WhenAny(worker, cancelled.Task).GetAwaiter().GetResult() != worker)
+                    {
+                        _ = worker.ContinueWith(t => { var ignored = t.Exception; },
+                            CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+                        ThrowIfExpired();
+                        throw new OperationCanceledException(Token);
+                    }
+                    ThrowIfExpired();
+                    return worker.GetAwaiter().GetResult();
+                }
+            }
+
+            public void Dispose() => _lifetime.Dispose();
+        }
+
+        internal static void PublishUnconfirmedObservation(string detail, long expectedRevision = -1)
+        {
+            lock (HostStatusCacheLock)
+            {
+                if (expectedRevision >= 0 && _cachedHostStatusRevision != expectedRevision) return;
+                var product = CreateUnconfirmedProduct(detail);
+                _cachedHostStatusResult = null;
+                _cachedLifecycleProductStatus = product;
+                _cachedLifecycleSupervisorSnapshot = null;
+                _hasCachedLifecycleProductStatus = true;
+                _cachedHostStatusRevision++;
+            }
+        }
+
+        private static AICodedbProductStatus CreateUnconfirmedProduct(string detail)
+        {
+            var history = _lastAcceptedReadyRuntime;
+            if (history != null)
+                detail += " Last accepted Ready was observed at "
+                    + history.ObservedAtUtc.ToString("o", CultureInfo.InvariantCulture)
+                    + "; it is historical evidence only.";
+            return new AICodedbProductStatus(
+                AICodedbProductState.NeedsAttention,
+                AICodedbProductLayerState.Unknown,
+                AICodedbProductLayerState.Unknown,
+                AICodedbProductLayerState.Unknown,
+                AICodedbProductLayerState.Unknown,
+                "Current integration observation is unconfirmed.",
+                attentionReason: AICodedbProductAttentionReason.ObservationUnconfirmed,
+                diagnosticDetail: detail);
         }
 
         internal static bool IsSupervisorOneShotFallbackAllowed(AICodedbCommandResult result)
@@ -2710,16 +2972,37 @@ namespace Rice.AI.Codedb.Editor
         }
 
         internal static bool TryPublishIntegrationObservation(AICodedbCommandResult result,
-            AICodedbIntegrationObservation observation, AICodedbProductStatus product)
+            AICodedbIntegrationObservation observation, AICodedbProductStatus product,
+            Func<bool> canAccept = null)
         {
             if (observation == null || !ReferenceEquals(product.Observation, observation))
                 throw new InvalidOperationException("Product and integration observation must be one tuple.");
             lock (HostStatusCacheLock)
             {
+                if (canAccept != null && !canAccept()) return false;
                 if (!observation.CanReplace(_acceptedIntegrationObservation, _acceptedRuntimeHighWater)) return false;
+                if (product.IsReady && (observation.RuntimeSnapshot == null
+                    || !AICodedbManagerStatusBoundary.IsReadyObservationFresh(
+                        observation.RuntimeSnapshot.ObservedAtUtc, DateTimeOffset.UtcNow)))
+                {
+                    PublishUnconfirmedObservation("The Ready runtime observation expired before publication.");
+                    return false;
+                }
                 _acceptedIntegrationObservation = observation;
+                if (observation.IsRuntimeUnconfirmed)
+                {
+                    _cachedHostStatusResult = null;
+                    _cachedLifecycleProductStatus = CreateUnconfirmedProduct(
+                        "The management observation completed without runtime evidence.");
+                    _cachedLifecycleSupervisorSnapshot = null;
+                    _hasCachedLifecycleProductStatus = true;
+                    _cachedHostStatusRevision++;
+                    return true;
+                }
                 if (observation.RuntimeSnapshot != null)
                     _acceptedRuntimeHighWater = observation.RuntimeSnapshot;
+                if (product.IsReady && observation.RuntimeSnapshot != null)
+                    _lastAcceptedReadyRuntime = observation.RuntimeSnapshot;
                 var terminal = _cachedTerminalConvergenceFailure;
                 if (observation.Product.State == AICodedbProductState.Uninstalled
                     || ShouldClearTerminalConvergenceFailure(terminal, product, result, observation.RuntimeSnapshot))
@@ -3383,9 +3666,11 @@ namespace Rice.AI.Codedb.Editor
             }
             Interlocked.Exchange(ref _operationalObservationPending, 0);
             var context = _executionContext;
+            var deadline = DateTimeOffset.UtcNow.AddMilliseconds(
+                AICodedbSupervisorProtocol.ObservationTimeoutMilliseconds);
             var task = SupervisorIntentAdapter.Dispatch(
                 AICodedbSupervisorRequestKind.ObserveStatus,
-                cancellationToken => RefreshIntegrationStatusAsync(context, cancellationToken),
+                cancellationToken => RefreshIntegrationStatusAsync(context, cancellationToken, deadline),
                 true);
             _ = task.ContinueWith(
                 completed => CompleteOperationalObservation(completed),

@@ -462,6 +462,10 @@ namespace Rice.AI.Codedb.Editor
         internal const int OperationalReadinessSchemaVersion = 1;
         internal const int MaximumMessageBytes = 64 * 1024;
         internal const int ConnectionTimeoutMilliseconds = 1500;
+        // A complete passive integration observation owns one deadline. The
+        // connection limit remains a sub-limit; queueing, classification and
+        // response transfer consume the same remaining budget.
+        internal const int ObservationTimeoutMilliseconds = 15000;
         internal const int OperationPollIntervalMilliseconds = 100;
         internal const int OperationCompletionTimeoutMilliseconds = 16 * 60 * 1000;
         internal const int LegacySupervisorDrainTimeoutMilliseconds = 30000;
@@ -781,7 +785,8 @@ namespace Rice.AI.Codedb.Editor
             string action,
             string expectedLifecycleId,
             bool confirmedProjectMutation,
-            string managerActionId = null)
+            string managerActionId = null,
+            long observationDeadlineUnixMilliseconds = 0)
         {
             if (string.IsNullOrWhiteSpace(authToken))
                 throw new ArgumentException("An IPC auth token is required.", nameof(authToken));
@@ -816,6 +821,9 @@ namespace Rice.AI.Codedb.Editor
                     .Append(EscapeJson(managerActionId))
                     .Append("\"");
             }
+            if (observationDeadlineUnixMilliseconds > 0)
+                builder.Append(",\"observation_deadline_epoch_ms\":")
+                    .Append(observationDeadlineUnixMilliseconds.ToString(CultureInfo.InvariantCulture));
             builder.Append('}');
             var request = builder.ToString();
             if (Encoding.UTF8.GetByteCount(request) > MaximumMessageBytes)
@@ -1271,8 +1279,16 @@ namespace Rice.AI.Codedb.Editor
         internal Task<AICodedbSupervisorCommandResponse> ObserveIntegrationAsync(
             string projectRoot, CancellationToken cancellationToken)
         {
+            return ObserveIntegrationAsync(projectRoot, cancellationToken, 0L);
+        }
+
+        internal Task<AICodedbSupervisorCommandResponse> ObserveIntegrationAsync(
+            string projectRoot,
+            CancellationToken cancellationToken,
+            long observationDeadlineUnixMilliseconds)
+        {
             return Task.Run(() => SendCommandWorker(projectRoot, "materialize", "ObserveIntegration",
-                null, false, cancellationToken, false), cancellationToken);
+                null, false, cancellationToken, false, null, observationDeadlineUnixMilliseconds), cancellationToken);
         }
 
         internal Task<AICodedbSupervisorCommandResponse> RecoverManagerActionAsync(
@@ -1999,6 +2015,21 @@ namespace Rice.AI.Codedb.Editor
             bool startIfMissing = true,
             string managerActionId = null)
         {
+            return SendCommandWorker(projectRoot, command, action, expectedLifecycleId,
+                confirmedProjectMutation, cancellationToken, startIfMissing, managerActionId, 0L);
+        }
+
+        private AICodedbSupervisorCommandResponse SendCommandWorker(
+            string projectRoot,
+            string command,
+            string action,
+            string expectedLifecycleId,
+            bool confirmedProjectMutation,
+            CancellationToken cancellationToken,
+            bool startIfMissing,
+            string managerActionId,
+            long observationDeadlineUnixMilliseconds)
+        {
             var requestDispatched = false;
             var shutdownDiagnostic = string.Equals(command, "shutdown", StringComparison.Ordinal);
             AICodedbLifecycleEvidence.RecordWork(AICodedbLifecycleWorkKind.FileSystem);
@@ -2155,6 +2186,16 @@ namespace Rice.AI.Codedb.Editor
                 }
 
                 var originalRequestId = Guid.NewGuid().ToString("N");
+                var isIntegrationObservation = command == "materialize"
+                    && action == "ObserveIntegration";
+                var exchangeTimeoutMilliseconds = isIntegrationObservation
+                    ? GetObservationExchangeTimeoutMilliseconds(observationDeadlineUnixMilliseconds)
+                    : AICodedbSupervisorProtocol.ConnectionTimeoutMilliseconds;
+                var requestObservationDeadline = isIntegrationObservation
+                    ? (observationDeadlineUnixMilliseconds > 0
+                        ? observationDeadlineUnixMilliseconds
+                        : DateTimeOffset.UtcNow.AddMilliseconds(exchangeTimeoutMilliseconds).ToUnixTimeMilliseconds())
+                    : 0L;
                 var request = AICodedbSupervisorProtocol.BuildCommandRequest(
                     identity.AuthToken,
                     originalRequestId,
@@ -2162,13 +2203,15 @@ namespace Rice.AI.Codedb.Editor
                     action,
                     expectedLifecycleId,
                     confirmedProjectMutation,
-                    managerActionId);
+                    managerActionId,
+                    requestObservationDeadline);
                 requestDispatched = true;
                 var diagnostic = new IpcExchangeDiagnostic("command", command, action, originalRequestId, null);
                 if (shutdownDiagnostic)
                     AICodedbShutdownEvidence.Capture("shutdown_ipc", "begin",
                         "request_id=" + originalRequestId);
-                var responseLine = SendPipeRequest(identity.PipeName, request, cancellationToken, diagnostic);
+                var responseLine = SendPipeRequest(identity.PipeName, request, cancellationToken, diagnostic,
+                    exchangeTimeoutMilliseconds, requestObservationDeadline);
                 if (shutdownDiagnostic)
                     AICodedbShutdownEvidence.Capture("shutdown_ipc", "response");
                 if (string.IsNullOrWhiteSpace(responseLine))
@@ -2372,6 +2415,18 @@ namespace Rice.AI.Codedb.Editor
                     string.Empty,
                     0);
             }
+        }
+
+        private static int GetObservationExchangeTimeoutMilliseconds(long deadlineUnixMilliseconds)
+        {
+            if (deadlineUnixMilliseconds <= 0)
+                return AICodedbSupervisorProtocol.ObservationTimeoutMilliseconds;
+            var remaining = deadlineUnixMilliseconds - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            if (remaining <= 0)
+                throw new TimeoutException("The integration observation deadline elapsed before IPC dispatch.");
+            return (int)Math.Min(
+                (long)AICodedbSupervisorProtocol.ObservationTimeoutMilliseconds,
+                Math.Max(1L, remaining));
         }
 
         /// <summary>
@@ -2787,7 +2842,8 @@ namespace Rice.AI.Codedb.Editor
             string request,
             CancellationToken cancellationToken)
         {
-            return SendPipeRequest(pipeName, request, cancellationToken, null);
+            return SendPipeRequest(pipeName, request, cancellationToken, null,
+                AICodedbSupervisorProtocol.ConnectionTimeoutMilliseconds);
         }
 
         internal static string SendPipeRequest(
@@ -2796,7 +2852,35 @@ namespace Rice.AI.Codedb.Editor
             CancellationToken cancellationToken,
             IpcExchangeDiagnostic diagnostic = null)
         {
+            return SendPipeRequest(pipeName, request, cancellationToken, diagnostic,
+                AICodedbSupervisorProtocol.ConnectionTimeoutMilliseconds);
+        }
+
+        internal static string SendPipeRequest(
+            string pipeName,
+            string request,
+            CancellationToken cancellationToken,
+            IpcExchangeDiagnostic diagnostic,
+            int exchangeTimeoutMilliseconds)
+        {
+            return SendPipeRequest(pipeName, request, cancellationToken, diagnostic,
+                exchangeTimeoutMilliseconds, 0);
+        }
+
+        internal static string SendPipeRequest(
+            string pipeName,
+            string request,
+            CancellationToken cancellationToken,
+            IpcExchangeDiagnostic diagnostic,
+            int exchangeTimeoutMilliseconds,
+            long observationDeadlineUnixMilliseconds)
+        {
             diagnostic = diagnostic ?? new IpcExchangeDiagnostic("other", null, null, null, null);
+            if (exchangeTimeoutMilliseconds <= 0)
+                throw new ArgumentOutOfRangeException(nameof(exchangeTimeoutMilliseconds));
+            var deadline = observationDeadlineUnixMilliseconds > 0
+                ? DateTimeOffset.FromUnixTimeMilliseconds(observationDeadlineUnixMilliseconds).UtcDateTime
+                : DateTime.UtcNow.AddMilliseconds(exchangeTimeoutMilliseconds);
             try
             {
                 using (var pipe = new NamedPipeClientStream(
@@ -2810,15 +2894,15 @@ namespace Rice.AI.Codedb.Editor
                     // the platform-bounded synchronous connect, then bound the
                     // overlapped message exchange explicitly on this worker.
                     cancellationToken.ThrowIfCancellationRequested();
-                    pipe.Connect(AICodedbSupervisorProtocol.ConnectionTimeoutMilliseconds);
+                    var remaining = (int)Math.Ceiling((deadline - DateTime.UtcNow).TotalMilliseconds);
+                    if (remaining <= 0) throw new TimeoutException("The observation expired before connecting.");
+                    pipe.Connect(Math.Min(AICodedbSupervisorProtocol.ConnectionTimeoutMilliseconds, remaining));
                     cancellationToken.ThrowIfCancellationRequested();
                     diagnostic.Enter("write");
                     var requestBytes = new UTF8Encoding(false, true).GetBytes(request + "\n");
                     if (requestBytes.Length > AICodedbSupervisorProtocol.MaximumMessageBytes + 1)
                         throw new InvalidOperationException("The Supervisor request exceeds the IPC message limit.");
 
-                    var deadline = DateTime.UtcNow.AddMilliseconds(
-                        AICodedbSupervisorProtocol.ConnectionTimeoutMilliseconds);
                     WaitForPipeIo(
                         pipe.WriteAsync(requestBytes, 0, requestBytes.Length, CancellationToken.None),
                         pipe,

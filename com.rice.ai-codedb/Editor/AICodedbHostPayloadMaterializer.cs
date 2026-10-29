@@ -38,6 +38,14 @@ namespace Rice.AI.Codedb.Editor
             return Run(context, AICodedbHostPayloadAction.ObserveIntegration, false, cancellationToken);
         }
 
+        internal static AICodedbCommandResult ObserveIntegration(
+            AICodedbEditorExecutionContext context, CancellationToken cancellationToken,
+            int remainingMilliseconds)
+        {
+            return RunBoundedRead(context, AICodedbHostPayloadAction.ObserveIntegration,
+                cancellationToken, remainingMilliseconds);
+        }
+
         internal static AICodedbCommandResult ReadStatus()
         {
             return Run(AICodedbHostPayloadAction.DryRun, false);
@@ -175,6 +183,14 @@ namespace Rice.AI.Codedb.Editor
                 false, cancellationToken);
         }
 
+        internal static AICodedbCommandResult ReadRemoveIntegrationPreflight(
+            AICodedbEditorExecutionContext context,
+            CancellationToken cancellationToken, int remainingMilliseconds)
+        {
+            return RunBoundedRead(context, AICodedbHostPayloadAction.RemoveIntegrationPreflight,
+                cancellationToken, remainingMilliseconds);
+        }
+
         internal static AICodedbCommandResult ReadUninstallPreflight(
             AICodedbEditorExecutionContext context,
             CancellationToken cancellationToken)
@@ -187,6 +203,31 @@ namespace Rice.AI.Codedb.Editor
                     "-RetainedCandidateActionId", journal.Index.ActionId);
             return Run(context, AICodedbHostPayloadAction.UninstallPreflight,
                 false, cancellationToken);
+        }
+
+        internal static AICodedbCommandResult ReadUninstallPreflight(
+            AICodedbEditorExecutionContext context,
+            CancellationToken cancellationToken, int remainingMilliseconds)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var journal = AICodedbManagerActionJournal.Read(context);
+            if (journal.Index != null && journal.State != AICodedbManagerActionIndexState.Empty)
+                return AICodedbProcessRunner.RunResolvedPackageMaterializerPowerShellScript(
+                    context, Math.Max(1, remainingMilliseconds), cancellationToken,
+                    "-Action", "UninstallPreflight", "-ProjectRoot", context.ProjectRoot,
+                    "-RetainedCandidateActionId", journal.Index.ActionId);
+            return RunBoundedRead(context, AICodedbHostPayloadAction.UninstallPreflight,
+                cancellationToken, remainingMilliseconds);
+        }
+
+        private static AICodedbCommandResult RunBoundedRead(
+            AICodedbEditorExecutionContext context, AICodedbHostPayloadAction action,
+            CancellationToken cancellationToken, int remainingMilliseconds)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return AICodedbProcessRunner.RunResolvedPackageMaterializerPowerShellScript(
+                context, Math.Max(1, remainingMilliseconds), cancellationToken,
+                BuildRuntimeScriptArguments(action, false, context.ProjectRoot));
         }
 
         internal static Task<AICodedbCommandResult> RunFailedCandidateUninstallRecoveryAsync(
@@ -546,7 +587,8 @@ namespace Rice.AI.Codedb.Editor
         ControlContractReinstallRequired,
         InstanceIdentityReinstallRequired,
         ControlContractInvalidOrAmbiguous,
-        ControlContractAuthenticationUnavailable
+        ControlContractAuthenticationUnavailable,
+        ObservationUnconfirmed
     }
 
     internal enum AICodedbCleanupSchedulingDisposition

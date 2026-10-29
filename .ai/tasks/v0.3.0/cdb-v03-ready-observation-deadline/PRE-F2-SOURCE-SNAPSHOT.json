@@ -1,0 +1,26 @@
+{
+  "task": "cdb-v03-ready-observation-deadline",
+  "base_commit": "eebb46c3b1ed2094b44d3e4e59eae2197b7b3b64",
+  "branch": "codex/install-quarantine-admission",
+  "status": "STOPPED_REVIEW_PENDING_PARTIAL_COMPLETE_LIFECYCLE_EVIDENCE",
+  "files": {
+    "com.rice.ai-codedb/Editor/AICodedbEditorLifecycle.cs": "5c7c24baab859ed9cb587bf73a30d0bf3dbe4be1a6188f518ef1f5b424024a25",
+    "com.rice.ai-codedb/Editor/AICodedbHostPayloadMaterializer.cs": "d99807aa21fec70ce5dcbdebccee7e6234e7d7f49cb789fbc59fbca82aac59e1",
+    "com.rice.ai-codedb/Editor/AICodedbIntegrationObservation.cs": "63601b1b530d9f258e7aea602f98ed52d3acf95d225d5be1a9775873c4ea5272",
+    "com.rice.ai-codedb/Editor/AICodedbManagerWindow.cs": "da0653a6c92b579d9ee3c03d186eeacb237de206b0e779cd6456f1ad800c01fd",
+    "com.rice.ai-codedb/Editor/AICodedbStatusSnapshot.cs": "c101ce2cb35dbdd2d17c9956c3f4fb43880ef01e9f2027bb5571163ca87c9616",
+    "com.rice.ai-codedb/Editor/AICodedbSupervisorBridge.cs": "04e706b98f77318c4c5dc9094469bebb81254c9c87dd06a9825a82f8e7858c40",
+    "com.rice.ai-codedb/Tools~/codedb-project-supervisor.mjs": "5e4d2e9a569365e4dd24e633cc072959514f5e609e97bb1a06facd6ae3a63df9",
+    ".ai/tasks/v0.3.0/cdb-v03-ready-observation-deadline/assembled-unity-boundary.cs": "c90bf27752cb62e76ee1683407fb331316c3b1d06f441666654189b23b319f6b",
+    ".ai/tasks/v0.3.0/cdb-v03-ready-observation-deadline/INTERFACES.md": "14c74f5d16d5553af66b061eeac3931d2be6894185f14dd6f9739140c49f308b",
+    ".ai/tasks/v0.3.0/cdb-v03-ready-observation-deadline/REPAIR-RESULT.md": "240294b22158b95a4788009b4ec2ed17ea0409b294adb6deebe4d533dcd7f765",
+    ".ai/tasks/v0.3.0/cdb-v03-ready-observation-deadline/RESULT.md": "c93cdd8bbd63383e83382bb1e07fc24861ac4fa1b641fe0fc77fe639add7c508",
+    ".ai/tasks/v0.3.0/cdb-v03-ready-observation-deadline/transport-consumer.cs": "a2b599c9b6a05b28a982fcad476a9af20a6cb7e330fd79125697851bc9f841ed",
+    ".ai/tasks/v0.3.0/cdb-v03-ready-observation-deadline/transport-fixture.mjs": "5a4be99cf134c7f330299956bc5d37c5c5eab77bf439185b8f080aa015996cd9",
+    ".ai/tasks/v0.3.0/cdb-v03-ready-observation-deadline/transport-host.ps1": "ab28096a2e5a1d3dc591edcdb6ac54c9532d42bea7d56975a2879029c5db9457"
+  },
+  "compile_receipt": ".artifacts/tests/candidate-handoff/ready-repair-compile-03/result.json",
+  "transport_receipt": ".artifacts/tests/cdb-v03-ready-observation-deadline/transport-03/result.json",
+  "unity_or_mcp": "NOT_RUN",
+  "working_tree_policy": "preserved dirty/untracked state; no commit/export/delivery"
+}

@@ -31,6 +31,7 @@ const MAX_GENERATION_FILE_BYTES = 16 * 1024 * 1024;
 const MAX_GENERATION_TOTAL_BYTES = 64 * 1024 * 1024;
 const MAX_STATE_BYTES = 256 * 1024;
 const IPC_TIMEOUT_MS = 1500;
+const OBSERVATION_ATTEMPT_TIMEOUT_MS = 15000;
 const START_TIMEOUT_MS = 30000;
 const POLL_INTERVAL_MS = 1000;
 const COORDINATOR_OFFLINE_RETIRE_MS = 5000;
@@ -1187,7 +1188,7 @@ async function runDaemon(raw) {
       drainRequestQueue();
     });
   };
-  const queueQuery = (fn, key = "") => {
+  const queueQuery = (fn, key = "", observation = false) => {
     if (typeof fn !== "function")
       return Promise.reject(new TypeError("A Supervisor query callback is required."));
     if (shuttingDown)
@@ -1206,6 +1207,7 @@ async function runDaemon(raw) {
       entry = {
         key,
         ownerEpoch: context.ownerEpoch,
+        observationDeadline: observation ? Date.now() + OBSERVATION_ATTEMPT_TIMEOUT_MS : null,
         run: fn,
         resolve,
         reject,
@@ -1236,7 +1238,10 @@ async function runDaemon(raw) {
             error.code = "SUPERVISOR_EPOCH_INVALIDATED";
             throw error;
           }
-          return entry.run();
+          if (entry.observationDeadline !== null && Date.now() >= entry.observationDeadline)
+            throw Object.assign(new Error("The queued integration observation expired before classification."),
+              { code: "OBSERVATION_DEADLINE_EXCEEDED" });
+          return entry.run(entry.observationDeadline);
         })
         .then((result) => {
           if (shuttingDown || entry.ownerEpoch !== context.ownerEpoch) {
@@ -1676,15 +1681,16 @@ async function runDaemon(raw) {
       if (action === "ObserveIntegration") {
         // This read neither admits maintenance nor starts a Coordinator. The
         // current authenticated runtime observation is an optional input to PS.
-        return queueQuery(async () => {
+        return queueQuery(async (observationDeadline) => {
           // Capture before awaiting PS: a refresh/maintenance completion may
           // replace state while the classifier is running. The returned status
           // must be the very input that produced this integration observation.
           const status = structuredClone(publicStatus(state, coordinatorStatus));
           const result = await runMaterializer(
-            context, action, request, null, status.operational_readiness);
+            context, action, { ...request, observation_deadline_epoch_ms: observationDeadline },
+            null, status.operational_readiness);
           return { ...resultResponse(result), status };
-        }, queryRequestKey(name, request));
+        }, queryRequestKey(name, request), true);
       }
       if (!["DryRun", "Probe", "Verify", "Upgrade", "Redeploy", "Sync", "Remove", "Repair", "Reinstall", "Uninstall", "Install"].includes(action)) {
         return { ok: false, error_code: "INVALID_ARGUMENT", error: "Unsupported materializer action." };
@@ -2247,11 +2253,22 @@ async function runMaterializer(
   if (request.editor_process_start_ticks) args.push("-EditorProcessStartTicks", String(request.editor_process_start_ticks));
   const command = process.platform === "win32" ? "powershell.exe" : "pwsh";
   const executable = await prepareOperationChildEvidence(context, operation, "materializer_admitted", command, args);
+  let timeoutMs = 15 * 60 * 1000;
+  if (action === "ObserveIntegration") {
+    const deadline = Number(request.observation_deadline_epoch_ms);
+    const remaining = Number.isFinite(deadline) && deadline > 0
+      ? Math.ceil(deadline - Date.now())
+      : OBSERVATION_ATTEMPT_TIMEOUT_MS;
+    if (remaining <= 0)
+      throw Object.assign(new Error("The integration observation expired before child admission."),
+        { code: "OBSERVATION_DEADLINE_EXCEEDED" });
+    timeoutMs = Math.min(OBSERVATION_ATTEMPT_TIMEOUT_MS, remaining);
+  }
   return runChild(
     executable || command,
     args,
     context.root,
-    15 * 60 * 1000,
+    timeoutMs,
     (child) => queueChildEvidenceCapture(context, operation, command, args, child),
     operationalReadiness
       ? { [OPERATIONAL_READINESS_ENV]: JSON.stringify(operationalReadiness) }
@@ -2309,7 +2326,8 @@ function publicOperation(value) {
 function queryRequestKey(name, request) {
   const normalized = {};
   for (const key of Object.keys(request).sort()) {
-    if (key === "auth_token" || key === "request_id") continue;
+    if (key === "auth_token" || key === "request_id"
+        || key === "observation_deadline_epoch_ms") continue;
     normalized[key] = request[key];
   }
   return `query:${name}:${hash(JSON.stringify(normalized))}`;
