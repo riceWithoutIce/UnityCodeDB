@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "evidence": "READ_ONLY_CLEAN_PROJECT_PREFLIGHT",
+  "observed_at_utc": "2026-10-28T06:55:23.6887665+00:00",
+  "project": "G:\\RiceProgram\\Test\\CodedbTest\\CodedbTest_8",
+  "unity_closed": "HUMAN_REPORTED_CLOSED",
+  "package_reference": "ABSENT",
+  "runtime_exists": false,
+  "directories": [
+    "Assets",
+    "Packages",
+    "ProjectSettings"
+  ],
+  "files": [
+    {
+      "path": "Packages/manifest.json",
+      "bytes": 1650,
+      "sha256": "5e9e9601dc2749a734a4e8f9bebfca0a3b12a8e6842784c5bf0575e0e26d15e1"
+    },
+    {
+      "path": "Packages/packages-lock.json",
+      "bytes": 10097,
+      "sha256": "2e64daa498edb8d35f9773c45b069a853d71d3364f3d48b6e13c60a8b1f0edf6"
+    },
+    {
+      "path": "ProjectSettings/ProjectVersion.txt",
+      "bytes": 85,
+      "sha256": "b51164d22c4d2716ba8aee7f0b59d6b7dd0efa8552fd1db2a8c3b123fae3a1ec"
+    }
+  ],
+  "destination": "G:\\RiceProgram\\Test\\CodedbTest\\Packages\\9f76fd1-poc52-clean-install\\com.rice.ai-codedb",
+  "new_reference": "file:../../Packages/9f76fd1-poc52-clean-install/com.rice.ai-codedb",
+  "target_commit": "9f76fd1ea56d22025f7720ba7af9f3ceba77332c",
+  "target_generation": "poc.52",
+  "zip_sha256": "48d42451f5777747cf39c52a8e43c3216cebe963d81bba31ab7ecacb31a072e4",
+  "zip_entries": 955,
+  "editor_version": "m_EditorVersion: 2022.3.62f3\nm_EditorVersionWithRevision: 2022.3.62f3 (96770f904ca7)"
+}

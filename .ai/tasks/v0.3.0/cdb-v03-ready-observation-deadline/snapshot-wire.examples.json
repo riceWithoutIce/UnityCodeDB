@@ -1,0 +1,1506 @@
+{
+  "status": "DESIGN_ONLY_SYNTHETIC_EXAMPLES",
+  "cases": [
+    {
+      "name": "no_sources_or_preflight",
+      "schema_valid": true,
+      "note": "Synthetic identity; no filesystem or runtime claim.",
+      "message": {
+        "schema_version": 1,
+        "kind": "codedb_snapshot",
+        "project_identity": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "control_root": {
+          "project_root": "G:/DesignFixtures/Project",
+          "authority_relative_path": "AIWork/.runtime/codedb/control/supervisor"
+        },
+        "binding": {
+          "control_contract_id": "v0.3-control",
+          "control_contract_version": 2,
+          "control_contract_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "runtime_contract_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "instance_id": "11111111111111111111111111111111",
+          "generation_id": "poc.52",
+          "activation_epoch": "22222222222222222222222222222222",
+          "lifecycle_id": "fixture-lifecycle",
+          "owner_epoch": "33333333333333333333333333333333"
+        },
+        "snapshot_revision": 1,
+        "snapshot_published_at": "2026-10-29T10:00:00.000Z",
+        "backend": {
+          "state": "Starting",
+          "observed_at": "2026-10-29T09:59:59.000Z",
+          "reason": "A real admitted backend startup is in progress.",
+          "source_revision": 1
+        },
+        "editor": {
+          "service_eligibility": "Online",
+          "last_lease_observed_at": "2026-10-29T09:59:59.000Z",
+          "source_revision": 1
+        },
+        "observation": {
+          "state": "None",
+          "operation_id": null,
+          "accepted_evidence_observed_at": null,
+          "result_revision": null,
+          "reason": "No observation fact has been accepted.",
+          "source_revision": null
+        },
+        "refresh": {
+          "state": "Idle",
+          "operation_id": null,
+          "started_at": null,
+          "deadline_at": null,
+          "completed_at": null,
+          "failure": null,
+          "source_revision": 1
+        },
+        "capabilities": {
+          "query": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "refresh": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "install": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "repair": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "upgrade": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "uninstall": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          }
+        }
+      }
+    },
+    {
+      "name": "queued_with_no_start",
+      "schema_valid": true,
+      "note": "",
+      "message": {
+        "schema_version": 1,
+        "kind": "codedb_snapshot",
+        "project_identity": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "control_root": {
+          "project_root": "G:/DesignFixtures/Project",
+          "authority_relative_path": "AIWork/.runtime/codedb/control/supervisor"
+        },
+        "binding": {
+          "control_contract_id": "v0.3-control",
+          "control_contract_version": 2,
+          "control_contract_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "runtime_contract_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "instance_id": "11111111111111111111111111111111",
+          "generation_id": "poc.52",
+          "activation_epoch": "22222222222222222222222222222222",
+          "lifecycle_id": "fixture-lifecycle",
+          "owner_epoch": "33333333333333333333333333333333"
+        },
+        "snapshot_revision": 1,
+        "snapshot_published_at": "2026-10-29T10:00:00.000Z",
+        "backend": {
+          "state": "Starting",
+          "observed_at": "2026-10-29T09:59:59.000Z",
+          "reason": "A real admitted backend startup is in progress.",
+          "source_revision": 1
+        },
+        "editor": {
+          "service_eligibility": "Online",
+          "last_lease_observed_at": "2026-10-29T09:59:59.000Z",
+          "source_revision": 1
+        },
+        "observation": {
+          "state": "Checking",
+          "operation_id": "44444444444444444444444444444444",
+          "accepted_evidence_observed_at": null,
+          "result_revision": null,
+          "reason": "No observation fact has been accepted.",
+          "source_revision": null
+        },
+        "refresh": {
+          "state": "Queued",
+          "operation_id": "44444444444444444444444444444444",
+          "started_at": null,
+          "deadline_at": "2026-10-29T10:00:15.000Z",
+          "completed_at": null,
+          "failure": null,
+          "source_revision": 2
+        },
+        "capabilities": {
+          "query": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "refresh": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "install": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "repair": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "upgrade": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "uninstall": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          }
+        }
+      }
+    },
+    {
+      "name": "queued_failure_no_fake_start",
+      "schema_valid": true,
+      "note": "",
+      "message": {
+        "schema_version": 1,
+        "kind": "codedb_snapshot",
+        "project_identity": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "control_root": {
+          "project_root": "G:/DesignFixtures/Project",
+          "authority_relative_path": "AIWork/.runtime/codedb/control/supervisor"
+        },
+        "binding": {
+          "control_contract_id": "v0.3-control",
+          "control_contract_version": 2,
+          "control_contract_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "runtime_contract_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "instance_id": "11111111111111111111111111111111",
+          "generation_id": "poc.52",
+          "activation_epoch": "22222222222222222222222222222222",
+          "lifecycle_id": "fixture-lifecycle",
+          "owner_epoch": "33333333333333333333333333333333"
+        },
+        "snapshot_revision": 1,
+        "snapshot_published_at": "2026-10-29T10:00:15.000Z",
+        "backend": {
+          "state": "Starting",
+          "observed_at": "2026-10-29T09:59:59.000Z",
+          "reason": "A real admitted backend startup is in progress.",
+          "source_revision": 1
+        },
+        "editor": {
+          "service_eligibility": "Online",
+          "last_lease_observed_at": "2026-10-29T09:59:59.000Z",
+          "source_revision": 1
+        },
+        "observation": {
+          "state": "Unconfirmed",
+          "operation_id": "44444444444444444444444444444444",
+          "accepted_evidence_observed_at": null,
+          "result_revision": null,
+          "reason": "Check expired before execution.",
+          "source_revision": null
+        },
+        "refresh": {
+          "state": "Failed",
+          "operation_id": "44444444444444444444444444444444",
+          "started_at": null,
+          "deadline_at": "2026-10-29T10:00:15.000Z",
+          "completed_at": "2026-10-29T10:00:15.000Z",
+          "failure": "Check expired before execution.",
+          "source_revision": 3
+        },
+        "capabilities": {
+          "query": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "refresh": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "install": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "repair": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "upgrade": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "uninstall": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          }
+        }
+      }
+    },
+    {
+      "name": "refresh_failed_with_valid_evidence",
+      "schema_valid": true,
+      "note": "",
+      "message": {
+        "schema_version": 1,
+        "kind": "codedb_snapshot",
+        "project_identity": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "control_root": {
+          "project_root": "G:/DesignFixtures/Project",
+          "authority_relative_path": "AIWork/.runtime/codedb/control/supervisor"
+        },
+        "binding": {
+          "control_contract_id": "v0.3-control",
+          "control_contract_version": 2,
+          "control_contract_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "runtime_contract_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "instance_id": "11111111111111111111111111111111",
+          "generation_id": "poc.52",
+          "activation_epoch": "22222222222222222222222222222222",
+          "lifecycle_id": "fixture-lifecycle",
+          "owner_epoch": "33333333333333333333333333333333"
+        },
+        "snapshot_revision": 1,
+        "snapshot_published_at": "2026-10-29T10:00:15.000Z",
+        "backend": {
+          "state": "Running",
+          "observed_at": "2026-10-29T09:59:59.000Z",
+          "reason": "Accepted Coordinator running fact.",
+          "source_revision": 3
+        },
+        "editor": {
+          "service_eligibility": "Online",
+          "last_lease_observed_at": "2026-10-29T09:59:59.000Z",
+          "source_revision": 1
+        },
+        "observation": {
+          "state": "Ready",
+          "operation_id": "44444444444444444444444444444444",
+          "accepted_evidence_observed_at": "2026-10-29T10:00:00.000Z",
+          "result_revision": 7,
+          "reason": "Accepted evidence remains valid; refresh failed.",
+          "source_revision": 8
+        },
+        "refresh": {
+          "state": "Failed",
+          "operation_id": "44444444444444444444444444444444",
+          "started_at": null,
+          "deadline_at": "2026-10-29T10:00:15.000Z",
+          "completed_at": "2026-10-29T10:00:15.000Z",
+          "failure": "Check expired before execution.",
+          "source_revision": 3
+        },
+        "capabilities": {
+          "query": {
+            "state": "Available",
+            "reason": "Query service is available.",
+            "revision": 5
+          },
+          "refresh": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "install": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "repair": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "upgrade": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "uninstall": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          }
+        }
+      }
+    },
+    {
+      "name": "idle_keeps_real_completion",
+      "schema_valid": true,
+      "note": "",
+      "message": {
+        "schema_version": 1,
+        "kind": "codedb_snapshot",
+        "project_identity": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "control_root": {
+          "project_root": "G:/DesignFixtures/Project",
+          "authority_relative_path": "AIWork/.runtime/codedb/control/supervisor"
+        },
+        "binding": {
+          "control_contract_id": "v0.3-control",
+          "control_contract_version": 2,
+          "control_contract_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "runtime_contract_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "instance_id": "11111111111111111111111111111111",
+          "generation_id": "poc.52",
+          "activation_epoch": "22222222222222222222222222222222",
+          "lifecycle_id": "fixture-lifecycle",
+          "owner_epoch": "33333333333333333333333333333333"
+        },
+        "snapshot_revision": 1,
+        "snapshot_published_at": "2026-10-29T10:00:02.000Z",
+        "backend": {
+          "state": "Starting",
+          "observed_at": "2026-10-29T09:59:59.000Z",
+          "reason": "A real admitted backend startup is in progress.",
+          "source_revision": 1
+        },
+        "editor": {
+          "service_eligibility": "Online",
+          "last_lease_observed_at": "2026-10-29T09:59:59.000Z",
+          "source_revision": 1
+        },
+        "observation": {
+          "state": "Checking",
+          "operation_id": "44444444444444444444444444444444",
+          "accepted_evidence_observed_at": null,
+          "result_revision": null,
+          "reason": "No observation fact has been accepted.",
+          "source_revision": null
+        },
+        "refresh": {
+          "state": "Idle",
+          "operation_id": "44444444444444444444444444444444",
+          "started_at": "2026-10-29T10:00:01.000Z",
+          "deadline_at": "2026-10-29T10:00:15.000Z",
+          "completed_at": "2026-10-29T10:00:02.000Z",
+          "failure": null,
+          "source_revision": 4
+        },
+        "capabilities": {
+          "query": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "refresh": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "install": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "repair": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "upgrade": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "uninstall": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          }
+        }
+      }
+    },
+    {
+      "name": "unverified_error",
+      "schema_valid": true,
+      "note": "",
+      "message": {
+        "schema_version": 1,
+        "kind": "codedb_error",
+        "code": "SNAPSHOT_UNAVAILABLE",
+        "reason": "No current authority snapshot is verified.",
+        "project_identity": null,
+        "binding": null,
+        "current_snapshot_revision": null,
+        "operation_id": null,
+        "retry_after_ms": null
+      }
+    },
+    {
+      "name": "unknown_top_level",
+      "schema_valid": false,
+      "note": "",
+      "message": {
+        "schema_version": 1,
+        "kind": "codedb_snapshot",
+        "project_identity": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "control_root": {
+          "project_root": "G:/DesignFixtures/Project",
+          "authority_relative_path": "AIWork/.runtime/codedb/control/supervisor"
+        },
+        "binding": {
+          "control_contract_id": "v0.3-control",
+          "control_contract_version": 2,
+          "control_contract_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "runtime_contract_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "instance_id": "11111111111111111111111111111111",
+          "generation_id": "poc.52",
+          "activation_epoch": "22222222222222222222222222222222",
+          "lifecycle_id": "fixture-lifecycle",
+          "owner_epoch": "33333333333333333333333333333333"
+        },
+        "snapshot_revision": 1,
+        "snapshot_published_at": "2026-10-29T10:00:00.000Z",
+        "backend": {
+          "state": "Starting",
+          "observed_at": "2026-10-29T09:59:59.000Z",
+          "reason": "A real admitted backend startup is in progress.",
+          "source_revision": 1
+        },
+        "editor": {
+          "service_eligibility": "Online",
+          "last_lease_observed_at": "2026-10-29T09:59:59.000Z",
+          "source_revision": 1
+        },
+        "observation": {
+          "state": "None",
+          "operation_id": null,
+          "accepted_evidence_observed_at": null,
+          "result_revision": null,
+          "reason": "No observation fact has been accepted.",
+          "source_revision": null
+        },
+        "refresh": {
+          "state": "Idle",
+          "operation_id": null,
+          "started_at": null,
+          "deadline_at": null,
+          "completed_at": null,
+          "failure": null,
+          "source_revision": 1
+        },
+        "capabilities": {
+          "query": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "refresh": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "install": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "repair": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "upgrade": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "uninstall": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          }
+        },
+        "legacy_ready": true
+      }
+    },
+    {
+      "name": "missing_nested_field",
+      "schema_valid": false,
+      "note": "",
+      "message": {
+        "schema_version": 1,
+        "kind": "codedb_snapshot",
+        "project_identity": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "control_root": {
+          "project_root": "G:/DesignFixtures/Project",
+          "authority_relative_path": "AIWork/.runtime/codedb/control/supervisor"
+        },
+        "binding": {
+          "control_contract_id": "v0.3-control",
+          "control_contract_version": 2,
+          "control_contract_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "runtime_contract_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "instance_id": "11111111111111111111111111111111",
+          "generation_id": "poc.52",
+          "activation_epoch": "22222222222222222222222222222222",
+          "lifecycle_id": "fixture-lifecycle",
+          "owner_epoch": "33333333333333333333333333333333"
+        },
+        "snapshot_revision": 1,
+        "snapshot_published_at": "2026-10-29T10:00:00.000Z",
+        "backend": {
+          "state": "Starting",
+          "observed_at": "2026-10-29T09:59:59.000Z",
+          "reason": "A real admitted backend startup is in progress.",
+          "source_revision": 1
+        },
+        "editor": {
+          "service_eligibility": "Online",
+          "last_lease_observed_at": "2026-10-29T09:59:59.000Z"
+        },
+        "observation": {
+          "state": "None",
+          "operation_id": null,
+          "accepted_evidence_observed_at": null,
+          "result_revision": null,
+          "reason": "No observation fact has been accepted.",
+          "source_revision": null
+        },
+        "refresh": {
+          "state": "Idle",
+          "operation_id": null,
+          "started_at": null,
+          "deadline_at": null,
+          "completed_at": null,
+          "failure": null,
+          "source_revision": 1
+        },
+        "capabilities": {
+          "query": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "refresh": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "install": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "repair": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "upgrade": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "uninstall": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          }
+        }
+      }
+    },
+    {
+      "name": "snapshot_binding_null",
+      "schema_valid": false,
+      "note": "",
+      "message": {
+        "schema_version": 1,
+        "kind": "codedb_snapshot",
+        "project_identity": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "control_root": {
+          "project_root": "G:/DesignFixtures/Project",
+          "authority_relative_path": "AIWork/.runtime/codedb/control/supervisor"
+        },
+        "binding": null,
+        "snapshot_revision": 1,
+        "snapshot_published_at": "2026-10-29T10:00:00.000Z",
+        "backend": {
+          "state": "Starting",
+          "observed_at": "2026-10-29T09:59:59.000Z",
+          "reason": "A real admitted backend startup is in progress.",
+          "source_revision": 1
+        },
+        "editor": {
+          "service_eligibility": "Online",
+          "last_lease_observed_at": "2026-10-29T09:59:59.000Z",
+          "source_revision": 1
+        },
+        "observation": {
+          "state": "None",
+          "operation_id": null,
+          "accepted_evidence_observed_at": null,
+          "result_revision": null,
+          "reason": "No observation fact has been accepted.",
+          "source_revision": null
+        },
+        "refresh": {
+          "state": "Idle",
+          "operation_id": null,
+          "started_at": null,
+          "deadline_at": null,
+          "completed_at": null,
+          "failure": null,
+          "source_revision": 1
+        },
+        "capabilities": {
+          "query": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "refresh": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "install": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "repair": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "upgrade": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "uninstall": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          }
+        }
+      }
+    },
+    {
+      "name": "available_without_owner_revision",
+      "schema_valid": false,
+      "note": "",
+      "message": {
+        "schema_version": 1,
+        "kind": "codedb_snapshot",
+        "project_identity": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "control_root": {
+          "project_root": "G:/DesignFixtures/Project",
+          "authority_relative_path": "AIWork/.runtime/codedb/control/supervisor"
+        },
+        "binding": {
+          "control_contract_id": "v0.3-control",
+          "control_contract_version": 2,
+          "control_contract_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "runtime_contract_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "instance_id": "11111111111111111111111111111111",
+          "generation_id": "poc.52",
+          "activation_epoch": "22222222222222222222222222222222",
+          "lifecycle_id": "fixture-lifecycle",
+          "owner_epoch": "33333333333333333333333333333333"
+        },
+        "snapshot_revision": 1,
+        "snapshot_published_at": "2026-10-29T10:00:00.000Z",
+        "backend": {
+          "state": "Starting",
+          "observed_at": "2026-10-29T09:59:59.000Z",
+          "reason": "A real admitted backend startup is in progress.",
+          "source_revision": 1
+        },
+        "editor": {
+          "service_eligibility": "Online",
+          "last_lease_observed_at": "2026-10-29T09:59:59.000Z",
+          "source_revision": 1
+        },
+        "observation": {
+          "state": "None",
+          "operation_id": null,
+          "accepted_evidence_observed_at": null,
+          "result_revision": null,
+          "reason": "No observation fact has been accepted.",
+          "source_revision": null
+        },
+        "refresh": {
+          "state": "Idle",
+          "operation_id": null,
+          "started_at": null,
+          "deadline_at": null,
+          "completed_at": null,
+          "failure": null,
+          "source_revision": 1
+        },
+        "capabilities": {
+          "query": {
+            "state": "Available",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "refresh": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "install": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "repair": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "upgrade": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "uninstall": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          }
+        }
+      }
+    },
+    {
+      "name": "unpaired_evidence",
+      "schema_valid": false,
+      "note": "",
+      "message": {
+        "schema_version": 1,
+        "kind": "codedb_snapshot",
+        "project_identity": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "control_root": {
+          "project_root": "G:/DesignFixtures/Project",
+          "authority_relative_path": "AIWork/.runtime/codedb/control/supervisor"
+        },
+        "binding": {
+          "control_contract_id": "v0.3-control",
+          "control_contract_version": 2,
+          "control_contract_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "runtime_contract_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "instance_id": "11111111111111111111111111111111",
+          "generation_id": "poc.52",
+          "activation_epoch": "22222222222222222222222222222222",
+          "lifecycle_id": "fixture-lifecycle",
+          "owner_epoch": "33333333333333333333333333333333"
+        },
+        "snapshot_revision": 1,
+        "snapshot_published_at": "2026-10-29T10:00:00.000Z",
+        "backend": {
+          "state": "Starting",
+          "observed_at": "2026-10-29T09:59:59.000Z",
+          "reason": "A real admitted backend startup is in progress.",
+          "source_revision": 1
+        },
+        "editor": {
+          "service_eligibility": "Online",
+          "last_lease_observed_at": "2026-10-29T09:59:59.000Z",
+          "source_revision": 1
+        },
+        "observation": {
+          "state": "None",
+          "operation_id": null,
+          "accepted_evidence_observed_at": null,
+          "result_revision": 7,
+          "reason": "No observation fact has been accepted.",
+          "source_revision": null
+        },
+        "refresh": {
+          "state": "Idle",
+          "operation_id": null,
+          "started_at": null,
+          "deadline_at": null,
+          "completed_at": null,
+          "failure": null,
+          "source_revision": 1
+        },
+        "capabilities": {
+          "query": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "refresh": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "install": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "repair": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "upgrade": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "uninstall": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          }
+        }
+      }
+    },
+    {
+      "name": "queued_without_deadline",
+      "schema_valid": false,
+      "note": "",
+      "message": {
+        "schema_version": 1,
+        "kind": "codedb_snapshot",
+        "project_identity": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "control_root": {
+          "project_root": "G:/DesignFixtures/Project",
+          "authority_relative_path": "AIWork/.runtime/codedb/control/supervisor"
+        },
+        "binding": {
+          "control_contract_id": "v0.3-control",
+          "control_contract_version": 2,
+          "control_contract_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "runtime_contract_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "instance_id": "11111111111111111111111111111111",
+          "generation_id": "poc.52",
+          "activation_epoch": "22222222222222222222222222222222",
+          "lifecycle_id": "fixture-lifecycle",
+          "owner_epoch": "33333333333333333333333333333333"
+        },
+        "snapshot_revision": 1,
+        "snapshot_published_at": "2026-10-29T10:00:00.000Z",
+        "backend": {
+          "state": "Starting",
+          "observed_at": "2026-10-29T09:59:59.000Z",
+          "reason": "A real admitted backend startup is in progress.",
+          "source_revision": 1
+        },
+        "editor": {
+          "service_eligibility": "Online",
+          "last_lease_observed_at": "2026-10-29T09:59:59.000Z",
+          "source_revision": 1
+        },
+        "observation": {
+          "state": "Checking",
+          "operation_id": "44444444444444444444444444444444",
+          "accepted_evidence_observed_at": null,
+          "result_revision": null,
+          "reason": "No observation fact has been accepted.",
+          "source_revision": null
+        },
+        "refresh": {
+          "state": "Queued",
+          "operation_id": "44444444444444444444444444444444",
+          "started_at": null,
+          "deadline_at": null,
+          "completed_at": null,
+          "failure": null,
+          "source_revision": 2
+        },
+        "capabilities": {
+          "query": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "refresh": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "install": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "repair": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "upgrade": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "uninstall": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          }
+        }
+      }
+    },
+    {
+      "name": "failed_without_failure",
+      "schema_valid": false,
+      "note": "",
+      "message": {
+        "schema_version": 1,
+        "kind": "codedb_snapshot",
+        "project_identity": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "control_root": {
+          "project_root": "G:/DesignFixtures/Project",
+          "authority_relative_path": "AIWork/.runtime/codedb/control/supervisor"
+        },
+        "binding": {
+          "control_contract_id": "v0.3-control",
+          "control_contract_version": 2,
+          "control_contract_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "runtime_contract_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "instance_id": "11111111111111111111111111111111",
+          "generation_id": "poc.52",
+          "activation_epoch": "22222222222222222222222222222222",
+          "lifecycle_id": "fixture-lifecycle",
+          "owner_epoch": "33333333333333333333333333333333"
+        },
+        "snapshot_revision": 1,
+        "snapshot_published_at": "2026-10-29T10:00:15.000Z",
+        "backend": {
+          "state": "Starting",
+          "observed_at": "2026-10-29T09:59:59.000Z",
+          "reason": "A real admitted backend startup is in progress.",
+          "source_revision": 1
+        },
+        "editor": {
+          "service_eligibility": "Online",
+          "last_lease_observed_at": "2026-10-29T09:59:59.000Z",
+          "source_revision": 1
+        },
+        "observation": {
+          "state": "Unconfirmed",
+          "operation_id": "44444444444444444444444444444444",
+          "accepted_evidence_observed_at": null,
+          "result_revision": null,
+          "reason": "Check expired before execution.",
+          "source_revision": null
+        },
+        "refresh": {
+          "state": "Failed",
+          "operation_id": "44444444444444444444444444444444",
+          "started_at": null,
+          "deadline_at": "2026-10-29T10:00:15.000Z",
+          "completed_at": "2026-10-29T10:00:15.000Z",
+          "failure": null,
+          "source_revision": 3
+        },
+        "capabilities": {
+          "query": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "refresh": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "install": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "repair": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "upgrade": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "uninstall": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          }
+        }
+      }
+    },
+    {
+      "name": "mixed_backend_observation_state",
+      "schema_valid": false,
+      "note": "",
+      "message": {
+        "schema_version": 1,
+        "kind": "codedb_snapshot",
+        "project_identity": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "control_root": {
+          "project_root": "G:/DesignFixtures/Project",
+          "authority_relative_path": "AIWork/.runtime/codedb/control/supervisor"
+        },
+        "binding": {
+          "control_contract_id": "v0.3-control",
+          "control_contract_version": 2,
+          "control_contract_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "runtime_contract_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "instance_id": "11111111111111111111111111111111",
+          "generation_id": "poc.52",
+          "activation_epoch": "22222222222222222222222222222222",
+          "lifecycle_id": "fixture-lifecycle",
+          "owner_epoch": "33333333333333333333333333333333"
+        },
+        "snapshot_revision": 1,
+        "snapshot_published_at": "2026-10-29T10:00:00.000Z",
+        "backend": {
+          "state": "Unconfirmed",
+          "observed_at": "2026-10-29T09:59:59.000Z",
+          "reason": "A real admitted backend startup is in progress.",
+          "source_revision": 1
+        },
+        "editor": {
+          "service_eligibility": "Online",
+          "last_lease_observed_at": "2026-10-29T09:59:59.000Z",
+          "source_revision": 1
+        },
+        "observation": {
+          "state": "None",
+          "operation_id": null,
+          "accepted_evidence_observed_at": null,
+          "result_revision": null,
+          "reason": "No observation fact has been accepted.",
+          "source_revision": null
+        },
+        "refresh": {
+          "state": "Idle",
+          "operation_id": null,
+          "started_at": null,
+          "deadline_at": null,
+          "completed_at": null,
+          "failure": null,
+          "source_revision": 1
+        },
+        "capabilities": {
+          "query": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "refresh": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "install": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "repair": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "upgrade": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "uninstall": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          }
+        }
+      }
+    },
+    {
+      "name": "string_revision",
+      "schema_valid": false,
+      "note": "",
+      "message": {
+        "schema_version": 1,
+        "kind": "codedb_snapshot",
+        "project_identity": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "control_root": {
+          "project_root": "G:/DesignFixtures/Project",
+          "authority_relative_path": "AIWork/.runtime/codedb/control/supervisor"
+        },
+        "binding": {
+          "control_contract_id": "v0.3-control",
+          "control_contract_version": 2,
+          "control_contract_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "runtime_contract_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "instance_id": "11111111111111111111111111111111",
+          "generation_id": "poc.52",
+          "activation_epoch": "22222222222222222222222222222222",
+          "lifecycle_id": "fixture-lifecycle",
+          "owner_epoch": "33333333333333333333333333333333"
+        },
+        "snapshot_revision": 1,
+        "snapshot_published_at": "2026-10-29T10:00:00.000Z",
+        "backend": {
+          "state": "Starting",
+          "observed_at": "2026-10-29T09:59:59.000Z",
+          "reason": "A real admitted backend startup is in progress.",
+          "source_revision": "1"
+        },
+        "editor": {
+          "service_eligibility": "Online",
+          "last_lease_observed_at": "2026-10-29T09:59:59.000Z",
+          "source_revision": 1
+        },
+        "observation": {
+          "state": "None",
+          "operation_id": null,
+          "accepted_evidence_observed_at": null,
+          "result_revision": null,
+          "reason": "No observation fact has been accepted.",
+          "source_revision": null
+        },
+        "refresh": {
+          "state": "Idle",
+          "operation_id": null,
+          "started_at": null,
+          "deadline_at": null,
+          "completed_at": null,
+          "failure": null,
+          "source_revision": 1
+        },
+        "capabilities": {
+          "query": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "refresh": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "install": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "repair": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "upgrade": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "uninstall": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          }
+        }
+      }
+    },
+    {
+      "name": "unsafe_revision",
+      "schema_valid": false,
+      "note": "",
+      "message": {
+        "schema_version": 1,
+        "kind": "codedb_snapshot",
+        "project_identity": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "control_root": {
+          "project_root": "G:/DesignFixtures/Project",
+          "authority_relative_path": "AIWork/.runtime/codedb/control/supervisor"
+        },
+        "binding": {
+          "control_contract_id": "v0.3-control",
+          "control_contract_version": 2,
+          "control_contract_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "runtime_contract_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "instance_id": "11111111111111111111111111111111",
+          "generation_id": "poc.52",
+          "activation_epoch": "22222222222222222222222222222222",
+          "lifecycle_id": "fixture-lifecycle",
+          "owner_epoch": "33333333333333333333333333333333"
+        },
+        "snapshot_revision": 9007199254740992,
+        "snapshot_published_at": "2026-10-29T10:00:00.000Z",
+        "backend": {
+          "state": "Starting",
+          "observed_at": "2026-10-29T09:59:59.000Z",
+          "reason": "A real admitted backend startup is in progress.",
+          "source_revision": 1
+        },
+        "editor": {
+          "service_eligibility": "Online",
+          "last_lease_observed_at": "2026-10-29T09:59:59.000Z",
+          "source_revision": 1
+        },
+        "observation": {
+          "state": "None",
+          "operation_id": null,
+          "accepted_evidence_observed_at": null,
+          "result_revision": null,
+          "reason": "No observation fact has been accepted.",
+          "source_revision": null
+        },
+        "refresh": {
+          "state": "Idle",
+          "operation_id": null,
+          "started_at": null,
+          "deadline_at": null,
+          "completed_at": null,
+          "failure": null,
+          "source_revision": 1
+        },
+        "capabilities": {
+          "query": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "refresh": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "install": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "repair": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "upgrade": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "uninstall": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          }
+        }
+      }
+    },
+    {
+      "name": "reason_over_limit",
+      "schema_valid": false,
+      "note": "",
+      "message": {
+        "schema_version": 1,
+        "kind": "codedb_snapshot",
+        "project_identity": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "control_root": {
+          "project_root": "G:/DesignFixtures/Project",
+          "authority_relative_path": "AIWork/.runtime/codedb/control/supervisor"
+        },
+        "binding": {
+          "control_contract_id": "v0.3-control",
+          "control_contract_version": 2,
+          "control_contract_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "runtime_contract_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "instance_id": "11111111111111111111111111111111",
+          "generation_id": "poc.52",
+          "activation_epoch": "22222222222222222222222222222222",
+          "lifecycle_id": "fixture-lifecycle",
+          "owner_epoch": "33333333333333333333333333333333"
+        },
+        "snapshot_revision": 1,
+        "snapshot_published_at": "2026-10-29T10:00:00.000Z",
+        "backend": {
+          "state": "Starting",
+          "observed_at": "2026-10-29T09:59:59.000Z",
+          "reason": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "source_revision": 1
+        },
+        "editor": {
+          "service_eligibility": "Online",
+          "last_lease_observed_at": "2026-10-29T09:59:59.000Z",
+          "source_revision": 1
+        },
+        "observation": {
+          "state": "None",
+          "operation_id": null,
+          "accepted_evidence_observed_at": null,
+          "result_revision": null,
+          "reason": "No observation fact has been accepted.",
+          "source_revision": null
+        },
+        "refresh": {
+          "state": "Idle",
+          "operation_id": null,
+          "started_at": null,
+          "deadline_at": null,
+          "completed_at": null,
+          "failure": null,
+          "source_revision": 1
+        },
+        "capabilities": {
+          "query": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "refresh": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "install": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "repair": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "upgrade": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "uninstall": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          }
+        }
+      }
+    },
+    {
+      "name": "unknown_error_code",
+      "schema_valid": false,
+      "note": "",
+      "message": {
+        "schema_version": 1,
+        "kind": "codedb_error",
+        "code": "TIMEOUT",
+        "reason": "No current authority snapshot is verified.",
+        "project_identity": null,
+        "binding": null,
+        "current_snapshot_revision": null,
+        "operation_id": null,
+        "retry_after_ms": null
+      }
+    },
+    {
+      "name": "generation_outside_existing_gate",
+      "schema_valid": false,
+      "note": "Exercises frozen design identity refinement; runtime implementation is unchanged.",
+      "message": {
+        "schema_version": 1,
+        "kind": "codedb_snapshot",
+        "project_identity": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "control_root": {
+          "project_root": "G:/DesignFixtures/Project",
+          "authority_relative_path": "AIWork/.runtime/codedb/control/supervisor"
+        },
+        "binding": {
+          "control_contract_id": "v0.3-control",
+          "control_contract_version": 2,
+          "control_contract_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "runtime_contract_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "instance_id": "11111111111111111111111111111111",
+          "generation_id": "other-generation",
+          "activation_epoch": "22222222222222222222222222222222",
+          "lifecycle_id": "fixture-lifecycle",
+          "owner_epoch": "33333333333333333333333333333333"
+        },
+        "snapshot_revision": 1,
+        "snapshot_published_at": "2026-10-29T10:00:00.000Z",
+        "backend": {
+          "state": "Starting",
+          "observed_at": "2026-10-29T09:59:59.000Z",
+          "reason": "A real admitted backend startup is in progress.",
+          "source_revision": 1
+        },
+        "editor": {
+          "service_eligibility": "Online",
+          "last_lease_observed_at": "2026-10-29T09:59:59.000Z",
+          "source_revision": 1
+        },
+        "observation": {
+          "state": "None",
+          "operation_id": null,
+          "accepted_evidence_observed_at": null,
+          "result_revision": null,
+          "reason": "No observation fact has been accepted.",
+          "source_revision": null
+        },
+        "refresh": {
+          "state": "Idle",
+          "operation_id": null,
+          "started_at": null,
+          "deadline_at": null,
+          "completed_at": null,
+          "failure": null,
+          "source_revision": 1
+        },
+        "capabilities": {
+          "query": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "refresh": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "install": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "repair": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "upgrade": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          },
+          "uninstall": {
+            "state": "Blocked",
+            "reason": "No applicable owner result.",
+            "revision": null
+          }
+        }
+      }
+    }
+  ]
+}

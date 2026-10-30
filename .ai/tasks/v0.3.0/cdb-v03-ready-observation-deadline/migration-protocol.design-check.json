@@ -1,0 +1,355 @@
+{
+  "status": "DESIGN_PROTOCOL_CHECK_PASS",
+  "scope": "Limited schema keywords and synthetic documents/number models only",
+  "input_sha256": {
+    "migration-protocol.schema.draft.json": "7fa8124f516295f0a5f936bc4324b8c9885b6da30c2d0a7dfed321f69d947213",
+    "migration-protocol.examples.json": "2f28169ca456158a2988b45fbb4e386ede7f2f2d0eb29bb7af08c0ec5dce8205"
+  },
+  "counts": {
+    "exact_objects": 9,
+    "local_references": 56
+  },
+  "documents": {
+    "total": 60,
+    "accepted": 22
+  },
+  "budget_models": {
+    "total": 5,
+    "accepted": 1
+  },
+  "results": [
+    {
+      "name": "valid-grant",
+      "structure": true,
+      "accepted": true
+    },
+    {
+      "name": "valid-request",
+      "structure": true,
+      "accepted": true
+    },
+    {
+      "name": "valid-accepted",
+      "structure": true,
+      "accepted": true
+    },
+    {
+      "name": "external-exit-conclusion",
+      "structure": true,
+      "accepted": true
+    },
+    {
+      "name": "valid-completed-result",
+      "structure": true,
+      "accepted": true
+    },
+    {
+      "name": "service-stopped-not-process-exit",
+      "structure": true,
+      "accepted": true
+    },
+    {
+      "name": "unknown-service",
+      "structure": true,
+      "accepted": true
+    },
+    {
+      "name": "unknown-exit",
+      "structure": true,
+      "accepted": true
+    },
+    {
+      "name": "honest-late-timeout",
+      "structure": true,
+      "accepted": true
+    },
+    {
+      "name": "file-grant",
+      "structure": true,
+      "accepted": true
+    },
+    {
+      "name": "grant-sequence-1",
+      "structure": true,
+      "accepted": true
+    },
+    {
+      "name": "grant-sequence-1024",
+      "structure": true,
+      "accepted": true
+    },
+    {
+      "name": "sequence-over-limit",
+      "structure": false,
+      "accepted": false
+    },
+    {
+      "name": "bool-budget",
+      "structure": false,
+      "accepted": false
+    },
+    {
+      "name": "empty-budget",
+      "structure": false,
+      "accepted": false
+    },
+    {
+      "name": "unknown-field",
+      "structure": false,
+      "accepted": false
+    },
+    {
+      "name": "invented-file-stage",
+      "structure": false,
+      "accepted": false
+    },
+    {
+      "name": "wrong-entry-null",
+      "structure": false,
+      "accepted": false
+    },
+    {
+      "name": "non-file-with-entry",
+      "structure": false,
+      "accepted": false
+    },
+    {
+      "name": "grant-over-parent",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "drain-over-8s",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "journal-over-200ms",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "parent-binding-mismatch",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "parent-operation-mismatch",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "request-wrong-grant-stage",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "self-reported-process-exit",
+      "structure": false,
+      "accepted": false
+    },
+    {
+      "name": "service-stopped-with-work",
+      "structure": false,
+      "accepted": false
+    },
+    {
+      "name": "service-no-terminal",
+      "structure": false,
+      "accepted": false
+    },
+    {
+      "name": "verified-but-live",
+      "structure": false,
+      "accepted": false
+    },
+    {
+      "name": "verified-but-lock-held",
+      "structure": false,
+      "accepted": false
+    },
+    {
+      "name": "verified-without-process",
+      "structure": false,
+      "accepted": false
+    },
+    {
+      "name": "verified-protected",
+      "structure": false,
+      "accepted": false
+    },
+    {
+      "name": "pid-zero",
+      "structure": false,
+      "accepted": false
+    },
+    {
+      "name": "fake-layout-root",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "old-evidence-escape",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "completed-too-late",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "result-wrong-sequence",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "result-wrong-operation",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "completed-failure-field",
+      "structure": false,
+      "accepted": false
+    },
+    {
+      "name": "negative-elapsed",
+      "structure": false,
+      "accepted": false
+    },
+    {
+      "name": "stage-cap-Discovery",
+      "structure": true,
+      "accepted": true
+    },
+    {
+      "name": "stage-cap-exceeded-Discovery",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "stage-cap-OldOwnerDrain",
+      "structure": true,
+      "accepted": true
+    },
+    {
+      "name": "stage-cap-exceeded-OldOwnerDrain",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "stage-cap-ExitVerify",
+      "structure": true,
+      "accepted": true
+    },
+    {
+      "name": "stage-cap-exceeded-ExitVerify",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "stage-cap-Inventory",
+      "structure": true,
+      "accepted": true
+    },
+    {
+      "name": "stage-cap-exceeded-Inventory",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "stage-cap-Copy",
+      "structure": true,
+      "accepted": true
+    },
+    {
+      "name": "stage-cap-exceeded-Copy",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "stage-cap-TargetVerify",
+      "structure": true,
+      "accepted": true
+    },
+    {
+      "name": "stage-cap-exceeded-TargetVerify",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "stage-cap-SourceVerify",
+      "structure": true,
+      "accepted": true
+    },
+    {
+      "name": "stage-cap-exceeded-SourceVerify",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "stage-cap-Remove",
+      "structure": true,
+      "accepted": true
+    },
+    {
+      "name": "stage-cap-exceeded-Remove",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "stage-cap-JournalCommit",
+      "structure": true,
+      "accepted": true
+    },
+    {
+      "name": "stage-cap-exceeded-JournalCommit",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "stage-cap-Finalize",
+      "structure": true,
+      "accepted": true
+    },
+    {
+      "name": "stage-cap-exceeded-Finalize",
+      "structure": true,
+      "accepted": false
+    }
+  ],
+  "budget_results": [
+    {
+      "name": "consume-time",
+      "accepted": true
+    },
+    {
+      "name": "queue-exhausts-budget",
+      "accepted": false
+    },
+    {
+      "name": "window-cap",
+      "accepted": false
+    },
+    {
+      "name": "utc-cannot-renew",
+      "accepted": false
+    },
+    {
+      "name": "remote-grant-not-authorization",
+      "accepted": false
+    }
+  ],
+  "not_run": [
+    "full standard validator certification",
+    "production strict parser",
+    "actual channel/identity/evidence",
+    "parent/remote clock timing",
+    "grant execution",
+    "process/lock/control",
+    "Windows I/O/crash recovery",
+    "performance",
+    "Unity/MCP"
+  ]
+}

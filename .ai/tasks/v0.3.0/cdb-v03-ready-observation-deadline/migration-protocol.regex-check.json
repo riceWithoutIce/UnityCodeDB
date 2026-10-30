@@ -1,0 +1,9 @@
+{
+  "status": "DESIGN_PROTOCOL_REGEX_PASS",
+  "input_sha256": {
+    "migration-protocol.schema.draft.json": "7fa8124f516295f0a5f936bc4324b8c9885b6da30c2d0a7dfed321f69d947213"
+  },
+  "compiled_unique_patterns": 9,
+  "end_anchor_cases": 4,
+  "scope": "ECMA regex compilation and four end anchors only; no parser, path, clock or identity certification"
+}

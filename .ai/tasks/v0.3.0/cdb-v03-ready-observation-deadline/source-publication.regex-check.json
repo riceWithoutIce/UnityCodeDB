@@ -1,0 +1,12 @@
+{
+  "status": "DESIGN_ECMA_REGEX_CHECK_PASS",
+  "unique_patterns_compiled": 9,
+  "end_anchor_samples": 4,
+  "input_sha256": {
+    "source-content.schema.draft.json": "1562bcbd004ad29f9a015ec78394cfb4cdeba6eeeaf4ec974c8a3dedb288c1e6",
+    "source-wire.schema.draft.json": "4fe0c7fed2d17df54f7e3a958b07810658fa585e774daf29e1b3bc5bcf089e99",
+    "publication-state.schema.draft.json": "96df51a32eef5a3b36474a1da78223352e8f3f36088000919ade5d9cde9fef22"
+  },
+  "path_filesystem_character_gate": "NOT_RUN; a shape regex does not validate Windows file names",
+  "runtime_parser": "NOT_RUN"
+}

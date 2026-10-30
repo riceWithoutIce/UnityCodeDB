@@ -1,0 +1,2501 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "publication-state.schema.draft.json - DESIGN ONLY, not a runtime contract",
+  "$comment": "Cross-record identity, bytes, inner JSON/hash, journals, time and authority gates need separate validation.",
+  "$ref": "#/$defs/publication",
+  "$defs": {
+    "publication": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "kind": {
+          "const": "codedb_publication_state"
+        },
+        "project_identity": {
+          "$ref": "#/$defs/wire_project_identity"
+        },
+        "binding": {
+          "$ref": "#/$defs/wire_binding"
+        },
+        "commit_revision": {
+          "$ref": "#/$defs/wire_revision"
+        },
+        "committed_at": {
+          "$ref": "#/$defs/wire_time"
+        },
+        "admissions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/admission"
+          },
+          "maxItems": 256
+        },
+        "registrations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/registration"
+          },
+          "maxItems": 256
+        },
+        "accepted_sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/source_fact"
+          },
+          "maxItems": 18
+        },
+        "accepted_observation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/source_fact"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "internal_facts": {
+          "$ref": "#/$defs/internal_facts"
+        },
+        "operation_observations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/operation_observation"
+          },
+          "maxItems": 16
+        },
+        "published_snapshot": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/wire_snapshot"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "project_identity",
+        "binding",
+        "commit_revision",
+        "committed_at",
+        "admissions",
+        "registrations",
+        "accepted_sources",
+        "accepted_observation",
+        "internal_facts",
+        "operation_observations",
+        "published_snapshot"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "accepted_observation": {
+                "$ref": "#/$defs/source_fact"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "accepted_observation": {
+                "properties": {
+                  "source_kind": {
+                    "const": "observation"
+                  },
+                  "operation_id": {
+                    "const": null
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "wire_project_identity": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$(?![\\s\\S])"
+    },
+    "wire_binding": {
+      "type": "object",
+      "properties": {
+        "control_contract_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]{1,64}$(?![\\s\\S])"
+        },
+        "control_contract_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "control_contract_sha256": {
+          "$ref": "#/$defs/wire_hash"
+        },
+        "runtime_contract_sha256": {
+          "$ref": "#/$defs/wire_hash"
+        },
+        "instance_id": {
+          "$ref": "#/$defs/wire_id"
+        },
+        "generation_id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^poc\\.[1-9][0-9]*$(?![\\s\\S])"
+        },
+        "activation_epoch": {
+          "$ref": "#/$defs/wire_id"
+        },
+        "lifecycle_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]{1,128}$(?![\\s\\S])"
+        },
+        "owner_epoch": {
+          "$ref": "#/$defs/wire_id"
+        }
+      },
+      "required": [
+        "control_contract_id",
+        "control_contract_version",
+        "control_contract_sha256",
+        "runtime_contract_sha256",
+        "instance_id",
+        "generation_id",
+        "activation_epoch",
+        "lifecycle_id",
+        "owner_epoch"
+      ],
+      "additionalProperties": false
+    },
+    "wire_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$(?![\\s\\S])"
+    },
+    "wire_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$(?![\\s\\S])"
+    },
+    "wire_revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "wire_time": {
+      "type": "string",
+      "maxLength": 64,
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$(?![\\s\\S])"
+    },
+    "admission": {
+      "type": "object",
+      "properties": {
+        "admission_id": {
+          "$ref": "#/$defs/wire_id"
+        },
+        "source_kind": {
+          "enum": [
+            "coordinator",
+            "observation",
+            "operation"
+          ]
+        },
+        "operation_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/wire_id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expected_producer_epoch": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/wire_id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "execution_ref": {
+          "$ref": "#/$defs/record_ref"
+        },
+        "state": {
+          "enum": [
+            "Admitted",
+            "Consumed",
+            "Retired"
+          ]
+        }
+      },
+      "required": [
+        "admission_id",
+        "source_kind",
+        "operation_id",
+        "expected_producer_epoch",
+        "execution_ref",
+        "state"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "source_kind": {
+                "const": "operation"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "operation_id": {
+                "$ref": "#/$defs/wire_id"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source_kind": {
+                "enum": [
+                  "coordinator",
+                  "observation"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "operation_id": {
+                "const": null
+              }
+            }
+          }
+        }
+      ]
+    },
+    "record_ref": {
+      "type": "object",
+      "properties": {
+        "relative_path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "pattern": "^[^/\\\\]+(?:/[^/\\\\]+)*$(?![\\s\\S])"
+        },
+        "revision": {
+          "$ref": "#/$defs/wire_revision"
+        },
+        "sha256": {
+          "$ref": "#/$defs/wire_hash"
+        }
+      },
+      "required": [
+        "relative_path",
+        "revision",
+        "sha256"
+      ],
+      "additionalProperties": false
+    },
+    "registration": {
+      "type": "object",
+      "properties": {
+        "registration_request": {
+          "$ref": "#/$defs/registration_request"
+        },
+        "producer_epoch": {
+          "$ref": "#/$defs/wire_id"
+        },
+        "state": {
+          "enum": [
+            "Active",
+            "Retired"
+          ]
+        }
+      },
+      "required": [
+        "registration_request",
+        "producer_epoch",
+        "state"
+      ],
+      "additionalProperties": false
+    },
+    "registration_request": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "kind": {
+          "const": "codedb_register_producer"
+        },
+        "registration_request_id": {
+          "$ref": "#/$defs/wire_id"
+        },
+        "admission_id": {
+          "$ref": "#/$defs/wire_id"
+        },
+        "project_identity": {
+          "$ref": "#/$defs/wire_project_identity"
+        },
+        "binding": {
+          "$ref": "#/$defs/wire_binding"
+        },
+        "source_kind": {
+          "enum": [
+            "coordinator",
+            "observation",
+            "operation"
+          ]
+        },
+        "operation_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/wire_id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expected_producer_epoch": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/wire_id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "registration_request_id",
+        "admission_id",
+        "project_identity",
+        "binding",
+        "source_kind",
+        "operation_id",
+        "expected_producer_epoch"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "source_kind": {
+                "const": "operation"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "operation_id": {
+                "$ref": "#/$defs/wire_id"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source_kind": {
+                "enum": [
+                  "coordinator",
+                  "observation"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "operation_id": {
+                "const": null
+              }
+            }
+          }
+        }
+      ]
+    },
+    "source_fact": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "kind": {
+          "const": "codedb_source_fact"
+        },
+        "project_identity": {
+          "$ref": "#/$defs/wire_project_identity"
+        },
+        "binding": {
+          "$ref": "#/$defs/wire_binding"
+        },
+        "source_kind": {
+          "enum": [
+            "coordinator",
+            "observation",
+            "operation"
+          ]
+        },
+        "operation_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/wire_id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "producer_epoch": {
+          "$ref": "#/$defs/wire_id"
+        },
+        "source_revision": {
+          "$ref": "#/$defs/wire_revision"
+        },
+        "observed_at": {
+          "$ref": "#/$defs/wire_time"
+        },
+        "fact_json": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 65536,
+          "contentMediaType": "application/json",
+          "contentSchema": {
+            "$ref": "#/$defs/source_content"
+          },
+          "$comment": "contentSchema is an annotation, not automatic JSON parsing or hash validation."
+        },
+        "fact_sha256": {
+          "$ref": "#/$defs/wire_hash"
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "project_identity",
+        "binding",
+        "source_kind",
+        "operation_id",
+        "producer_epoch",
+        "source_revision",
+        "observed_at",
+        "fact_json",
+        "fact_sha256"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "source_kind": {
+                "const": "operation"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "operation_id": {
+                "$ref": "#/$defs/wire_id"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source_kind": {
+                "enum": [
+                  "coordinator",
+                  "observation"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "operation_id": {
+                "const": null
+              }
+            }
+          }
+        }
+      ]
+    },
+    "source_content": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/coordinator_fact"
+        },
+        {
+          "$ref": "#/$defs/observation_fact"
+        },
+        {
+          "$ref": "#/$defs/operation_fact"
+        }
+      ]
+    },
+    "coordinator_fact": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "kind": {
+          "const": "coordinator_fact"
+        },
+        "provider_state": {
+          "enum": [
+            "starting",
+            "ready",
+            "draining",
+            "stopping",
+            "stopped",
+            "failed",
+            "restarting",
+            "exited"
+          ]
+        },
+        "adapter_enabled": {
+          "type": "boolean"
+        },
+        "adapter_state": {
+          "enum": [
+            "disabled",
+            "starting",
+            "pending",
+            "building",
+            "watching",
+            "draining",
+            "stopping",
+            "stopped",
+            "failed",
+            "restarting"
+          ]
+        },
+        "provider_query": {
+          "$ref": "#/$defs/enabled_service"
+        },
+        "adapter_query": {
+          "$ref": "#/$defs/service_fact"
+        },
+        "reason_code": {
+          "enum": [
+            "NONE",
+            "SERVICE_STARTING",
+            "SERVICE_READY",
+            "SERVICE_DRAINING",
+            "SERVICE_STOPPED",
+            "COMPONENT_FAILED",
+            "INDEX_NOT_READY",
+            "ADAPTER_DISABLED"
+          ]
+        },
+        "detail": {
+          "$ref": "#/$defs/wire_reason"
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "provider_state",
+        "adapter_enabled",
+        "adapter_state",
+        "provider_query",
+        "adapter_query",
+        "reason_code",
+        "detail"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "adapter_enabled": {
+                "const": false
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "adapter_state": {
+                "const": "disabled"
+              },
+              "adapter_query": {
+                "properties": {
+                  "state": {
+                    "const": "Disabled"
+                  },
+                  "reason_code": {
+                    "const": "ADAPTER_DISABLED"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "adapter_enabled": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "adapter_state": {
+                "enum": [
+                  "starting",
+                  "pending",
+                  "building",
+                  "watching",
+                  "draining",
+                  "stopping",
+                  "stopped",
+                  "failed",
+                  "restarting"
+                ]
+              },
+              "adapter_query": {
+                "$ref": "#/$defs/enabled_service"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "enabled_service": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/service_fact"
+        },
+        {
+          "properties": {
+            "state": {
+              "enum": [
+                "Available",
+                "Starting",
+                "Unavailable"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "service_fact": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "Available",
+            "Starting",
+            "Unavailable",
+            "Disabled"
+          ]
+        },
+        "reason_code": {
+          "enum": [
+            "NONE",
+            "SERVICE_STARTING",
+            "SERVICE_READY",
+            "SERVICE_DRAINING",
+            "SERVICE_STOPPED",
+            "COMPONENT_FAILED",
+            "INDEX_NOT_READY",
+            "ADAPTER_DISABLED"
+          ]
+        }
+      },
+      "required": [
+        "state",
+        "reason_code"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "Available"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason_code": {
+                "enum": [
+                  "SERVICE_READY"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "Starting"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason_code": {
+                "enum": [
+                  "SERVICE_STARTING",
+                  "INDEX_NOT_READY"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "Unavailable"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason_code": {
+                "enum": [
+                  "SERVICE_DRAINING",
+                  "SERVICE_STOPPED",
+                  "COMPONENT_FAILED",
+                  "INDEX_NOT_READY"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "Disabled"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason_code": {
+                "enum": [
+                  "ADAPTER_DISABLED"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "wire_reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$(?![\\s\\S])"
+    },
+    "observation_fact": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "kind": {
+          "const": "observation_fact"
+        },
+        "check_operation_id": {
+          "$ref": "#/$defs/wire_id"
+        },
+        "phase": {
+          "enum": [
+            "Running",
+            "Completed",
+            "Failed"
+          ]
+        },
+        "evidence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/integration_evidence"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason_code": {
+          "enum": [
+            "NONE",
+            "CHECK_RUNNING",
+            "EVIDENCE_CONFIRMED",
+            "PREREQUISITE_FAILED",
+            "INSTALLATION_UNCONFIRMED",
+            "CONFIGURATION_UNCONFIRMED",
+            "MCP_UNCONFIRMED",
+            "RUNTIME_UNCONFIRMED",
+            "CHECK_FAILED",
+            "DEADLINE_EXCEEDED",
+            "CANCELLED"
+          ]
+        },
+        "detail": {
+          "$ref": "#/$defs/wire_reason"
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "check_operation_id",
+        "phase",
+        "evidence",
+        "reason_code",
+        "detail"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "phase": {
+                "const": "Running"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "const": null
+              },
+              "reason_code": {
+                "const": "CHECK_RUNNING"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "phase": {
+                "const": "Failed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "type": "null"
+              },
+              "reason_code": {
+                "enum": [
+                  "CHECK_FAILED",
+                  "DEADLINE_EXCEEDED",
+                  "CANCELLED",
+                  "RUNTIME_UNCONFIRMED"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "phase": {
+                "const": "Completed"
+              }
+            }
+          },
+          "then": {
+            "allOf": [
+              {
+                "properties": {
+                  "evidence": {
+                    "$ref": "#/$defs/integration_evidence"
+                  }
+                }
+              },
+              {
+                "oneOf": [
+                  {
+                    "properties": {
+                      "reason_code": {
+                        "const": "EVIDENCE_CONFIRMED"
+                      },
+                      "evidence": {
+                        "properties": {
+                          "prerequisite": {
+                            "const": "Passed"
+                          },
+                          "installed": {
+                            "const": "Passed"
+                          },
+                          "configured": {
+                            "const": "Passed"
+                          },
+                          "mcp_available": {
+                            "const": "Passed"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "reason_code": {
+                        "const": "PREREQUISITE_FAILED"
+                      },
+                      "evidence": {
+                        "properties": {
+                          "prerequisite": {
+                            "const": "Failed"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "reason_code": {
+                        "const": "INSTALLATION_UNCONFIRMED"
+                      },
+                      "evidence": {
+                        "properties": {
+                          "prerequisite": {
+                            "const": "Passed"
+                          },
+                          "installed": {
+                            "const": "Failed"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "reason_code": {
+                        "const": "CONFIGURATION_UNCONFIRMED"
+                      },
+                      "evidence": {
+                        "properties": {
+                          "prerequisite": {
+                            "const": "Passed"
+                          },
+                          "installed": {
+                            "const": "Passed"
+                          },
+                          "configured": {
+                            "const": "Failed"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "reason_code": {
+                        "const": "MCP_UNCONFIRMED"
+                      },
+                      "evidence": {
+                        "properties": {
+                          "prerequisite": {
+                            "const": "Passed"
+                          },
+                          "installed": {
+                            "const": "Passed"
+                          },
+                          "configured": {
+                            "const": "Passed"
+                          },
+                          "mcp_available": {
+                            "const": "Failed"
+                          }
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "integration_evidence": {
+      "type": "object",
+      "properties": {
+        "evidence_id": {
+          "$ref": "#/$defs/wire_id"
+        },
+        "observed_at": {
+          "$ref": "#/$defs/wire_time"
+        },
+        "prerequisite": {
+          "enum": [
+            "Passed",
+            "Failed",
+            "NotChecked"
+          ]
+        },
+        "installed": {
+          "enum": [
+            "Passed",
+            "Failed",
+            "NotChecked"
+          ]
+        },
+        "configured": {
+          "enum": [
+            "Passed",
+            "Failed",
+            "NotChecked"
+          ]
+        },
+        "mcp_available": {
+          "enum": [
+            "Passed",
+            "Failed",
+            "NotChecked"
+          ]
+        },
+        "coordinator_fact_ref": {
+          "$ref": "#/$defs/coordinator_ref"
+        }
+      },
+      "required": [
+        "evidence_id",
+        "observed_at",
+        "prerequisite",
+        "installed",
+        "configured",
+        "mcp_available",
+        "coordinator_fact_ref"
+      ],
+      "additionalProperties": false
+    },
+    "coordinator_ref": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/fact_ref"
+        },
+        {
+          "properties": {
+            "source_kind": {
+              "const": "coordinator"
+            },
+            "operation_id": {
+              "const": null
+            }
+          }
+        }
+      ]
+    },
+    "fact_ref": {
+      "type": "object",
+      "properties": {
+        "source_kind": {
+          "enum": [
+            "coordinator",
+            "observation",
+            "operation"
+          ]
+        },
+        "operation_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/wire_id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "producer_epoch": {
+          "$ref": "#/$defs/wire_id"
+        },
+        "source_revision": {
+          "$ref": "#/$defs/wire_revision"
+        },
+        "fact_sha256": {
+          "$ref": "#/$defs/wire_hash"
+        }
+      },
+      "required": [
+        "source_kind",
+        "operation_id",
+        "producer_epoch",
+        "source_revision",
+        "fact_sha256"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "source_kind": {
+                "const": "operation"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "operation_id": {
+                "$ref": "#/$defs/wire_id"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source_kind": {
+                "enum": [
+                  "coordinator",
+                  "observation"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "operation_id": {
+                "const": null
+              }
+            }
+          }
+        }
+      ]
+    },
+    "operation_fact": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "kind": {
+          "const": "operation_fact"
+        },
+        "action": {
+          "enum": [
+            "install",
+            "repair",
+            "upgrade",
+            "uninstall"
+          ]
+        },
+        "phase": {
+          "enum": [
+            "Preflight",
+            "Running",
+            "Completed",
+            "Failed"
+          ]
+        },
+        "preflight": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/preflight"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "journal_ref": {
+          "$ref": "#/$defs/record_ref"
+        },
+        "reason_code": {
+          "enum": [
+            "NONE",
+            "PREFLIGHT_ALLOWED",
+            "PREFLIGHT_BLOCKED",
+            "JOURNAL_STAGE_CHANGED",
+            "OPERATION_COMPLETED",
+            "OPERATION_FAILED",
+            "AUTHORITY_DRAINING",
+            "DEADLINE_EXCEEDED",
+            "CANCELLED"
+          ]
+        },
+        "detail": {
+          "$ref": "#/$defs/wire_reason"
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "action",
+        "phase",
+        "preflight",
+        "journal_ref",
+        "reason_code",
+        "detail"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "phase": {
+                "const": "Running"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "preflight": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/preflight"
+                  },
+                  {
+                    "properties": {
+                      "state": {
+                        "const": "Allowed"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "preflight": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "Allowed",
+            "Blocked"
+          ]
+        },
+        "observed_at": {
+          "$ref": "#/$defs/wire_time"
+        },
+        "valid_until": {
+          "$ref": "#/$defs/wire_time"
+        },
+        "reason_code": {
+          "enum": [
+            "NONE",
+            "PREFLIGHT_ALLOWED",
+            "PREFLIGHT_BLOCKED",
+            "JOURNAL_STAGE_CHANGED",
+            "OPERATION_COMPLETED",
+            "OPERATION_FAILED",
+            "AUTHORITY_DRAINING",
+            "DEADLINE_EXCEEDED",
+            "CANCELLED"
+          ]
+        }
+      },
+      "required": [
+        "state",
+        "observed_at",
+        "valid_until",
+        "reason_code"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "Allowed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason_code": {
+                "const": "PREFLIGHT_ALLOWED"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "Blocked"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason_code": {
+                "const": "PREFLIGHT_BLOCKED"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "internal_facts": {
+      "type": "object",
+      "properties": {
+        "backend": {
+          "$ref": "#/$defs/internal_backend"
+        },
+        "editor": {
+          "$ref": "#/$defs/internal_editor"
+        },
+        "refresh": {
+          "$ref": "#/$defs/internal_refresh"
+        }
+      },
+      "required": [
+        "backend",
+        "editor",
+        "refresh"
+      ],
+      "additionalProperties": false
+    },
+    "internal_backend": {
+      "type": "object",
+      "properties": {
+        "revision": {
+          "$ref": "#/$defs/wire_revision"
+        },
+        "observed_at": {
+          "$ref": "#/$defs/wire_time"
+        },
+        "state": {
+          "enum": [
+            "Starting",
+            "Running",
+            "Degraded",
+            "Draining",
+            "Stopped",
+            "Faulted"
+          ]
+        },
+        "reason_code": {
+          "enum": [
+            "COORDINATOR_FACT_ACCEPTED",
+            "START_ADMITTED",
+            "SOURCE_UNCONFIRMED",
+            "AUTHORITY_DRAINING",
+            "AUTHORITY_STOPPED",
+            "AUTHORITY_FAULTED"
+          ]
+        },
+        "coordinator_fact_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/coordinator_ref"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "revision",
+        "observed_at",
+        "state",
+        "reason_code",
+        "coordinator_fact_ref"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "reason_code": {
+                "const": "START_ADMITTED"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "state": {
+                "const": "Starting"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "reason_code": {
+                "const": "SOURCE_UNCONFIRMED"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "state": {
+                "const": "Degraded"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "reason_code": {
+                "const": "AUTHORITY_DRAINING"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "state": {
+                "const": "Draining"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "reason_code": {
+                "const": "AUTHORITY_STOPPED"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "state": {
+                "const": "Stopped"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "reason_code": {
+                "const": "AUTHORITY_FAULTED"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "state": {
+                "const": "Faulted"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "reason_code": {
+                "const": "COORDINATOR_FACT_ACCEPTED"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "coordinator_fact_ref": {
+                "$ref": "#/$defs/coordinator_ref"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "internal_editor": {
+      "type": "object",
+      "properties": {
+        "revision": {
+          "$ref": "#/$defs/wire_revision"
+        },
+        "observed_at": {
+          "$ref": "#/$defs/wire_time"
+        },
+        "service_eligibility": {
+          "enum": [
+            "Online",
+            "Offline",
+            "Unknown"
+          ]
+        },
+        "last_lease_observed_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/wire_time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason_code": {
+          "enum": [
+            "EDITOR_ONLINE",
+            "EDITOR_OFFLINE",
+            "LEASE_UNVERIFIED"
+          ]
+        }
+      },
+      "required": [
+        "revision",
+        "observed_at",
+        "service_eligibility",
+        "last_lease_observed_at",
+        "reason_code"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "service_eligibility": {
+                "const": "Online"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason_code": {
+                "const": "EDITOR_ONLINE"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "service_eligibility": {
+                "const": "Offline"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason_code": {
+                "const": "EDITOR_OFFLINE"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "service_eligibility": {
+                "const": "Unknown"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason_code": {
+                "const": "LEASE_UNVERIFIED"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "service_eligibility": {
+                "const": "Online"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "last_lease_observed_at": {
+                "$ref": "#/$defs/wire_time"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "internal_refresh": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "Idle",
+            "Queued",
+            "Running",
+            "Failed"
+          ]
+        },
+        "operation_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/wire_id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "started_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/wire_time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "deadline_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/wire_time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "completed_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/wire_time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "failure_code": {
+          "anyOf": [
+            {
+              "enum": [
+                "CHECK_FAILED",
+                "RUNTIME_UNCONFIRMED",
+                "DEADLINE_EXCEEDED",
+                "CANCELLED"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "revision": {
+          "$ref": "#/$defs/wire_revision"
+        },
+        "observed_at": {
+          "$ref": "#/$defs/wire_time"
+        }
+      },
+      "required": [
+        "state",
+        "operation_id",
+        "started_at",
+        "deadline_at",
+        "completed_at",
+        "failure_code",
+        "revision",
+        "observed_at"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "Idle"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "failure_code": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "allOf": [
+              {
+                "properties": {
+                  "state": {
+                    "const": "Idle"
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "operation_id": {
+                    "const": null
+                  }
+                }
+              }
+            ]
+          },
+          "then": {
+            "properties": {
+              "started_at": {
+                "const": null
+              },
+              "deadline_at": {
+                "const": null
+              },
+              "completed_at": {
+                "const": null
+              },
+              "failure_code": {
+                "const": null
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "allOf": [
+              {
+                "properties": {
+                  "state": {
+                    "const": "Idle"
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "operation_id": {
+                    "$ref": "#/$defs/wire_id"
+                  }
+                }
+              }
+            ]
+          },
+          "then": {
+            "properties": {
+              "started_at": {
+                "$ref": "#/$defs/wire_time"
+              },
+              "deadline_at": {
+                "$ref": "#/$defs/wire_time"
+              },
+              "completed_at": {
+                "$ref": "#/$defs/wire_time"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "Queued"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "operation_id": {
+                "$ref": "#/$defs/wire_id"
+              },
+              "deadline_at": {
+                "$ref": "#/$defs/wire_time"
+              },
+              "started_at": {
+                "type": "null"
+              },
+              "completed_at": {
+                "type": "null"
+              },
+              "failure_code": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "Running"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "operation_id": {
+                "$ref": "#/$defs/wire_id"
+              },
+              "deadline_at": {
+                "$ref": "#/$defs/wire_time"
+              },
+              "started_at": {
+                "$ref": "#/$defs/wire_time"
+              },
+              "completed_at": {
+                "type": "null"
+              },
+              "failure_code": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "Failed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "operation_id": {
+                "$ref": "#/$defs/wire_id"
+              },
+              "deadline_at": {
+                "$ref": "#/$defs/wire_time"
+              },
+              "completed_at": {
+                "$ref": "#/$defs/wire_time"
+              },
+              "failure_code": {
+                "$ref": "#/$defs/wire_reason"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "operation_observation": {
+      "type": "object",
+      "properties": {
+        "operation_id": {
+          "$ref": "#/$defs/wire_id"
+        },
+        "fact_ref": {
+          "$ref": "#/$defs/operation_ref"
+        },
+        "journal_ref": {
+          "$ref": "#/$defs/record_ref"
+        }
+      },
+      "required": [
+        "operation_id",
+        "fact_ref",
+        "journal_ref"
+      ],
+      "additionalProperties": false
+    },
+    "operation_ref": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/fact_ref"
+        },
+        {
+          "properties": {
+            "source_kind": {
+              "const": "operation"
+            }
+          }
+        }
+      ]
+    },
+    "wire_snapshot": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "kind": {
+          "const": "codedb_snapshot"
+        },
+        "project_identity": {
+          "$ref": "#/$defs/wire_project_identity"
+        },
+        "control_root": {
+          "$ref": "#/$defs/wire_control_root"
+        },
+        "binding": {
+          "$ref": "#/$defs/wire_binding"
+        },
+        "snapshot_revision": {
+          "$ref": "#/$defs/wire_revision"
+        },
+        "snapshot_published_at": {
+          "$ref": "#/$defs/wire_time"
+        },
+        "backend": {
+          "$ref": "#/$defs/wire_backend"
+        },
+        "editor": {
+          "$ref": "#/$defs/wire_editor"
+        },
+        "observation": {
+          "$ref": "#/$defs/wire_observation"
+        },
+        "refresh": {
+          "$ref": "#/$defs/wire_refresh"
+        },
+        "capabilities": {
+          "$ref": "#/$defs/wire_capabilities"
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "project_identity",
+        "control_root",
+        "binding",
+        "snapshot_revision",
+        "snapshot_published_at",
+        "backend",
+        "editor",
+        "observation",
+        "refresh",
+        "capabilities"
+      ],
+      "additionalProperties": false
+    },
+    "wire_control_root": {
+      "type": "object",
+      "properties": {
+        "project_root": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "authority_relative_path": {
+          "const": "AIWork/.runtime/codedb/control/supervisor"
+        }
+      },
+      "required": [
+        "project_root",
+        "authority_relative_path"
+      ],
+      "additionalProperties": false
+    },
+    "wire_backend": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "Starting",
+            "Running",
+            "Degraded",
+            "Draining",
+            "Stopped",
+            "Faulted"
+          ]
+        },
+        "observed_at": {
+          "$ref": "#/$defs/wire_time"
+        },
+        "reason": {
+          "$ref": "#/$defs/wire_reason"
+        },
+        "source_revision": {
+          "$ref": "#/$defs/wire_revision"
+        }
+      },
+      "required": [
+        "state",
+        "observed_at",
+        "reason",
+        "source_revision"
+      ],
+      "additionalProperties": false
+    },
+    "wire_editor": {
+      "type": "object",
+      "properties": {
+        "service_eligibility": {
+          "enum": [
+            "Online",
+            "Offline",
+            "Unknown"
+          ]
+        },
+        "last_lease_observed_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/wire_time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_revision": {
+          "$ref": "#/$defs/wire_revision"
+        }
+      },
+      "required": [
+        "service_eligibility",
+        "last_lease_observed_at",
+        "source_revision"
+      ],
+      "additionalProperties": false
+    },
+    "wire_observation": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "None",
+            "Checking",
+            "Ready",
+            "Unconfirmed",
+            "Stale"
+          ]
+        },
+        "operation_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/wire_id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "accepted_evidence_observed_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/wire_time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "result_revision": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/wire_revision"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "$ref": "#/$defs/wire_reason"
+        },
+        "source_revision": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/wire_revision"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "state",
+        "operation_id",
+        "accepted_evidence_observed_at",
+        "result_revision",
+        "reason",
+        "source_revision"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "accepted_evidence_observed_at": {
+                "const": null
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "result_revision": {
+                "const": null
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "result_revision": {
+                "$ref": "#/$defs/wire_revision"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "Ready"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "accepted_evidence_observed_at": {
+                "$ref": "#/$defs/wire_time"
+              },
+              "result_revision": {
+                "$ref": "#/$defs/wire_revision"
+              },
+              "source_revision": {
+                "$ref": "#/$defs/wire_revision"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "wire_refresh": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "Idle",
+            "Queued",
+            "Running",
+            "Failed"
+          ]
+        },
+        "operation_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/wire_id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "started_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/wire_time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "deadline_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/wire_time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "completed_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/wire_time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "failure": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/wire_reason"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_revision": {
+          "$ref": "#/$defs/wire_revision"
+        }
+      },
+      "required": [
+        "state",
+        "operation_id",
+        "started_at",
+        "deadline_at",
+        "completed_at",
+        "failure",
+        "source_revision"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "Idle"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "failure": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "allOf": [
+              {
+                "properties": {
+                  "state": {
+                    "const": "Idle"
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "operation_id": {
+                    "const": null
+                  }
+                }
+              }
+            ]
+          },
+          "then": {
+            "properties": {
+              "started_at": {
+                "const": null
+              },
+              "deadline_at": {
+                "const": null
+              },
+              "completed_at": {
+                "const": null
+              },
+              "failure": {
+                "const": null
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "allOf": [
+              {
+                "properties": {
+                  "state": {
+                    "const": "Idle"
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "operation_id": {
+                    "$ref": "#/$defs/wire_id"
+                  }
+                }
+              }
+            ]
+          },
+          "then": {
+            "properties": {
+              "started_at": {
+                "$ref": "#/$defs/wire_time"
+              },
+              "deadline_at": {
+                "$ref": "#/$defs/wire_time"
+              },
+              "completed_at": {
+                "$ref": "#/$defs/wire_time"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "Queued"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "operation_id": {
+                "$ref": "#/$defs/wire_id"
+              },
+              "deadline_at": {
+                "$ref": "#/$defs/wire_time"
+              },
+              "started_at": {
+                "type": "null"
+              },
+              "completed_at": {
+                "type": "null"
+              },
+              "failure": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "Running"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "operation_id": {
+                "$ref": "#/$defs/wire_id"
+              },
+              "deadline_at": {
+                "$ref": "#/$defs/wire_time"
+              },
+              "started_at": {
+                "$ref": "#/$defs/wire_time"
+              },
+              "completed_at": {
+                "type": "null"
+              },
+              "failure": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "Failed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "operation_id": {
+                "$ref": "#/$defs/wire_id"
+              },
+              "deadline_at": {
+                "$ref": "#/$defs/wire_time"
+              },
+              "completed_at": {
+                "$ref": "#/$defs/wire_time"
+              },
+              "failure": {
+                "$ref": "#/$defs/wire_reason"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "wire_capabilities": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "$ref": "#/$defs/wire_capability"
+        },
+        "refresh": {
+          "$ref": "#/$defs/wire_capability"
+        },
+        "install": {
+          "$ref": "#/$defs/wire_capability"
+        },
+        "repair": {
+          "$ref": "#/$defs/wire_capability"
+        },
+        "upgrade": {
+          "$ref": "#/$defs/wire_capability"
+        },
+        "uninstall": {
+          "$ref": "#/$defs/wire_capability"
+        }
+      },
+      "required": [
+        "query",
+        "refresh",
+        "install",
+        "repair",
+        "upgrade",
+        "uninstall"
+      ],
+      "additionalProperties": false
+    },
+    "wire_capability": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "Available",
+            "Starting",
+            "Blocked",
+            "Offline",
+            "Stale"
+          ]
+        },
+        "reason": {
+          "$ref": "#/$defs/wire_reason"
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/wire_revision"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "state",
+        "reason",
+        "revision"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "revision": {
+                "const": null
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "state": {
+                "enum": [
+                  "Blocked",
+                  "Offline",
+                  "Stale"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

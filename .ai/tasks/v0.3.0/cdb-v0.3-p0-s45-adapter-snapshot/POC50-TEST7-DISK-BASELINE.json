@@ -1,0 +1,36 @@
+{
+  "captured_at_utc": "2026-10-28T01:51:19.1253452Z",
+  "mode": "READ_ONLY_DISK_BASELINE",
+  "project": "CodedbTest_7",
+  "project_root": "G:/RiceProgram/Test/CodedbTest/CodedbTest_7",
+  "unity_version": "2022.3.62f3",
+  "package_manifest_reference": "file:../../Packages/poc48-r4-validation/com.rice.ai-codedb",
+  "package_lock_reference": "file:../../Packages/poc48-r4-validation/com.rice.ai-codedb",
+  "pointer": {
+    "schema_version": 1,
+    "managed_by": "com.rice.ai-codedb",
+    "project_identity": "sha256:e919060236c3370ede2b9e74ba36da2b0352c4322661dc4bface5bcb2a134f4d",
+    "instance_id": "6f4f6d7fe6a2471a8ee19f62b5fed70a",
+    "instance_relative_path": "AIWork/.runtime/codedb/instances/6f4f6d7fe6a2471a8ee19f62b5fed70a",
+    "instance_manifest_sha256": "1ca4630ef630e04ebde4dcc28aa0dde64726c23ae66c70faa3e4b5f799568b0b",
+    "generation_id": "poc.48",
+    "owner_identity_version": 2,
+    "activation_epoch": "d834e0390b824853b22fef4075f440a4",
+    "activated_at_utc": "2026-10-27T10:43:44.4036679Z"
+  },
+  "pointer_sha256": "b1e5872dac6940f611f07bb6e120d0b3cff2ec0309607c739f1a21f35963659b",
+  "instance_manifest_sha256": "1ca4630ef630e04ebde4dcc28aa0dde64726c23ae66c70faa3e4b5f799568b0b",
+  "index_bytes": 0,
+  "index_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "assets_supported_source_count": 0,
+  "registration": {
+    "namespace": "codedb-codedbtest-7",
+    "command": "node",
+    "cwd": "G:/RiceProgram/Test/CodedbTest/CodedbTest_7",
+    "wrapper": "AIWork/codedb/wrapper/codedb-project-wrapper.mjs",
+    "startup_timeout_sec": 120
+  },
+  "unity_state": "NOT_CONFIRMED; lockfile exists, not treated as proof of a live or closed Editor",
+  "runtime_observation": "State file records poc.48 ready/watching; not live process verification or RPC",
+  "no_mutations": "No target writes, process control, Unity or CodeDB calls"
+}

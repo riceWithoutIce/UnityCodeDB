@@ -1,0 +1,58 @@
+{
+    "status":  "FROZEN_PREWRITE",
+    "commit":  "3beb2c7ff35ce2159273a5f795b6f2e54ff427fb",
+    "zip_sha256":  "bec072f45371b049c8d20b3bee75ce39db3a8e343ccd65c94765cff6c11a54b5",
+    "project":  "G:\\RiceProgram\\Test\\CodedbTest\\CodedbTest_8",
+    "destination":  "G:\\RiceProgram\\Test\\CodedbTest\\Packages\\3beb2c7-poc52-ready-observation\\com.rice.ai-codedb",
+    "old_package":  "G:\\RiceProgram\\Test\\CodedbTest\\Packages\\eebb46c-poc52-bound-observation\\com.rice.ai-codedb",
+    "old_reference":  "file:../../Packages/eebb46c-poc52-bound-observation/com.rice.ai-codedb",
+    "new_reference":  "file:../../Packages/3beb2c7-poc52-ready-observation/com.rice.ai-codedb",
+    "human_confirmation":  "宸插叧闂紝鎺堟潈鍒囨崲",
+    "instance_id":  "304a3819f4544037b837b5b9a71ed702",
+    "activation_epoch":  "4fa09a704e6e48d9870904455fa5c747",
+    "selected_generation":  "poc.52",
+    "references":  [
+                       {
+                           "sha256":  "1cdca824cb53f5daf34dd0c470965c2d053934e96ea63dc6e39373efc4b1cbd2",
+                           "path":  "Packages/manifest.json"
+                       },
+                       {
+                           "sha256":  "ab32111c1f160b69b10aa09ce866a749b2d51d82e42df2576fca38ee3dcc7102",
+                           "path":  "Packages/packages-lock.json"
+                       }
+                   ],
+    "protected":  [
+                      {
+                          "path":  "ProjectSettings/ProjectVersion.txt",
+                          "sha256":  "b51164d22c4d2716ba8aee7f0b59d6b7dd0efa8552fd1db2a8c3b123fae3a1ec",
+                          "present":  true
+                      },
+                      {
+                          "path":  "AIWork/.runtime/codedb/control/current-instance.json",
+                          "sha256":  "607d99374b6ededfe2d3ca78b9107af89f1b7dfd412abc35b3753f1e8cc62244",
+                          "present":  true
+                      },
+                      {
+                          "path":  "AIWork/.runtime/codedb/control/last-known-good-instance.json",
+                          "sha256":  "607d99374b6ededfe2d3ca78b9107af89f1b7dfd412abc35b3753f1e8cc62244",
+                          "present":  true
+                      },
+                      {
+                          "path":  "AIWork/.runtime/codedb/control/desired-state.json",
+                          "sha256":  "34cfe39edb1c73f677f2ff71bf1433d97eb91f1ac124594e8b6aef04107b94d8",
+                          "present":  true
+                      },
+                      {
+                          "path":  "AIWork/.runtime/codedb/control/contracts/v0.3-control/v2/activation.json",
+                          "sha256":  "c9e34e9db9100fd666edf53eb8941514b2c86c6235033ab8543618f6f91119a0",
+                          "present":  true
+                      },
+                      {
+                          "path":  "AIWork/.runtime/codedb/instances/304a3819f4544037b837b5b9a71ed702/instance.json",
+                          "sha256":  "34dfb628b4c35f070d954424847092352355d9dbe0d40ce216a170482af44b9e",
+                          "present":  true
+                      }
+                  ],
+    "old_package_files":  956,
+    "model":  "inherited gpt-6.1-sol / Max; no override"
+}

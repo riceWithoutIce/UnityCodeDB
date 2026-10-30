@@ -1,0 +1,9 @@
+{
+  "status": "DESIGN_REGEX_CHECK_PASS",
+  "input_sha256": {
+    "migration-journal.schema.draft.json": "39a80efe551c4ba987f77a3168d92e306e0a5436a1b53b542680b54d16a68118"
+  },
+  "compiled_unique_patterns": 10,
+  "end_anchor_cases": 4,
+  "scope": "ECMA regex compilation and four end anchors only; no path, identity, parser or runtime certification"
+}

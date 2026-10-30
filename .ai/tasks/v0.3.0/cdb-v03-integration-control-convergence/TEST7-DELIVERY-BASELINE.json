@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "evidence": "READ_ONLY_DISK_PREFLIGHT",
+  "observed_at_utc": "2026-10-28T06:43:33.6035898+00:00",
+  "project": "G:\\RiceProgram\\Test\\CodedbTest\\CodedbTest_7",
+  "unity_closed": "NOT_CONFIRMED",
+  "current_reference": "file:../../Packages/aa42718-poc51-f1-instance-root/com.rice.ai-codedb",
+  "current_package_root": "G:\\RiceProgram\\Test\\CodedbTest\\Packages\\aa42718-poc51-f1-instance-root\\com.rice.ai-codedb",
+  "current_package_version": "0.3.0-preview.5",
+  "current_package_target_generation": "poc.51",
+  "pointer": {
+    "schema_version": 1,
+    "managed_by": "com.rice.ai-codedb",
+    "project_identity": "sha256:e919060236c3370ede2b9e74ba36da2b0352c4322661dc4bface5bcb2a134f4d",
+    "instance_id": "baea00352bd94b55aebc05bd3eaed04a",
+    "instance_relative_path": "AIWork/.runtime/codedb/instances/baea00352bd94b55aebc05bd3eaed04a",
+    "instance_manifest_sha256": "b2a04e45039cdda8c055e26895d8557da8262922897b9ec4755a760b1e7810d3",
+    "generation_id": "poc.50",
+    "owner_identity_version": 2,
+    "activation_epoch": "037a754854bf42abb9c441bbcd3dab59",
+    "activated_at_utc": "2026-10-28T02:26:56.1414595Z"
+  },
+  "instance": {
+    "schema_version": 1,
+    "managed_by": "com.rice.ai-codedb",
+    "project_identity": "sha256:e919060236c3370ede2b9e74ba36da2b0352c4322661dc4bface5bcb2a134f4d",
+    "instance_id": "baea00352bd94b55aebc05bd3eaed04a",
+    "instance_relative_path": "AIWork/.runtime/codedb/instances/baea00352bd94b55aebc05bd3eaed04a",
+    "state": "READY",
+    "package_version": "0.3.0-preview.5",
+    "payload_version": "poc.50",
+    "payload_sequence": 50,
+    "generation_id": "poc.50",
+    "generation_relative_path": "AIWork/.runtime/codedb/host/generations/poc.50",
+    "generation_manifest_sha256": "fd1df641fe83a5ed559121a0a8e38b3ed6c9c417214f5a24254d12f0df330fab",
+    "bootstrap_protocol": 1,
+    "worker_relative_path": "wrapper/codedb-project-instance-worker.mjs",
+    "worker_sha256": "fd68aa35ed18ad9613b463589dcbb842fa2af54b052f95d8001a48d07bb0a2ed",
+    "created_at_utc": "2026-10-28T02:26:44.1902355Z",
+    "verified_at_utc": "2026-10-28T02:26:49.5150008Z",
+    "originating_action": {
+      "action": "INSTALL",
+      "action_id": "6d8f4a55407e46249f68acaf772349c1",
+      "operation_id": "4ef5623363e74a6e9e9ae3102d09414e"
+    }
+  },
+  "files": [
+    {
+      "path": "Packages/manifest.json",
+      "bytes": 1792,
+      "sha256": "a419775879cda8e719a16d67cf498318da5d11fe6f1a607dcf9c7ab3a4e0d1a0"
+    },
+    {
+      "path": "Packages/packages-lock.json",
+      "bytes": 10290,
+      "sha256": "55950f38d42eb14ddb044432960658fe3d709e2a8f965162893a2cfc5c8d7903"
+    },
+    {
+      "path": "AIWork/.runtime/codedb/control/current-instance.json",
+      "bytes": 611,
+      "sha256": "bb516a338f8e3b48345ec78709705250d75915248182cdf47f746c80bfa8c380"
+    },
+    {
+      "path": "AIWork/.runtime/codedb/instances/baea00352bd94b55aebc05bd3eaed04a/instance.json",
+      "bytes": 1255,
+      "sha256": "b2a04e45039cdda8c055e26895d8557da8262922897b9ec4755a760b1e7810d3"
+    },
+    {
+      "path": "Assets/CodeDBValidation/CodeDBPoc50OfflineProbe.hlsl",
+      "bytes": 106,
+      "sha256": "71b7468a2c2ab946e103818d860dd5711b3644fd000f7f7b12db7d9d27157e6d"
+    },
+    {
+      "path": "ProjectSettings/ProjectVersion.txt",
+      "bytes": 85,
+      "sha256": "b51164d22c4d2716ba8aee7f0b59d6b7dd0efa8552fd1db2a8c3b123fae3a1ec"
+    }
+  ],
+  "destination": "G:\\RiceProgram\\Test\\CodedbTest\\Packages\\9f76fd1-poc52-integration-control\\com.rice.ai-codedb",
+  "new_reference": "file:../../Packages/9f76fd1-poc52-integration-control/com.rice.ai-codedb",
+  "target_commit": "9f76fd1ea56d22025f7720ba7af9f3ceba77332c",
+  "target_generation": "poc.52",
+  "zip_sha256": "48d42451f5777747cf39c52a8e43c3216cebe963d81bba31ab7ecacb31a072e4"
+}

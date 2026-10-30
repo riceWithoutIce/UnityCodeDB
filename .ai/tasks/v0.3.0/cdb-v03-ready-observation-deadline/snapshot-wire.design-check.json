@@ -1,0 +1,131 @@
+{
+  "status": "DESIGN_CONSTRAINT_AUDIT_PASS",
+  "scope": "Local used-keyword constraint audit; not standards certification or runtime acceptance",
+  "objects_with_exact_fields": 10,
+  "resolved_local_references": 63,
+  "cases": 19,
+  "expected_accept": 6,
+  "expected_reject": 13,
+  "results": [
+    {
+      "name": "no_sources_or_preflight",
+      "expected": true,
+      "actual": true,
+      "bytes": 1931
+    },
+    {
+      "name": "queued_with_no_start",
+      "expected": true,
+      "actual": true,
+      "bytes": 2019
+    },
+    {
+      "name": "queued_failure_no_fake_start",
+      "expected": true,
+      "actual": true,
+      "bytes": 2066
+    },
+    {
+      "name": "refresh_failed_with_valid_evidence",
+      "expected": true,
+      "actual": true,
+      "bytes": 2078
+    },
+    {
+      "name": "idle_keeps_real_completion",
+      "expected": true,
+      "actual": true,
+      "bytes": 2061
+    },
+    {
+      "name": "unverified_error",
+      "expected": true,
+      "actual": true,
+      "bytes": 240
+    },
+    {
+      "name": "unknown_top_level",
+      "expected": false,
+      "actual": false,
+      "bytes": 1951
+    },
+    {
+      "name": "missing_nested_field",
+      "expected": false,
+      "actual": false,
+      "bytes": 1911
+    },
+    {
+      "name": "snapshot_binding_null",
+      "expected": false,
+      "actual": false,
+      "bytes": 1470
+    },
+    {
+      "name": "available_without_owner_revision",
+      "expected": false,
+      "actual": false,
+      "bytes": 1933
+    },
+    {
+      "name": "unpaired_evidence",
+      "expected": false,
+      "actual": false,
+      "bytes": 1928
+    },
+    {
+      "name": "queued_without_deadline",
+      "expected": false,
+      "actual": false,
+      "bytes": 1997
+    },
+    {
+      "name": "failed_without_failure",
+      "expected": false,
+      "actual": false,
+      "bytes": 2037
+    },
+    {
+      "name": "mixed_backend_observation_state",
+      "expected": false,
+      "actual": false,
+      "bytes": 1934
+    },
+    {
+      "name": "string_revision",
+      "expected": false,
+      "actual": false,
+      "bytes": 1933
+    },
+    {
+      "name": "unsafe_revision",
+      "expected": false,
+      "actual": false,
+      "bytes": 1946
+    },
+    {
+      "name": "reason_over_limit",
+      "expected": false,
+      "actual": false,
+      "bytes": 2141
+    },
+    {
+      "name": "unknown_error_code",
+      "expected": false,
+      "actual": false,
+      "bytes": 227
+    },
+    {
+      "name": "generation_outside_existing_gate",
+      "expected": false,
+      "actual": false,
+      "bytes": 1941
+    }
+  ],
+  "unity_mcp_runtime": "NOT_RUN",
+  "identity_refinements": "FROZEN",
+  "input_sha256": {
+    "snapshot-wire.schema.draft.json": "e7069e0c73b3352031d663dfdcae9a44865d61eaca55685e2c56ca799a9db817",
+    "snapshot-wire.examples.json": "2b1432691a7cbb29e01af8122e0b34a96f03a8656417b3ed6e64a0a80a9c170e"
+  }
+}

@@ -1,0 +1,175 @@
+{
+  "base_commit": "eebb46c3b1ed2094b44d3e4e59eae2197b7b3b64",
+  "items": [
+    {
+      "git_blob": "107d3c3008576ca502d6d09173781ceae6d252b8",
+      "category": "reviewed-production",
+      "sha256": "3a9f82ec5a80ba545409986d255b0c0a0611d896467ef06d690e666049e9cbbb",
+      "path": "com.rice.ai-codedb/Editor/AICodedbEditorLifecycle.cs"
+    },
+    {
+      "git_blob": "d10bc803e75d73359fe979a4352d28959adee979",
+      "category": "reviewed-production",
+      "sha256": "d99807aa21fec70ce5dcbdebccee7e6234e7d7f49cb789fbc59fbca82aac59e1",
+      "path": "com.rice.ai-codedb/Editor/AICodedbHostPayloadMaterializer.cs"
+    },
+    {
+      "git_blob": "824cd0bbada9097718b1dd285d811d0f72a3f5b0",
+      "category": "reviewed-production",
+      "sha256": "63601b1b530d9f258e7aea602f98ed52d3acf95d225d5be1a9775873c4ea5272",
+      "path": "com.rice.ai-codedb/Editor/AICodedbIntegrationObservation.cs"
+    },
+    {
+      "git_blob": "c9a50da601305fd78913eb7d5cbfa57683bd676a",
+      "category": "reviewed-production",
+      "sha256": "da0653a6c92b579d9ee3c03d186eeacb237de206b0e779cd6456f1ad800c01fd",
+      "path": "com.rice.ai-codedb/Editor/AICodedbManagerWindow.cs"
+    },
+    {
+      "git_blob": "7f4adbc28646504511f4dee104c3c22ab9e630f2",
+      "category": "reviewed-production",
+      "sha256": "c101ce2cb35dbdd2d17c9956c3f4fb43880ef01e9f2027bb5571163ca87c9616",
+      "path": "com.rice.ai-codedb/Editor/AICodedbStatusSnapshot.cs"
+    },
+    {
+      "git_blob": "ded2899d23eead7104327a82f287b1e787cc5f92",
+      "category": "reviewed-production",
+      "sha256": "04e706b98f77318c4c5dc9094469bebb81254c9c87dd06a9825a82f8e7858c40",
+      "path": "com.rice.ai-codedb/Editor/AICodedbSupervisorBridge.cs"
+    },
+    {
+      "git_blob": "1a87aad571196ae01fb7073a966d756b6acb2f88",
+      "category": "reviewed-production",
+      "sha256": "5e4d2e9a569365e4dd24e633cc072959514f5e609e97bb1a06facd6ae3a63df9",
+      "path": "com.rice.ai-codedb/Tools~/codedb-project-supervisor.mjs"
+    },
+    {
+      "git_blob": "b93886fbd2bc6b34823f08228f1e10d967363f56",
+      "category": "task-record",
+      "sha256": "bb14990d22fe34da55074a8952193c67e924b4b35568623278dfbd3362de4a84",
+      "path": ".ai/tasks/v0.3.0/cdb-v03-ready-observation-deadline/TASK.md"
+    },
+    {
+      "git_blob": "04cfcab3e6d192945ffe6c6603a7d625a1fd3e77",
+      "category": "task-record",
+      "sha256": "1d745a5c36d3d0dba1f024aa189f0c80a9caf329973fc134804fe7e8a960836e",
+      "path": ".ai/tasks/v0.3.0/cdb-v03-ready-observation-deadline/INTERFACES.md"
+    },
+    {
+      "git_blob": "23e6f0ac3844e6b81f70ce106d77ade2f10e3822",
+      "category": "task-record",
+      "sha256": "2883879bbc4ebb4341e4d107f9260e0d1f13c50a912fa2a71d6a906c187594f0",
+      "path": ".ai/tasks/v0.3.0/cdb-v03-ready-observation-deadline/RESULT.md"
+    },
+    {
+      "git_blob": "01ba0dae1d06027498a34a214a35d5ae2ea2465b",
+      "category": "task-record",
+      "sha256": "240294b22158b95a4788009b4ec2ed17ea0409b294adb6deebe4d533dcd7f765",
+      "path": ".ai/tasks/v0.3.0/cdb-v03-ready-observation-deadline/REPAIR-RESULT.md"
+    },
+    {
+      "git_blob": "e8589ee56bdb8d70310fb41299ebd79905482549",
+      "category": "task-record",
+      "sha256": "0853b629c14c84e3f279e2c10b39e73566cc1fe451134434879e3d474ff1363e",
+      "path": ".ai/tasks/v0.3.0/cdb-v03-ready-observation-deadline/F2-RESULT.md"
+    },
+    {
+      "git_blob": "49ede7a45b004cc92e6920a3d6f86325e682d91a",
+      "category": "task-record",
+      "sha256": "c6bf066534fad85a2d606a97665ee69c74c5f076833844b3c40b051b2a0b3852",
+      "path": ".ai/tasks/v0.3.0/cdb-v03-ready-observation-deadline/F2-ROUTE.md"
+    },
+    {
+      "git_blob": "bc3e8f62e78c0af85ba0f9ff547f7d721c463833",
+      "category": "task-record",
+      "sha256": "42d4cf09b5b32b8996f31b50811816cf6f75e7aa559c4940ee8de7759e769b0e",
+      "path": ".ai/tasks/v0.3.0/cdb-v03-ready-observation-deadline/VERIFICATION.md"
+    },
+    {
+      "git_blob": "6f95a1dd0dc1eec34ea34961072f65183adf0882",
+      "category": "task-record",
+      "sha256": "c8bcec28ece1a1f41ac99ead563e192f9807d77dc6158e0a94455db6aba244cc",
+      "path": ".ai/tasks/v0.3.0/cdb-v03-ready-observation-deadline/SOURCE-SNAPSHOT.json"
+    },
+    {
+      "git_blob": "8b7da367b99061bbd8250abf0f8df6f4d12bce04",
+      "category": "task-record",
+      "sha256": "19d0f75aa593b443b784321ba3bef158b6fbae823c9ac8834b8bda678cf4231f",
+      "path": ".ai/tasks/v0.3.0/cdb-v03-ready-observation-deadline/FIRST-IMPLEMENTATION-INTERFACES.md"
+    },
+    {
+      "git_blob": "4ad887d72a721764ea6fb8e0c47544655c3f3a8b",
+      "category": "task-record",
+      "sha256": "e0f788aa8c0ae8710d55a8e7ee3eab87258c717c859df8adbfa3718da86dda8a",
+      "path": ".ai/tasks/v0.3.0/cdb-v03-ready-observation-deadline/FIRST-IMPLEMENTATION-RESULT.md"
+    },
+    {
+      "git_blob": "2a3e87d3ab2ceb0c706680f4e43580e9d7810bd0",
+      "category": "task-record",
+      "sha256": "83237310f85dd3b1545b1693206237c62cb940e37bea8365d37a167e8cdfcd3f",
+      "path": ".ai/tasks/v0.3.0/cdb-v03-ready-observation-deadline/FIRST-IMPLEMENTATION-SOURCE-SNAPSHOT.json"
+    },
+    {
+      "git_blob": "eba6382733c20d481da033a67cdbc97be3de0a18",
+      "category": "task-record",
+      "sha256": "14c74f5d16d5553af66b061eeac3931d2be6894185f14dd6f9739140c49f308b",
+      "path": ".ai/tasks/v0.3.0/cdb-v03-ready-observation-deadline/PRE-F2-INTERFACES.md"
+    },
+    {
+      "git_blob": "060052ffc04e64ec0f216bf3f7f58a56cc13d047",
+      "category": "task-record",
+      "sha256": "c93cdd8bbd63383e83382bb1e07fc24861ac4fa1b641fe0fc77fe639add7c508",
+      "path": ".ai/tasks/v0.3.0/cdb-v03-ready-observation-deadline/PRE-F2-RESULT.md"
+    },
+    {
+      "git_blob": "8895d9fccb74dfa25993867d4f52b7a68e7000a3",
+      "category": "task-record",
+      "sha256": "4fb71c0911e3874667e9703e55026986137de1e6b3a1effbcb182fbdec0c20ac",
+      "path": ".ai/tasks/v0.3.0/cdb-v03-ready-observation-deadline/PRE-F2-SOURCE-SNAPSHOT.json"
+    },
+    {
+      "git_blob": "981873bd317fc99bf290983ce9dc25f32ed71763",
+      "category": "fixture-input",
+      "sha256": "c90bf27752cb62e76ee1683407fb331316c3b1d06f441666654189b23b319f6b",
+      "path": ".ai/tasks/v0.3.0/cdb-v03-ready-observation-deadline/assembled-unity-boundary.cs"
+    },
+    {
+      "git_blob": "3ddd71f62716f5ec7964d3e48c5fe5684f778523",
+      "category": "fixture-input",
+      "sha256": "fd84ebfc9937c0b13047eae45002198d36a24c04640ca83d0df7adb23efe12db",
+      "path": ".ai/tasks/v0.3.0/cdb-v03-ready-observation-deadline/f2-unity-boundary.cs"
+    },
+    {
+      "git_blob": "3608b998f70245ac1fd9533df88876b548ee9442",
+      "category": "fixture-input",
+      "sha256": "3fadd7ab6a91a26c771564d4dac28a429850341feb3d94872ce82a5578060cce",
+      "path": ".ai/tasks/v0.3.0/cdb-v03-ready-observation-deadline/f2-consumer.cs"
+    },
+    {
+      "git_blob": "f53b5963241314682ff2d9cca57d294725617de2",
+      "category": "fixture-input",
+      "sha256": "a2b599c9b6a05b28a982fcad476a9af20a6cb7e330fd79125697851bc9f841ed",
+      "path": ".ai/tasks/v0.3.0/cdb-v03-ready-observation-deadline/transport-consumer.cs"
+    },
+    {
+      "git_blob": "c30430764798973c8ef12e505cb23f8988c91275",
+      "category": "fixture-input",
+      "sha256": "1c28f878b91cb1b558ab6a8e87af37c0546334cd27189887d6a6736d08588c38",
+      "path": ".ai/tasks/v0.3.0/cdb-v03-ready-observation-deadline/transport-fixture.mjs"
+    },
+    {
+      "git_blob": "699763df5b8f494d6db6b3123f270a2685b3ebaf",
+      "category": "fixture-input",
+      "sha256": "8a6cf14f4525f817c968e0f0d8c9a1c37adbd443236ce54f94f7f48ade6e9abf",
+      "path": ".ai/tasks/v0.3.0/cdb-v03-ready-observation-deadline/transport-host.ps1"
+    },
+    {
+      "git_blob": "f83d801d6c95f33fb9d8fcf8a2e38bdcc3ec67a7",
+      "category": "fixture-input",
+      "sha256": "46b6af1b5ea052dfb697e21e38a0a2aad89cea7c2994d22b6158722869ce5bac",
+      "path": ".ai/tasks/v0.3.0/cdb-v03-ready-observation-deadline/isolated-observation-deadline.mjs"
+    }
+  ],
+  "snapshot_entries_verified": 17,
+  "policy": "Only enumerated paths; no artifact/history outside Ready task; immutable payload unchanged"
+}

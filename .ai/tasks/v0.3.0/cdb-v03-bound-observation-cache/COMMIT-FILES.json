@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "status": "PROPOSED_NOT_STAGED",
+  "base": "9f76fd1ea56d22025f7720ba7af9f3ceba77332c",
+  "branch": "codex/install-quarantine-admission",
+  "commit_message": "fix: bind runtime observations through lifecycle cache",
+  "path_count": 25,
+  "files": [
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/assembled-classifier.ps1",
+      "sha256": "1f09e472bd1758d72cb2122489ee3c5b81ea9c1d94340f6afae1ff17655572c2",
+      "kind": "TASK_RECORD_OR_HOST"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/assembled-consumer.cs",
+      "sha256": "5ca61d8ba295f44954244d00379e43f71f408e72fa9c2dc482141b2ff5e95459",
+      "kind": "TASK_RECORD_OR_HOST"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/assembled-host.ps1",
+      "sha256": "8e533fb64c2fa5b96e8eef61202ff28fdcdde1a34255ef92f7b147ab424389d4",
+      "kind": "TASK_RECORD_OR_HOST"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/assembled-unity-boundary.cs",
+      "sha256": "c90bf27752cb62e76ee1683407fb331316c3b1d06f441666654189b23b319f6b",
+      "kind": "TASK_RECORD_OR_HOST"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/F01-F03-REPAIR-RESULT.md",
+      "sha256": "826522676edc790c58f733feccf8d5d7f4153da22564621075324bd7054ab8ec",
+      "kind": "TASK_RECORD_OR_HOST"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/F01-F03-REPAIR-SNAPSHOT.json",
+      "sha256": "5afd3798ce7877b88a537a6f3d7c4bdd58cef74da1e5c2197415f886d4298e46",
+      "kind": "TASK_RECORD_OR_HOST"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/F01-F03-REREVIEW.md",
+      "sha256": "6c5d2a0ac79b3dded78698aeac3b5c7c180fc0c04cd969a962506f41ebe91ad2",
+      "kind": "TASK_RECORD_OR_HOST"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/F02-PUBLICATION-CHECK-RESULT.md",
+      "sha256": "120e4192c8430048d5774fb21f4e11344e6e460ca8406713634e74beb629defb",
+      "kind": "TASK_RECORD_OR_HOST"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/F02-PUBLICATION-CHECK-SNAPSHOT.json",
+      "sha256": "472f6778f2923fc5621ebd7038997df37aab28d467bfcddf72377a9ade0d409a",
+      "kind": "TASK_RECORD_OR_HOST"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/F02-PUBLICATION-REREVIEW.md",
+      "sha256": "b9af161c3d0296b89280c477c4d8a01a47f00c8e3401ab42688434a032dd94c1",
+      "kind": "TASK_RECORD_OR_HOST"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/INTERFACES.md",
+      "sha256": "6c133dd9a4324eb58739bc9258d996e501768de1ce3e0a6d393476cd3148b427",
+      "kind": "TASK_RECORD_OR_HOST"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/RESULT.md",
+      "sha256": "1f74e321b1fd9602bc8bb06ec507f44e73ea5cc16ab465823c3c67c230e6244b",
+      "kind": "TASK_RECORD_OR_HOST"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/SOURCE-SNAPSHOT.json",
+      "sha256": "32b6e9469fe8ba269f1fae45766013903a32034f219e765ba727542c39049d36",
+      "kind": "TASK_RECORD_OR_HOST"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/TASK.md",
+      "sha256": "e5235d47bffd520f7c48c443157da6110d188d353cb81047405583bd8ba8190a",
+      "kind": "TASK_RECORD_OR_HOST"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/VERIFICATION.md",
+      "sha256": "0ee658b2e73e2b1ed96037b67800baf10ac982a0b6e4bfc6acd5344ca753e6c1",
+      "kind": "TASK_RECORD_OR_HOST"
+    },
+    {
+      "path": "com.rice.ai-codedb/Editor/AICodedbEditorLifecycle.cs",
+      "sha256": "b1d7af94c0a5b4eb0fa81eef434d8116fde7653cc886c62af617220cdf73d557",
+      "kind": "PACKAGE"
+    },
+    {
+      "path": "com.rice.ai-codedb/Editor/AICodedbIntegrationObservation.cs",
+      "sha256": "312a5e9d4b9eb371f2314cec117230d5a595edf44f1390335132a3b5cf67fc2c",
+      "kind": "PACKAGE"
+    },
+    {
+      "path": "com.rice.ai-codedb/Editor/AICodedbManagerWindow.cs",
+      "sha256": "604610f37fe1f0059a6a26f62a4bd624de71bda9edc78f421543842b286e61bf",
+      "kind": "PACKAGE"
+    },
+    {
+      "path": "com.rice.ai-codedb/Editor/AICodedbSupervisorBridge.cs",
+      "sha256": "ff29a3361822d48221d972e69282dd66db8c338eeaa24f31b0bcc68299877ee5",
+      "kind": "PACKAGE"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests/Editor/AICodedbIntegrationObservationTests.cs",
+      "sha256": "0530ea9c7c831d8c40b0b0696ed1c21999f9e198f72e35a6ff97b302002b2288",
+      "kind": "PACKAGE"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests/Editor/AICodedbManagerUiTests.cs",
+      "sha256": "5898ed8687591ccbcbce5549efa31d47be340732fc82dc62eb5142fc8bd184d8",
+      "kind": "PACKAGE"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests~/test-codedb-integration-plan.ps1",
+      "sha256": "213610909d0b551db371251e347ca104a2caa7e31d9cb4fbf2f3bfae3b7b2c50",
+      "kind": "PACKAGE"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests~/test-codedb-project-supervisor.mjs",
+      "sha256": "c288dbac127c5b181a17a8c1d92c6d00128c9e462a3996637b068fc23f793217",
+      "kind": "PACKAGE"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-integration-control.ps1",
+      "sha256": "d6c8a4c9401fee05f68e7ff90200a6491d734f603ff9607cc07fb30fa4daa681",
+      "kind": "PACKAGE"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-project-supervisor.mjs",
+      "sha256": "b35c79528d0b292733c3f7093ef193d8344826917df7b2cb5689414665151038",
+      "kind": "PACKAGE"
+    }
+  ]
+}

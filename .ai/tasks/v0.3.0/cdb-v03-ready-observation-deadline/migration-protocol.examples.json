@@ -1,0 +1,2200 @@
+{
+  "scope": "SYNTHETIC_ONLY",
+  "documents": [
+    {
+      "name": "valid-grant",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_budget_grant",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "stage_id": "OldOwnerDrain",
+        "entry_id": null,
+        "grant_sequence": 1,
+        "granted_budget_ms": 8000,
+        "parent_remaining_ms": 20000,
+        "issued_at": "2026-10-30T00:00:00Z"
+      },
+      "expected_structure": true,
+      "expected_accept": true,
+      "context": null
+    },
+    {
+      "name": "valid-request",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_drain_request",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "target": {
+          "root_id": "66666666666666666666666666666666",
+          "layout": "VERSIONED_V2",
+          "relative_root": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor",
+          "identity_evidence": {
+            "relative_path": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor/supervisor-state.json",
+            "byte_length": 100,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        },
+        "request_kind": "DrainThenStop",
+        "budget_grant": {
+          "schema_version": 1,
+          "kind": "codedb_migration_budget_grant",
+          "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "migration_id": "77777777777777777777777777777777",
+          "operation_id": "88888888888888888888888888888888",
+          "binding": {
+            "control_contract_id": "synthetic",
+            "control_contract_version": 2,
+            "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "instance_id": "33333333333333333333333333333333",
+            "generation_id": "poc.52",
+            "activation_epoch": "44444444444444444444444444444444",
+            "lifecycle_id": "synthetic-only",
+            "owner_epoch": "55555555555555555555555555555555"
+          },
+          "stage_id": "OldOwnerDrain",
+          "entry_id": null,
+          "grant_sequence": 1,
+          "granted_budget_ms": 8000,
+          "parent_remaining_ms": 20000,
+          "issued_at": "2026-10-30T00:00:00Z"
+        }
+      },
+      "expected_structure": true,
+      "expected_accept": true,
+      "context": null
+    },
+    {
+      "name": "valid-accepted",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_drain_status",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "target": {
+          "root_id": "66666666666666666666666666666666",
+          "layout": "VERSIONED_V2",
+          "relative_root": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor",
+          "identity_evidence": {
+            "relative_path": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor/supervisor-state.json",
+            "byte_length": 100,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        },
+        "grant_sequence": 1,
+        "state": "Accepted",
+        "accepted_at": "2026-10-30T00:00:00Z",
+        "reported_at": "2026-10-30T00:00:00Z",
+        "active_work_count": 0,
+        "terminal_evidence": null,
+        "failure_code": null,
+        "reason": null
+      },
+      "expected_structure": true,
+      "expected_accept": true,
+      "context": null
+    },
+    {
+      "name": "external-exit-conclusion",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_exit_check",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "target": {
+          "root_id": "66666666666666666666666666666666",
+          "layout": "VERSIONED_V2",
+          "relative_root": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor",
+          "identity_evidence": {
+            "relative_path": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor/supervisor-state.json",
+            "byte_length": 100,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        },
+        "checked_at": "2026-10-30T00:00:00Z",
+        "terminal_evidence": {
+          "relative_path": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor/supervisor-state.json",
+          "byte_length": 100,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "process_evidence": {
+          "pid": 1234,
+          "start_identity": "synthetic-start",
+          "disposition": "OriginalExited"
+        },
+        "lock_disposition": "Released",
+        "protected_references_clear": true,
+        "outcome": "VerifiedStopped",
+        "failure_code": null,
+        "reason": null
+      },
+      "expected_structure": true,
+      "expected_accept": true,
+      "context": null
+    },
+    {
+      "name": "valid-completed-result",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_stage_result",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "stage_id": "OldOwnerDrain",
+        "entry_id": null,
+        "grant_sequence": 1,
+        "elapsed_ms": 7000,
+        "disposition": "Completed",
+        "observed_at": "2026-10-30T00:00:00Z",
+        "failure_code": null,
+        "reason": null
+      },
+      "expected_structure": true,
+      "expected_accept": true,
+      "context": {
+        "grant": {
+          "schema_version": 1,
+          "kind": "codedb_migration_budget_grant",
+          "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "migration_id": "77777777777777777777777777777777",
+          "operation_id": "88888888888888888888888888888888",
+          "binding": {
+            "control_contract_id": "synthetic",
+            "control_contract_version": 2,
+            "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "instance_id": "33333333333333333333333333333333",
+            "generation_id": "poc.52",
+            "activation_epoch": "44444444444444444444444444444444",
+            "lifecycle_id": "synthetic-only",
+            "owner_epoch": "55555555555555555555555555555555"
+          },
+          "stage_id": "OldOwnerDrain",
+          "entry_id": null,
+          "grant_sequence": 1,
+          "granted_budget_ms": 8000,
+          "parent_remaining_ms": 20000,
+          "issued_at": "2026-10-30T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "service-stopped-not-process-exit",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_drain_status",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "target": {
+          "root_id": "66666666666666666666666666666666",
+          "layout": "VERSIONED_V2",
+          "relative_root": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor",
+          "identity_evidence": {
+            "relative_path": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor/supervisor-state.json",
+            "byte_length": 100,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        },
+        "grant_sequence": 1,
+        "state": "ServiceStopped",
+        "accepted_at": "2026-10-30T00:00:00Z",
+        "reported_at": "2026-10-30T00:00:00Z",
+        "active_work_count": 0,
+        "terminal_evidence": {
+          "relative_path": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor/supervisor-state.json",
+          "byte_length": 100,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "failure_code": null,
+        "reason": null
+      },
+      "expected_structure": true,
+      "expected_accept": true,
+      "context": null
+    },
+    {
+      "name": "unknown-service",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_drain_status",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "target": {
+          "root_id": "66666666666666666666666666666666",
+          "layout": "VERSIONED_V2",
+          "relative_root": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor",
+          "identity_evidence": {
+            "relative_path": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor/supervisor-state.json",
+            "byte_length": 100,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        },
+        "grant_sequence": 1,
+        "state": "Unknown",
+        "accepted_at": null,
+        "reported_at": "2026-10-30T00:00:00Z",
+        "active_work_count": null,
+        "terminal_evidence": null,
+        "failure_code": "EVIDENCE_UNAVAILABLE",
+        "reason": "Synthetic evidence unavailable"
+      },
+      "expected_structure": true,
+      "expected_accept": true,
+      "context": null
+    },
+    {
+      "name": "unknown-exit",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_exit_check",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "target": {
+          "root_id": "66666666666666666666666666666666",
+          "layout": "VERSIONED_V2",
+          "relative_root": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor",
+          "identity_evidence": {
+            "relative_path": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor/supervisor-state.json",
+            "byte_length": 100,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        },
+        "checked_at": "2026-10-30T00:00:00Z",
+        "terminal_evidence": null,
+        "process_evidence": null,
+        "lock_disposition": "Unverifiable",
+        "protected_references_clear": true,
+        "outcome": "Unknown",
+        "failure_code": "EVIDENCE_UNAVAILABLE",
+        "reason": "Synthetic evidence unavailable"
+      },
+      "expected_structure": true,
+      "expected_accept": true,
+      "context": null
+    },
+    {
+      "name": "honest-late-timeout",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_stage_result",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "stage_id": "OldOwnerDrain",
+        "entry_id": null,
+        "grant_sequence": 1,
+        "elapsed_ms": 9000,
+        "disposition": "TimedOut",
+        "observed_at": "2026-10-30T00:00:00Z",
+        "failure_code": "DEADLINE_EXCEEDED",
+        "reason": "Synthetic timeout"
+      },
+      "expected_structure": true,
+      "expected_accept": true,
+      "context": {
+        "grant": {
+          "schema_version": 1,
+          "kind": "codedb_migration_budget_grant",
+          "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "migration_id": "77777777777777777777777777777777",
+          "operation_id": "88888888888888888888888888888888",
+          "binding": {
+            "control_contract_id": "synthetic",
+            "control_contract_version": 2,
+            "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "instance_id": "33333333333333333333333333333333",
+            "generation_id": "poc.52",
+            "activation_epoch": "44444444444444444444444444444444",
+            "lifecycle_id": "synthetic-only",
+            "owner_epoch": "55555555555555555555555555555555"
+          },
+          "stage_id": "OldOwnerDrain",
+          "entry_id": null,
+          "grant_sequence": 1,
+          "granted_budget_ms": 8000,
+          "parent_remaining_ms": 20000,
+          "issued_at": "2026-10-30T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "file-grant",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_budget_grant",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "stage_id": "Copy",
+        "entry_id": "99999999999999999999999999999999",
+        "grant_sequence": 1,
+        "granted_budget_ms": 200,
+        "parent_remaining_ms": 300,
+        "issued_at": "2026-10-30T00:00:00Z"
+      },
+      "expected_structure": true,
+      "expected_accept": true,
+      "context": null
+    },
+    {
+      "name": "grant-sequence-1",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_budget_grant",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "stage_id": "OldOwnerDrain",
+        "entry_id": null,
+        "grant_sequence": 1,
+        "granted_budget_ms": 8000,
+        "parent_remaining_ms": 20000,
+        "issued_at": "2026-10-30T00:00:00Z"
+      },
+      "expected_structure": true,
+      "expected_accept": true,
+      "context": null
+    },
+    {
+      "name": "grant-sequence-1024",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_budget_grant",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "stage_id": "OldOwnerDrain",
+        "entry_id": null,
+        "grant_sequence": 1024,
+        "granted_budget_ms": 8000,
+        "parent_remaining_ms": 20000,
+        "issued_at": "2026-10-30T00:00:00Z"
+      },
+      "expected_structure": true,
+      "expected_accept": true,
+      "context": null
+    },
+    {
+      "name": "sequence-over-limit",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_budget_grant",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "stage_id": "OldOwnerDrain",
+        "entry_id": null,
+        "grant_sequence": 1025,
+        "granted_budget_ms": 8000,
+        "parent_remaining_ms": 20000,
+        "issued_at": "2026-10-30T00:00:00Z"
+      },
+      "expected_structure": false,
+      "expected_accept": false,
+      "context": null
+    },
+    {
+      "name": "bool-budget",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_budget_grant",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "stage_id": "OldOwnerDrain",
+        "entry_id": null,
+        "grant_sequence": 1,
+        "granted_budget_ms": true,
+        "parent_remaining_ms": 20000,
+        "issued_at": "2026-10-30T00:00:00Z"
+      },
+      "expected_structure": false,
+      "expected_accept": false,
+      "context": null
+    },
+    {
+      "name": "empty-budget",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_budget_grant",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "stage_id": "OldOwnerDrain",
+        "entry_id": null,
+        "grant_sequence": 1,
+        "granted_budget_ms": 0,
+        "parent_remaining_ms": 20000,
+        "issued_at": "2026-10-30T00:00:00Z"
+      },
+      "expected_structure": false,
+      "expected_accept": false,
+      "context": null
+    },
+    {
+      "name": "unknown-field",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_budget_grant",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "stage_id": "OldOwnerDrain",
+        "entry_id": null,
+        "grant_sequence": 1,
+        "granted_budget_ms": 8000,
+        "parent_remaining_ms": 20000,
+        "issued_at": "2026-10-30T00:00:00Z",
+        "attempt_id": "00000000000000000000000000000000"
+      },
+      "expected_structure": false,
+      "expected_accept": false,
+      "context": null
+    },
+    {
+      "name": "invented-file-stage",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_budget_grant",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "stage_id": "FlushCopy",
+        "entry_id": null,
+        "grant_sequence": 1,
+        "granted_budget_ms": 8000,
+        "parent_remaining_ms": 20000,
+        "issued_at": "2026-10-30T00:00:00Z"
+      },
+      "expected_structure": false,
+      "expected_accept": false,
+      "context": null
+    },
+    {
+      "name": "wrong-entry-null",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_budget_grant",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "stage_id": "Copy",
+        "entry_id": null,
+        "grant_sequence": 1,
+        "granted_budget_ms": 200,
+        "parent_remaining_ms": 300,
+        "issued_at": "2026-10-30T00:00:00Z"
+      },
+      "expected_structure": false,
+      "expected_accept": false,
+      "context": null
+    },
+    {
+      "name": "non-file-with-entry",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_budget_grant",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "stage_id": "OldOwnerDrain",
+        "entry_id": "99999999999999999999999999999999",
+        "grant_sequence": 1,
+        "granted_budget_ms": 8000,
+        "parent_remaining_ms": 20000,
+        "issued_at": "2026-10-30T00:00:00Z"
+      },
+      "expected_structure": false,
+      "expected_accept": false,
+      "context": null
+    },
+    {
+      "name": "grant-over-parent",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_budget_grant",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "stage_id": "OldOwnerDrain",
+        "entry_id": null,
+        "grant_sequence": 1,
+        "granted_budget_ms": 20000,
+        "parent_remaining_ms": 10,
+        "issued_at": "2026-10-30T00:00:00Z"
+      },
+      "expected_structure": true,
+      "expected_accept": false,
+      "context": null
+    },
+    {
+      "name": "drain-over-8s",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_budget_grant",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "stage_id": "OldOwnerDrain",
+        "entry_id": null,
+        "grant_sequence": 1,
+        "granted_budget_ms": 8001,
+        "parent_remaining_ms": 20000,
+        "issued_at": "2026-10-30T00:00:00Z"
+      },
+      "expected_structure": true,
+      "expected_accept": false,
+      "context": null
+    },
+    {
+      "name": "journal-over-200ms",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_budget_grant",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "stage_id": "JournalCommit",
+        "entry_id": null,
+        "grant_sequence": 1,
+        "granted_budget_ms": 201,
+        "parent_remaining_ms": 20000,
+        "issued_at": "2026-10-30T00:00:00Z"
+      },
+      "expected_structure": true,
+      "expected_accept": false,
+      "context": null
+    },
+    {
+      "name": "parent-binding-mismatch",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_drain_request",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "target": {
+          "root_id": "66666666666666666666666666666666",
+          "layout": "VERSIONED_V2",
+          "relative_root": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor",
+          "identity_evidence": {
+            "relative_path": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor/supervisor-state.json",
+            "byte_length": 100,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        },
+        "request_kind": "DrainThenStop",
+        "budget_grant": {
+          "schema_version": 1,
+          "kind": "codedb_migration_budget_grant",
+          "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "migration_id": "77777777777777777777777777777777",
+          "operation_id": "88888888888888888888888888888888",
+          "binding": {
+            "control_contract_id": "synthetic",
+            "control_contract_version": 2,
+            "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "instance_id": "33333333333333333333333333333333",
+            "generation_id": "poc.52",
+            "activation_epoch": "44444444444444444444444444444444",
+            "lifecycle_id": "synthetic-only",
+            "owner_epoch": "00000000000000000000000000000000"
+          },
+          "stage_id": "OldOwnerDrain",
+          "entry_id": null,
+          "grant_sequence": 1,
+          "granted_budget_ms": 8000,
+          "parent_remaining_ms": 20000,
+          "issued_at": "2026-10-30T00:00:00Z"
+        }
+      },
+      "expected_structure": true,
+      "expected_accept": false,
+      "context": null
+    },
+    {
+      "name": "parent-operation-mismatch",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_drain_request",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "target": {
+          "root_id": "66666666666666666666666666666666",
+          "layout": "VERSIONED_V2",
+          "relative_root": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor",
+          "identity_evidence": {
+            "relative_path": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor/supervisor-state.json",
+            "byte_length": 100,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        },
+        "request_kind": "DrainThenStop",
+        "budget_grant": {
+          "schema_version": 1,
+          "kind": "codedb_migration_budget_grant",
+          "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "migration_id": "77777777777777777777777777777777",
+          "operation_id": "00000000000000000000000000000000",
+          "binding": {
+            "control_contract_id": "synthetic",
+            "control_contract_version": 2,
+            "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "instance_id": "33333333333333333333333333333333",
+            "generation_id": "poc.52",
+            "activation_epoch": "44444444444444444444444444444444",
+            "lifecycle_id": "synthetic-only",
+            "owner_epoch": "55555555555555555555555555555555"
+          },
+          "stage_id": "OldOwnerDrain",
+          "entry_id": null,
+          "grant_sequence": 1,
+          "granted_budget_ms": 8000,
+          "parent_remaining_ms": 20000,
+          "issued_at": "2026-10-30T00:00:00Z"
+        }
+      },
+      "expected_structure": true,
+      "expected_accept": false,
+      "context": null
+    },
+    {
+      "name": "request-wrong-grant-stage",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_drain_request",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "target": {
+          "root_id": "66666666666666666666666666666666",
+          "layout": "VERSIONED_V2",
+          "relative_root": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor",
+          "identity_evidence": {
+            "relative_path": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor/supervisor-state.json",
+            "byte_length": 100,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        },
+        "request_kind": "DrainThenStop",
+        "budget_grant": {
+          "schema_version": 1,
+          "kind": "codedb_migration_budget_grant",
+          "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "migration_id": "77777777777777777777777777777777",
+          "operation_id": "88888888888888888888888888888888",
+          "binding": {
+            "control_contract_id": "synthetic",
+            "control_contract_version": 2,
+            "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "instance_id": "33333333333333333333333333333333",
+            "generation_id": "poc.52",
+            "activation_epoch": "44444444444444444444444444444444",
+            "lifecycle_id": "synthetic-only",
+            "owner_epoch": "55555555555555555555555555555555"
+          },
+          "stage_id": "Inventory",
+          "entry_id": null,
+          "grant_sequence": 1,
+          "granted_budget_ms": 8000,
+          "parent_remaining_ms": 20000,
+          "issued_at": "2026-10-30T00:00:00Z"
+        }
+      },
+      "expected_structure": true,
+      "expected_accept": false,
+      "context": null
+    },
+    {
+      "name": "self-reported-process-exit",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_drain_status",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "target": {
+          "root_id": "66666666666666666666666666666666",
+          "layout": "VERSIONED_V2",
+          "relative_root": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor",
+          "identity_evidence": {
+            "relative_path": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor/supervisor-state.json",
+            "byte_length": 100,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        },
+        "grant_sequence": 1,
+        "state": "Stopped",
+        "accepted_at": "2026-10-30T00:00:00Z",
+        "reported_at": "2026-10-30T00:00:00Z",
+        "active_work_count": 0,
+        "terminal_evidence": null,
+        "failure_code": null,
+        "reason": null
+      },
+      "expected_structure": false,
+      "expected_accept": false,
+      "context": null
+    },
+    {
+      "name": "service-stopped-with-work",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_drain_status",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "target": {
+          "root_id": "66666666666666666666666666666666",
+          "layout": "VERSIONED_V2",
+          "relative_root": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor",
+          "identity_evidence": {
+            "relative_path": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor/supervisor-state.json",
+            "byte_length": 100,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        },
+        "grant_sequence": 1,
+        "state": "ServiceStopped",
+        "accepted_at": "2026-10-30T00:00:00Z",
+        "reported_at": "2026-10-30T00:00:00Z",
+        "active_work_count": 1,
+        "terminal_evidence": {
+          "relative_path": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor/supervisor-state.json",
+          "byte_length": 100,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "failure_code": null,
+        "reason": null
+      },
+      "expected_structure": false,
+      "expected_accept": false,
+      "context": null
+    },
+    {
+      "name": "service-no-terminal",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_drain_status",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "target": {
+          "root_id": "66666666666666666666666666666666",
+          "layout": "VERSIONED_V2",
+          "relative_root": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor",
+          "identity_evidence": {
+            "relative_path": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor/supervisor-state.json",
+            "byte_length": 100,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        },
+        "grant_sequence": 1,
+        "state": "ServiceStopped",
+        "accepted_at": "2026-10-30T00:00:00Z",
+        "reported_at": "2026-10-30T00:00:00Z",
+        "active_work_count": 0,
+        "terminal_evidence": null,
+        "failure_code": null,
+        "reason": null
+      },
+      "expected_structure": false,
+      "expected_accept": false,
+      "context": null
+    },
+    {
+      "name": "verified-but-live",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_exit_check",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "target": {
+          "root_id": "66666666666666666666666666666666",
+          "layout": "VERSIONED_V2",
+          "relative_root": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor",
+          "identity_evidence": {
+            "relative_path": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor/supervisor-state.json",
+            "byte_length": 100,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        },
+        "checked_at": "2026-10-30T00:00:00Z",
+        "terminal_evidence": {
+          "relative_path": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor/supervisor-state.json",
+          "byte_length": 100,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "process_evidence": {
+          "pid": 1234,
+          "start_identity": "synthetic-start",
+          "disposition": "OriginalAlive"
+        },
+        "lock_disposition": "Released",
+        "protected_references_clear": true,
+        "outcome": "VerifiedStopped",
+        "failure_code": null,
+        "reason": null
+      },
+      "expected_structure": false,
+      "expected_accept": false,
+      "context": null
+    },
+    {
+      "name": "verified-but-lock-held",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_exit_check",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "target": {
+          "root_id": "66666666666666666666666666666666",
+          "layout": "VERSIONED_V2",
+          "relative_root": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor",
+          "identity_evidence": {
+            "relative_path": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor/supervisor-state.json",
+            "byte_length": 100,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        },
+        "checked_at": "2026-10-30T00:00:00Z",
+        "terminal_evidence": {
+          "relative_path": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor/supervisor-state.json",
+          "byte_length": 100,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "process_evidence": {
+          "pid": 1234,
+          "start_identity": "synthetic-start",
+          "disposition": "OriginalExited"
+        },
+        "lock_disposition": "StillHeld",
+        "protected_references_clear": true,
+        "outcome": "VerifiedStopped",
+        "failure_code": null,
+        "reason": null
+      },
+      "expected_structure": false,
+      "expected_accept": false,
+      "context": null
+    },
+    {
+      "name": "verified-without-process",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_exit_check",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "target": {
+          "root_id": "66666666666666666666666666666666",
+          "layout": "VERSIONED_V2",
+          "relative_root": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor",
+          "identity_evidence": {
+            "relative_path": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor/supervisor-state.json",
+            "byte_length": 100,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        },
+        "checked_at": "2026-10-30T00:00:00Z",
+        "terminal_evidence": {
+          "relative_path": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor/supervisor-state.json",
+          "byte_length": 100,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "process_evidence": null,
+        "lock_disposition": "Released",
+        "protected_references_clear": true,
+        "outcome": "VerifiedStopped",
+        "failure_code": null,
+        "reason": null
+      },
+      "expected_structure": false,
+      "expected_accept": false,
+      "context": null
+    },
+    {
+      "name": "verified-protected",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_exit_check",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "target": {
+          "root_id": "66666666666666666666666666666666",
+          "layout": "VERSIONED_V2",
+          "relative_root": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor",
+          "identity_evidence": {
+            "relative_path": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor/supervisor-state.json",
+            "byte_length": 100,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        },
+        "checked_at": "2026-10-30T00:00:00Z",
+        "terminal_evidence": {
+          "relative_path": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor/supervisor-state.json",
+          "byte_length": 100,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "process_evidence": {
+          "pid": 1234,
+          "start_identity": "synthetic-start",
+          "disposition": "OriginalExited"
+        },
+        "lock_disposition": "Released",
+        "protected_references_clear": false,
+        "outcome": "VerifiedStopped",
+        "failure_code": null,
+        "reason": null
+      },
+      "expected_structure": false,
+      "expected_accept": false,
+      "context": null
+    },
+    {
+      "name": "pid-zero",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_exit_check",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "target": {
+          "root_id": "66666666666666666666666666666666",
+          "layout": "VERSIONED_V2",
+          "relative_root": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor",
+          "identity_evidence": {
+            "relative_path": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor/supervisor-state.json",
+            "byte_length": 100,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        },
+        "checked_at": "2026-10-30T00:00:00Z",
+        "terminal_evidence": {
+          "relative_path": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor/supervisor-state.json",
+          "byte_length": 100,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "process_evidence": {
+          "pid": 0,
+          "start_identity": "synthetic-start",
+          "disposition": "OriginalExited"
+        },
+        "lock_disposition": "Released",
+        "protected_references_clear": true,
+        "outcome": "VerifiedStopped",
+        "failure_code": null,
+        "reason": null
+      },
+      "expected_structure": false,
+      "expected_accept": false,
+      "context": null
+    },
+    {
+      "name": "fake-layout-root",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_drain_request",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "target": {
+          "root_id": "66666666666666666666666666666666",
+          "layout": "LEGACY_FIXED",
+          "relative_root": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor",
+          "identity_evidence": {
+            "relative_path": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor/supervisor-state.json",
+            "byte_length": 100,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        },
+        "request_kind": "DrainThenStop",
+        "budget_grant": {
+          "schema_version": 1,
+          "kind": "codedb_migration_budget_grant",
+          "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "migration_id": "77777777777777777777777777777777",
+          "operation_id": "88888888888888888888888888888888",
+          "binding": {
+            "control_contract_id": "synthetic",
+            "control_contract_version": 2,
+            "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "instance_id": "33333333333333333333333333333333",
+            "generation_id": "poc.52",
+            "activation_epoch": "44444444444444444444444444444444",
+            "lifecycle_id": "synthetic-only",
+            "owner_epoch": "55555555555555555555555555555555"
+          },
+          "stage_id": "OldOwnerDrain",
+          "entry_id": null,
+          "grant_sequence": 1,
+          "granted_budget_ms": 8000,
+          "parent_remaining_ms": 20000,
+          "issued_at": "2026-10-30T00:00:00Z"
+        }
+      },
+      "expected_structure": true,
+      "expected_accept": false,
+      "context": null
+    },
+    {
+      "name": "old-evidence-escape",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_drain_request",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "target": {
+          "root_id": "66666666666666666666666666666666",
+          "layout": "VERSIONED_V2",
+          "relative_root": "AIWork/.runtime/codedb/control/contracts/synthetic/v2/supervisor",
+          "identity_evidence": {
+            "relative_path": "../foreign.json",
+            "byte_length": 100,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        },
+        "request_kind": "DrainThenStop",
+        "budget_grant": {
+          "schema_version": 1,
+          "kind": "codedb_migration_budget_grant",
+          "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "migration_id": "77777777777777777777777777777777",
+          "operation_id": "88888888888888888888888888888888",
+          "binding": {
+            "control_contract_id": "synthetic",
+            "control_contract_version": 2,
+            "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "instance_id": "33333333333333333333333333333333",
+            "generation_id": "poc.52",
+            "activation_epoch": "44444444444444444444444444444444",
+            "lifecycle_id": "synthetic-only",
+            "owner_epoch": "55555555555555555555555555555555"
+          },
+          "stage_id": "OldOwnerDrain",
+          "entry_id": null,
+          "grant_sequence": 1,
+          "granted_budget_ms": 8000,
+          "parent_remaining_ms": 20000,
+          "issued_at": "2026-10-30T00:00:00Z"
+        }
+      },
+      "expected_structure": true,
+      "expected_accept": false,
+      "context": null
+    },
+    {
+      "name": "completed-too-late",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_stage_result",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "stage_id": "OldOwnerDrain",
+        "entry_id": null,
+        "grant_sequence": 1,
+        "elapsed_ms": 9000,
+        "disposition": "Completed",
+        "observed_at": "2026-10-30T00:00:00Z",
+        "failure_code": null,
+        "reason": null
+      },
+      "expected_structure": true,
+      "expected_accept": false,
+      "context": {
+        "grant": {
+          "schema_version": 1,
+          "kind": "codedb_migration_budget_grant",
+          "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "migration_id": "77777777777777777777777777777777",
+          "operation_id": "88888888888888888888888888888888",
+          "binding": {
+            "control_contract_id": "synthetic",
+            "control_contract_version": 2,
+            "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "instance_id": "33333333333333333333333333333333",
+            "generation_id": "poc.52",
+            "activation_epoch": "44444444444444444444444444444444",
+            "lifecycle_id": "synthetic-only",
+            "owner_epoch": "55555555555555555555555555555555"
+          },
+          "stage_id": "OldOwnerDrain",
+          "entry_id": null,
+          "grant_sequence": 1,
+          "granted_budget_ms": 8000,
+          "parent_remaining_ms": 20000,
+          "issued_at": "2026-10-30T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "result-wrong-sequence",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_stage_result",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "stage_id": "OldOwnerDrain",
+        "entry_id": null,
+        "grant_sequence": 2,
+        "elapsed_ms": 7000,
+        "disposition": "Completed",
+        "observed_at": "2026-10-30T00:00:00Z",
+        "failure_code": null,
+        "reason": null
+      },
+      "expected_structure": true,
+      "expected_accept": false,
+      "context": {
+        "grant": {
+          "schema_version": 1,
+          "kind": "codedb_migration_budget_grant",
+          "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "migration_id": "77777777777777777777777777777777",
+          "operation_id": "88888888888888888888888888888888",
+          "binding": {
+            "control_contract_id": "synthetic",
+            "control_contract_version": 2,
+            "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "instance_id": "33333333333333333333333333333333",
+            "generation_id": "poc.52",
+            "activation_epoch": "44444444444444444444444444444444",
+            "lifecycle_id": "synthetic-only",
+            "owner_epoch": "55555555555555555555555555555555"
+          },
+          "stage_id": "OldOwnerDrain",
+          "entry_id": null,
+          "grant_sequence": 1,
+          "granted_budget_ms": 8000,
+          "parent_remaining_ms": 20000,
+          "issued_at": "2026-10-30T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "result-wrong-operation",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_stage_result",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "00000000000000000000000000000000",
+        "stage_id": "OldOwnerDrain",
+        "entry_id": null,
+        "grant_sequence": 1,
+        "elapsed_ms": 7000,
+        "disposition": "Completed",
+        "observed_at": "2026-10-30T00:00:00Z",
+        "failure_code": null,
+        "reason": null
+      },
+      "expected_structure": true,
+      "expected_accept": false,
+      "context": {
+        "grant": {
+          "schema_version": 1,
+          "kind": "codedb_migration_budget_grant",
+          "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "migration_id": "77777777777777777777777777777777",
+          "operation_id": "88888888888888888888888888888888",
+          "binding": {
+            "control_contract_id": "synthetic",
+            "control_contract_version": 2,
+            "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "instance_id": "33333333333333333333333333333333",
+            "generation_id": "poc.52",
+            "activation_epoch": "44444444444444444444444444444444",
+            "lifecycle_id": "synthetic-only",
+            "owner_epoch": "55555555555555555555555555555555"
+          },
+          "stage_id": "OldOwnerDrain",
+          "entry_id": null,
+          "grant_sequence": 1,
+          "granted_budget_ms": 8000,
+          "parent_remaining_ms": 20000,
+          "issued_at": "2026-10-30T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "completed-failure-field",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_stage_result",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "stage_id": "OldOwnerDrain",
+        "entry_id": null,
+        "grant_sequence": 1,
+        "elapsed_ms": 7000,
+        "disposition": "Completed",
+        "observed_at": "2026-10-30T00:00:00Z",
+        "failure_code": "DEADLINE_EXCEEDED",
+        "reason": null
+      },
+      "expected_structure": false,
+      "expected_accept": false,
+      "context": {
+        "grant": {
+          "schema_version": 1,
+          "kind": "codedb_migration_budget_grant",
+          "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "migration_id": "77777777777777777777777777777777",
+          "operation_id": "88888888888888888888888888888888",
+          "binding": {
+            "control_contract_id": "synthetic",
+            "control_contract_version": 2,
+            "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "instance_id": "33333333333333333333333333333333",
+            "generation_id": "poc.52",
+            "activation_epoch": "44444444444444444444444444444444",
+            "lifecycle_id": "synthetic-only",
+            "owner_epoch": "55555555555555555555555555555555"
+          },
+          "stage_id": "OldOwnerDrain",
+          "entry_id": null,
+          "grant_sequence": 1,
+          "granted_budget_ms": 8000,
+          "parent_remaining_ms": 20000,
+          "issued_at": "2026-10-30T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "negative-elapsed",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_stage_result",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "stage_id": "OldOwnerDrain",
+        "entry_id": null,
+        "grant_sequence": 1,
+        "elapsed_ms": -1,
+        "disposition": "Completed",
+        "observed_at": "2026-10-30T00:00:00Z",
+        "failure_code": null,
+        "reason": null
+      },
+      "expected_structure": false,
+      "expected_accept": false,
+      "context": {
+        "grant": {
+          "schema_version": 1,
+          "kind": "codedb_migration_budget_grant",
+          "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "migration_id": "77777777777777777777777777777777",
+          "operation_id": "88888888888888888888888888888888",
+          "binding": {
+            "control_contract_id": "synthetic",
+            "control_contract_version": 2,
+            "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "instance_id": "33333333333333333333333333333333",
+            "generation_id": "poc.52",
+            "activation_epoch": "44444444444444444444444444444444",
+            "lifecycle_id": "synthetic-only",
+            "owner_epoch": "55555555555555555555555555555555"
+          },
+          "stage_id": "OldOwnerDrain",
+          "entry_id": null,
+          "grant_sequence": 1,
+          "granted_budget_ms": 8000,
+          "parent_remaining_ms": 20000,
+          "issued_at": "2026-10-30T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "stage-cap-Discovery",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_budget_grant",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "stage_id": "Discovery",
+        "entry_id": null,
+        "grant_sequence": 1,
+        "granted_budget_ms": 5000,
+        "parent_remaining_ms": 20000,
+        "issued_at": "2026-10-30T00:00:00Z"
+      },
+      "expected_structure": true,
+      "expected_accept": true,
+      "context": null
+    },
+    {
+      "name": "stage-cap-exceeded-Discovery",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_budget_grant",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "stage_id": "Discovery",
+        "entry_id": null,
+        "grant_sequence": 1,
+        "granted_budget_ms": 5001,
+        "parent_remaining_ms": 20000,
+        "issued_at": "2026-10-30T00:00:00Z"
+      },
+      "expected_structure": true,
+      "expected_accept": false,
+      "context": null
+    },
+    {
+      "name": "stage-cap-OldOwnerDrain",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_budget_grant",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "stage_id": "OldOwnerDrain",
+        "entry_id": null,
+        "grant_sequence": 1,
+        "granted_budget_ms": 8000,
+        "parent_remaining_ms": 20000,
+        "issued_at": "2026-10-30T00:00:00Z"
+      },
+      "expected_structure": true,
+      "expected_accept": true,
+      "context": null
+    },
+    {
+      "name": "stage-cap-exceeded-OldOwnerDrain",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_budget_grant",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "stage_id": "OldOwnerDrain",
+        "entry_id": null,
+        "grant_sequence": 1,
+        "granted_budget_ms": 8001,
+        "parent_remaining_ms": 20000,
+        "issued_at": "2026-10-30T00:00:00Z"
+      },
+      "expected_structure": true,
+      "expected_accept": false,
+      "context": null
+    },
+    {
+      "name": "stage-cap-ExitVerify",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_budget_grant",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "stage_id": "ExitVerify",
+        "entry_id": null,
+        "grant_sequence": 1,
+        "granted_budget_ms": 500,
+        "parent_remaining_ms": 20000,
+        "issued_at": "2026-10-30T00:00:00Z"
+      },
+      "expected_structure": true,
+      "expected_accept": true,
+      "context": null
+    },
+    {
+      "name": "stage-cap-exceeded-ExitVerify",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_budget_grant",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "stage_id": "ExitVerify",
+        "entry_id": null,
+        "grant_sequence": 1,
+        "granted_budget_ms": 501,
+        "parent_remaining_ms": 20000,
+        "issued_at": "2026-10-30T00:00:00Z"
+      },
+      "expected_structure": true,
+      "expected_accept": false,
+      "context": null
+    },
+    {
+      "name": "stage-cap-Inventory",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_budget_grant",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "stage_id": "Inventory",
+        "entry_id": null,
+        "grant_sequence": 1,
+        "granted_budget_ms": 5000,
+        "parent_remaining_ms": 20000,
+        "issued_at": "2026-10-30T00:00:00Z"
+      },
+      "expected_structure": true,
+      "expected_accept": true,
+      "context": null
+    },
+    {
+      "name": "stage-cap-exceeded-Inventory",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_budget_grant",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "stage_id": "Inventory",
+        "entry_id": null,
+        "grant_sequence": 1,
+        "granted_budget_ms": 5001,
+        "parent_remaining_ms": 20000,
+        "issued_at": "2026-10-30T00:00:00Z"
+      },
+      "expected_structure": true,
+      "expected_accept": false,
+      "context": null
+    },
+    {
+      "name": "stage-cap-Copy",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_budget_grant",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "stage_id": "Copy",
+        "entry_id": "99999999999999999999999999999999",
+        "grant_sequence": 1,
+        "granted_budget_ms": 6000,
+        "parent_remaining_ms": 20000,
+        "issued_at": "2026-10-30T00:00:00Z"
+      },
+      "expected_structure": true,
+      "expected_accept": true,
+      "context": null
+    },
+    {
+      "name": "stage-cap-exceeded-Copy",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_budget_grant",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "stage_id": "Copy",
+        "entry_id": "99999999999999999999999999999999",
+        "grant_sequence": 1,
+        "granted_budget_ms": 6001,
+        "parent_remaining_ms": 20000,
+        "issued_at": "2026-10-30T00:00:00Z"
+      },
+      "expected_structure": true,
+      "expected_accept": false,
+      "context": null
+    },
+    {
+      "name": "stage-cap-TargetVerify",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_budget_grant",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "stage_id": "TargetVerify",
+        "entry_id": "99999999999999999999999999999999",
+        "grant_sequence": 1,
+        "granted_budget_ms": 6000,
+        "parent_remaining_ms": 20000,
+        "issued_at": "2026-10-30T00:00:00Z"
+      },
+      "expected_structure": true,
+      "expected_accept": true,
+      "context": null
+    },
+    {
+      "name": "stage-cap-exceeded-TargetVerify",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_budget_grant",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "stage_id": "TargetVerify",
+        "entry_id": "99999999999999999999999999999999",
+        "grant_sequence": 1,
+        "granted_budget_ms": 6001,
+        "parent_remaining_ms": 20000,
+        "issued_at": "2026-10-30T00:00:00Z"
+      },
+      "expected_structure": true,
+      "expected_accept": false,
+      "context": null
+    },
+    {
+      "name": "stage-cap-SourceVerify",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_budget_grant",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "stage_id": "SourceVerify",
+        "entry_id": "99999999999999999999999999999999",
+        "grant_sequence": 1,
+        "granted_budget_ms": 6000,
+        "parent_remaining_ms": 20000,
+        "issued_at": "2026-10-30T00:00:00Z"
+      },
+      "expected_structure": true,
+      "expected_accept": true,
+      "context": null
+    },
+    {
+      "name": "stage-cap-exceeded-SourceVerify",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_budget_grant",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "stage_id": "SourceVerify",
+        "entry_id": "99999999999999999999999999999999",
+        "grant_sequence": 1,
+        "granted_budget_ms": 6001,
+        "parent_remaining_ms": 20000,
+        "issued_at": "2026-10-30T00:00:00Z"
+      },
+      "expected_structure": true,
+      "expected_accept": false,
+      "context": null
+    },
+    {
+      "name": "stage-cap-Remove",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_budget_grant",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "stage_id": "Remove",
+        "entry_id": "99999999999999999999999999999999",
+        "grant_sequence": 1,
+        "granted_budget_ms": 6000,
+        "parent_remaining_ms": 20000,
+        "issued_at": "2026-10-30T00:00:00Z"
+      },
+      "expected_structure": true,
+      "expected_accept": true,
+      "context": null
+    },
+    {
+      "name": "stage-cap-exceeded-Remove",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_budget_grant",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "stage_id": "Remove",
+        "entry_id": "99999999999999999999999999999999",
+        "grant_sequence": 1,
+        "granted_budget_ms": 6001,
+        "parent_remaining_ms": 20000,
+        "issued_at": "2026-10-30T00:00:00Z"
+      },
+      "expected_structure": true,
+      "expected_accept": false,
+      "context": null
+    },
+    {
+      "name": "stage-cap-JournalCommit",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_budget_grant",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "stage_id": "JournalCommit",
+        "entry_id": null,
+        "grant_sequence": 1,
+        "granted_budget_ms": 200,
+        "parent_remaining_ms": 20000,
+        "issued_at": "2026-10-30T00:00:00Z"
+      },
+      "expected_structure": true,
+      "expected_accept": true,
+      "context": null
+    },
+    {
+      "name": "stage-cap-exceeded-JournalCommit",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_budget_grant",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "stage_id": "JournalCommit",
+        "entry_id": null,
+        "grant_sequence": 1,
+        "granted_budget_ms": 201,
+        "parent_remaining_ms": 20000,
+        "issued_at": "2026-10-30T00:00:00Z"
+      },
+      "expected_structure": true,
+      "expected_accept": false,
+      "context": null
+    },
+    {
+      "name": "stage-cap-Finalize",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_budget_grant",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "stage_id": "Finalize",
+        "entry_id": null,
+        "grant_sequence": 1,
+        "granted_budget_ms": 500,
+        "parent_remaining_ms": 20000,
+        "issued_at": "2026-10-30T00:00:00Z"
+      },
+      "expected_structure": true,
+      "expected_accept": true,
+      "context": null
+    },
+    {
+      "name": "stage-cap-exceeded-Finalize",
+      "document": {
+        "schema_version": 1,
+        "kind": "codedb_migration_budget_grant",
+        "project_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "migration_id": "77777777777777777777777777777777",
+        "operation_id": "88888888888888888888888888888888",
+        "binding": {
+          "control_contract_id": "synthetic",
+          "control_contract_version": 2,
+          "control_contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "runtime_contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "instance_id": "33333333333333333333333333333333",
+          "generation_id": "poc.52",
+          "activation_epoch": "44444444444444444444444444444444",
+          "lifecycle_id": "synthetic-only",
+          "owner_epoch": "55555555555555555555555555555555"
+        },
+        "stage_id": "Finalize",
+        "entry_id": null,
+        "grant_sequence": 1,
+        "granted_budget_ms": 501,
+        "parent_remaining_ms": 20000,
+        "issued_at": "2026-10-30T00:00:00Z"
+      },
+      "expected_structure": true,
+      "expected_accept": false,
+      "context": null
+    }
+  ],
+  "budget_models": [
+    {
+      "name": "consume-time",
+      "parent": 1000,
+      "elapsed": 200,
+      "window": 600,
+      "requested": 600,
+      "expected": true
+    },
+    {
+      "name": "queue-exhausts-budget",
+      "parent": 1000,
+      "elapsed": 1000,
+      "window": 600,
+      "requested": 1,
+      "expected": false
+    },
+    {
+      "name": "window-cap",
+      "parent": 1000,
+      "elapsed": 100,
+      "window": 200,
+      "requested": 201,
+      "expected": false
+    },
+    {
+      "name": "utc-cannot-renew",
+      "parent": 1000,
+      "elapsed": 1100,
+      "window": 600,
+      "requested": 1,
+      "expected": false
+    },
+    {
+      "name": "remote-grant-not-authorization",
+      "parent": 100,
+      "elapsed": 90,
+      "window": 100,
+      "requested": 10,
+      "remote": true,
+      "expected": false
+    }
+  ]
+}

@@ -1,0 +1,326 @@
+{
+  "status": "DESIGN_DOCUMENT_CHECK_PASS",
+  "scope": "Limited schema keywords and synthetic document conditions only",
+  "input_sha256": {
+    "migration-journal.schema.draft.json": "39a80efe551c4ba987f77a3168d92e306e0a5436a1b53b542680b54d16a68118",
+    "migration-journal.examples.json": "e1e8e233f2d07be32279a3ab3f42d88c0c2cc2d6490f0576160fc5916a4defb8"
+  },
+  "counts": {
+    "exact_objects": 10,
+    "local_references": 44
+  },
+  "documents": {
+    "total": 52,
+    "accepted": 13
+  },
+  "transitions": {
+    "total": 8,
+    "accepted": 3
+  },
+  "results": [
+    {
+      "name": "valid-Planned",
+      "structure": true,
+      "accepted": true
+    },
+    {
+      "name": "valid-CopyIntent",
+      "structure": true,
+      "accepted": true
+    },
+    {
+      "name": "valid-Archived",
+      "structure": true,
+      "accepted": true
+    },
+    {
+      "name": "valid-RemoveIntent",
+      "structure": true,
+      "accepted": true
+    },
+    {
+      "name": "valid-Removed",
+      "structure": true,
+      "accepted": true
+    },
+    {
+      "name": "stopped-intent",
+      "structure": true,
+      "accepted": true
+    },
+    {
+      "name": "explicit-recovery-running",
+      "structure": true,
+      "accepted": true
+    },
+    {
+      "name": "recovery-completed-origin-failed",
+      "structure": true,
+      "accepted": true
+    },
+    {
+      "name": "initial-completed",
+      "structure": true,
+      "accepted": true
+    },
+    {
+      "name": "unknown-field",
+      "structure": false,
+      "accepted": false
+    },
+    {
+      "name": "bool-revision",
+      "structure": false,
+      "accepted": false
+    },
+    {
+      "name": "missing-field",
+      "structure": false,
+      "accepted": false
+    },
+    {
+      "name": "missing-archive-receipt",
+      "structure": false,
+      "accepted": false
+    },
+    {
+      "name": "unearned-absence",
+      "structure": false,
+      "accepted": false
+    },
+    {
+      "name": "complete-with-planned",
+      "structure": false,
+      "accepted": false
+    },
+    {
+      "name": "zero-files",
+      "structure": false,
+      "accepted": false
+    },
+    {
+      "name": "unknown-failure",
+      "structure": false,
+      "accepted": false
+    },
+    {
+      "name": "invalid-file-id",
+      "structure": false,
+      "accepted": false
+    },
+    {
+      "name": "wrong-inventory-hash",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "foreign-journal-project",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "foreign-migration",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "unmatched-progress",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "receipt-hash-mismatch",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "origin-running-on-recovery",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "same-request-different-content",
+      "structure": false,
+      "accepted": false
+    },
+    {
+      "name": "window-extended",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "path-dotdot",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "ads-path",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "reserved-device-path",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "unknown-root",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "root-layout-mismatch",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "format-size-exceeded",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "physical-alias",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "physical-alias-reordered-keys",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "empty-inventory",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "duplicate-inner-field",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "bom",
+      "structure": false,
+      "accepted": false
+    },
+    {
+      "name": "invalid-utf8",
+      "structure": false,
+      "accepted": false
+    },
+    {
+      "name": "duplicate-outer",
+      "structure": false,
+      "accepted": false
+    },
+    {
+      "name": "case-conflict",
+      "structure": false,
+      "accepted": false
+    },
+    {
+      "name": "multiple-roots",
+      "structure": false,
+      "accepted": false
+    },
+    {
+      "name": "combined-journal-overflow",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "eight-roots-32MiB",
+      "structure": true,
+      "accepted": true
+    },
+    {
+      "name": "nine-roots",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "aggregate-over-32MiB",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "file-over-4MiB",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "128-short-record-shapes",
+      "structure": true,
+      "accepted": true
+    },
+    {
+      "name": "129-inner-files",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "raw-262144-bytes",
+      "structure": true,
+      "accepted": true
+    },
+    {
+      "name": "raw-262145-bytes",
+      "structure": true,
+      "accepted": false
+    },
+    {
+      "name": "reason-256-scalars-1024-bytes",
+      "structure": true,
+      "accepted": true
+    },
+    {
+      "name": "escaped-unpaired-surrogate",
+      "structure": true,
+      "accepted": false
+    }
+  ],
+  "transition_results": [
+    {
+      "name": "intent-before-copy",
+      "accepted": true
+    },
+    {
+      "name": "receipt-commit",
+      "accepted": true
+    },
+    {
+      "name": "skip-intent",
+      "accepted": false
+    },
+    {
+      "name": "regress-stage",
+      "accepted": false
+    },
+    {
+      "name": "admit-explicit-recovery",
+      "accepted": true
+    },
+    {
+      "name": "rewrite-original-terminal",
+      "accepted": false
+    },
+    {
+      "name": "revision-replay",
+      "accepted": false
+    },
+    {
+      "name": "replan-inventory",
+      "accepted": false
+    }
+  ],
+  "not_run": [
+    "standard validator certification",
+    "production parser",
+    "actual identity/admission/lease",
+    "filesystem locks/containment",
+    "flush/rename/deletion",
+    "crash recovery",
+    "performance",
+    "Unity/MCP"
+  ]
+}

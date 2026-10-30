@@ -1,0 +1,9 @@
+{
+  "human_confirmation": "已关闭，授权切换",
+  "source": "Fresh user response to Test8 Unity-closed and reference-switch authorization in parent chat before this attempt",
+  "scope": "One bounded disk delivery only",
+  "baseline_literal_preserved": "The original baseline human_confirmation literal was decoded by Windows PowerShell 5.1 from a UTF8-without-BOM script and is mojibake; no disk path, JSON replacement, protected data or byte assertion depends on that literal",
+  "baseline_unchanged": true,
+  "retry": 0,
+  "rollback": 0
+}

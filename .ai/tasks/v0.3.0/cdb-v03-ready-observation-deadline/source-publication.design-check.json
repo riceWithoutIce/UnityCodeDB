@@ -1,0 +1,323 @@
+{
+  "status": "DESIGN_CONSTRAINT_AUDIT_PASS",
+  "scope": "Used-keyword audit and pure synthetic document constraints; not a standard validator or runtime gate",
+  "exact_objects": 47,
+  "resolved_local_references": 245,
+  "cases": 49,
+  "schema_accept": 33,
+  "schema_reject": 16,
+  "document_accept": 19,
+  "document_reject": 30,
+  "runtime_identity_journal_clock_crash_performance_unity_mcp": "NOT_RUN",
+  "results": [
+    {
+      "name": "coordinator_available",
+      "schema_valid": true,
+      "document_constraints_valid": true,
+      "encoded_bytes": 329
+    },
+    {
+      "name": "adapter_disabled",
+      "schema_valid": true,
+      "document_constraints_valid": true,
+      "encoded_bytes": 332
+    },
+    {
+      "name": "observation_completed_pass",
+      "schema_valid": true,
+      "document_constraints_valid": true,
+      "encoded_bytes": 614
+    },
+    {
+      "name": "observation_completed_negative",
+      "schema_valid": true,
+      "document_constraints_valid": true,
+      "encoded_bytes": 625
+    },
+    {
+      "name": "observation_running",
+      "schema_valid": true,
+      "document_constraints_valid": true,
+      "encoded_bytes": 202
+    },
+    {
+      "name": "observation_failed",
+      "schema_valid": true,
+      "document_constraints_valid": true,
+      "encoded_bytes": 205
+    },
+    {
+      "name": "operation_running_allowed",
+      "schema_valid": true,
+      "document_constraints_valid": true,
+      "encoded_bytes": 494
+    },
+    {
+      "name": "operation_preflight_unchecked",
+      "schema_valid": true,
+      "document_constraints_valid": true,
+      "encoded_bytes": 348
+    },
+    {
+      "name": "operation_preflight_blocked",
+      "schema_valid": true,
+      "document_constraints_valid": true,
+      "encoded_bytes": 479
+    },
+    {
+      "name": "source_envelope",
+      "schema_valid": true,
+      "document_constraints_valid": true,
+      "encoded_bytes": 1247
+    },
+    {
+      "name": "registration_request",
+      "schema_valid": true,
+      "document_constraints_valid": true,
+      "encoded_bytes": 813
+    },
+    {
+      "name": "registration_success",
+      "schema_valid": true,
+      "document_constraints_valid": true,
+      "encoded_bytes": 836
+    },
+    {
+      "name": "publication_no_sources",
+      "schema_valid": true,
+      "document_constraints_valid": true,
+      "encoded_bytes": 3270
+    },
+    {
+      "name": "publication_ready",
+      "schema_valid": true,
+      "document_constraints_valid": true,
+      "encoded_bytes": 10532
+    },
+    {
+      "name": "publication_no_snapshot_yet",
+      "schema_valid": true,
+      "document_constraints_valid": true,
+      "encoded_bytes": 1343
+    },
+    {
+      "name": "refresh_failure_retains_ready",
+      "schema_valid": true,
+      "document_constraints_valid": true,
+      "encoded_bytes": 10067
+    },
+    {
+      "name": "negative_completion_replaces_ready",
+      "schema_valid": true,
+      "document_constraints_valid": true,
+      "encoded_bytes": 10564
+    },
+    {
+      "name": "unrelated_coordinator_revision_keeps_evidence",
+      "schema_valid": true,
+      "document_constraints_valid": true,
+      "encoded_bytes": 10532
+    },
+    {
+      "name": "retired_terminal_operation_retained",
+      "schema_valid": true,
+      "document_constraints_valid": true,
+      "encoded_bytes": 13770
+    },
+    {
+      "name": "unknown_content_field",
+      "schema_valid": false,
+      "document_constraints_valid": false,
+      "encoded_bytes": 349
+    },
+    {
+      "name": "disabled_adapter_available",
+      "schema_valid": false,
+      "document_constraints_valid": false,
+      "encoded_bytes": 330
+    },
+    {
+      "name": "provider_disabled",
+      "schema_valid": false,
+      "document_constraints_valid": false,
+      "encoded_bytes": 331
+    },
+    {
+      "name": "running_with_evidence",
+      "schema_valid": false,
+      "document_constraints_valid": false,
+      "encoded_bytes": 607
+    },
+    {
+      "name": "completed_wrong_reason",
+      "schema_valid": false,
+      "document_constraints_valid": false,
+      "encoded_bytes": 618
+    },
+    {
+      "name": "completed_all_not_checked",
+      "schema_valid": false,
+      "document_constraints_valid": false,
+      "encoded_bytes": 630
+    },
+    {
+      "name": "running_without_preflight",
+      "schema_valid": false,
+      "document_constraints_valid": false,
+      "encoded_bytes": 363
+    },
+    {
+      "name": "preflight_reason_mismatch",
+      "schema_valid": false,
+      "document_constraints_valid": false,
+      "encoded_bytes": 479
+    },
+    {
+      "name": "record_ref_unknown_field",
+      "schema_valid": false,
+      "document_constraints_valid": false,
+      "encoded_bytes": 504
+    },
+    {
+      "name": "non_operation_id_present",
+      "schema_valid": false,
+      "document_constraints_valid": false,
+      "encoded_bytes": 1277
+    },
+    {
+      "name": "registration_unknown_field",
+      "schema_valid": false,
+      "document_constraints_valid": false,
+      "encoded_bytes": 834
+    },
+    {
+      "name": "publication_unknown_field",
+      "schema_valid": false,
+      "document_constraints_valid": false,
+      "encoded_bytes": 10542
+    },
+    {
+      "name": "admission_count_over_limit",
+      "schema_valid": false,
+      "document_constraints_valid": false,
+      "encoded_bytes": 97742
+    },
+    {
+      "name": "reason_in_wrong_block",
+      "schema_valid": false,
+      "document_constraints_valid": false,
+      "encoded_bytes": 10544
+    },
+    {
+      "name": "refresh_failed_no_code",
+      "schema_valid": false,
+      "document_constraints_valid": false,
+      "encoded_bytes": 10057
+    },
+    {
+      "name": "empty_nested_binding",
+      "schema_valid": false,
+      "document_constraints_valid": false,
+      "encoded_bytes": 10069
+    },
+    {
+      "name": "hash_mismatch",
+      "schema_valid": true,
+      "document_constraints_valid": false,
+      "encoded_bytes": 1247
+    },
+    {
+      "name": "inner_json_not_object",
+      "schema_valid": true,
+      "document_constraints_valid": false,
+      "encoded_bytes": 876
+    },
+    {
+      "name": "source_kind_content_mismatch",
+      "schema_valid": true,
+      "document_constraints_valid": false,
+      "encoded_bytes": 1247
+    },
+    {
+      "name": "preflight_window_over_ten_seconds",
+      "schema_valid": true,
+      "document_constraints_valid": false,
+      "encoded_bytes": 494
+    },
+    {
+      "name": "parent_binding_mismatch",
+      "schema_valid": true,
+      "document_constraints_valid": false,
+      "encoded_bytes": 10532
+    },
+    {
+      "name": "duplicate_admission_key",
+      "schema_valid": true,
+      "document_constraints_valid": false,
+      "encoded_bytes": 10874
+    },
+    {
+      "name": "consumed_without_registration",
+      "schema_valid": true,
+      "document_constraints_valid": false,
+      "encoded_bytes": 9624
+    },
+    {
+      "name": "retired_registration_consumed_admission",
+      "schema_valid": true,
+      "document_constraints_valid": false,
+      "encoded_bytes": 10533
+    },
+    {
+      "name": "source_wrong_producer_epoch",
+      "schema_valid": true,
+      "document_constraints_valid": false,
+      "encoded_bytes": 10532
+    },
+    {
+      "name": "accepted_evidence_is_running",
+      "schema_valid": true,
+      "document_constraints_valid": false,
+      "encoded_bytes": 10078
+    },
+    {
+      "name": "derived_index_journal_mismatch",
+      "schema_valid": true,
+      "document_constraints_valid": false,
+      "encoded_bytes": 13770
+    },
+    {
+      "name": "backend_ref_hash_mismatch",
+      "schema_valid": true,
+      "document_constraints_valid": false,
+      "encoded_bytes": 10532
+    },
+    {
+      "name": "snapshot_backend_version_mismatch",
+      "schema_valid": true,
+      "document_constraints_valid": false,
+      "encoded_bytes": 10533
+    },
+    {
+      "name": "negative_evidence_with_ready",
+      "schema_valid": true,
+      "document_constraints_valid": false,
+      "encoded_bytes": 10558
+    }
+  ],
+  "static_capacity": {
+    "component_budget_bytes": 3801088,
+    "publication_limit_bytes": 4194304,
+    "unallocated_bytes": 393216,
+    "runtime_reservation_enforcement": "NOT_RUN"
+  },
+  "input_sha256": {
+    "source-content.schema.draft.json": "1562bcbd004ad29f9a015ec78394cfb4cdeba6eeeaf4ec974c8a3dedb288c1e6",
+    "source-wire.schema.draft.json": "4fe0c7fed2d17df54f7e3a958b07810658fa585e774daf29e1b3bc5bcf089e99",
+    "publication-state.schema.draft.json": "96df51a32eef5a3b36474a1da78223352e8f3f36088000919ade5d9cde9fef22",
+    "source-publication.examples.json": "84027ba0c642d6094c70356ddf13fa558ed41b0cc7db909dbbc9791d53d8e6da",
+    "snapshot-wire.schema.draft.json": "e7069e0c73b3352031d663dfdcae9a44865d61eaca55685e2c56ca799a9db817",
+    "build-source-publication-design-artifacts.py": "550841289d37c52f337873d311691b4cfe56acf9115fcad85c564fec49d2fe94",
+    "check-source-publication-design-artifacts.py": "6e0cc263de7dbd3ffd8ac4d9d511da6d4bd62d7a2a8961c16a2946d32e2e0471"
+  }
+}

@@ -1,0 +1,202 @@
+{
+  "status": "PASS",
+  "commit": "eebb46c3b1ed2094b44d3e4e59eae2197b7b3b64",
+  "parent": "9f76fd1ea56d22025f7720ba7af9f3ceba77332c",
+  "commit_paths": [
+    ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/F01-F03-REPAIR-RESULT.md",
+    ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/F01-F03-REPAIR-SNAPSHOT.json",
+    ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/F01-F03-REREVIEW.md",
+    ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/F02-PUBLICATION-CHECK-RESULT.md",
+    ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/F02-PUBLICATION-CHECK-SNAPSHOT.json",
+    ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/F02-PUBLICATION-REREVIEW.md",
+    ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/INTERFACES.md",
+    ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/RESULT.md",
+    ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/SOURCE-SNAPSHOT.json",
+    ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/TASK.md",
+    ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/VERIFICATION.md",
+    ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/assembled-classifier.ps1",
+    ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/assembled-consumer.cs",
+    ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/assembled-host.ps1",
+    ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/assembled-unity-boundary.cs",
+    "com.rice.ai-codedb/Editor/AICodedbEditorLifecycle.cs",
+    "com.rice.ai-codedb/Editor/AICodedbIntegrationObservation.cs",
+    "com.rice.ai-codedb/Editor/AICodedbManagerWindow.cs",
+    "com.rice.ai-codedb/Editor/AICodedbSupervisorBridge.cs",
+    "com.rice.ai-codedb/Tests/Editor/AICodedbIntegrationObservationTests.cs",
+    "com.rice.ai-codedb/Tests/Editor/AICodedbManagerUiTests.cs",
+    "com.rice.ai-codedb/Tests~/test-codedb-integration-plan.ps1",
+    "com.rice.ai-codedb/Tests~/test-codedb-project-supervisor.mjs",
+    "com.rice.ai-codedb/Tools~/codedb-integration-control.ps1",
+    "com.rice.ai-codedb/Tools~/codedb-project-supervisor.mjs"
+  ],
+  "zip": {
+    "entries": 955,
+    "sha256": "603a5d91d98a599e15420b8005f785d51765d6d36da5b8416aef32bc7e075a8d",
+    "path": ".artifacts/x/eebb46c-bound-observation/com.rice.ai-codedb.zip",
+    "uncompressed_bytes": 19225332
+  },
+  "evidence": [
+    {
+      "path": ".artifacts\\tests\\eebb46c\\artifact-verification.json",
+      "sha256": "95f517612621829bd00e9f9e8a8486c7420da0bf1922e9d691c96e620cce5032"
+    },
+    {
+      "path": ".artifacts\\tests\\eebb46c\\zip-entry-hashes.json",
+      "sha256": "545216d6d67227c100d113915931632c92be27b038b8cd52aa5cbb4c6f6f5f02"
+    },
+    {
+      "path": ".artifacts\\tests\\eebb46c\\extraction-before.json",
+      "sha256": "a8e50f9c1fafc1f9821b50ab758266c5c4ada54be329b6902b79b9f288fc7a7c"
+    },
+    {
+      "path": ".artifacts\\tests\\eebb46c\\extraction-after.json",
+      "sha256": "a8e50f9c1fafc1f9821b50ab758266c5c4ada54be329b6902b79b9f288fc7a7c"
+    },
+    {
+      "path": ".artifacts\\tests\\eebb46c\\relocation-input.json",
+      "sha256": "7e210d3a200d577149356b3f78f9a660c9b42642c3a5eb88a2306f11e6327614"
+    },
+    {
+      "path": ".artifacts\\tests\\eebb46c\\producer-input.json",
+      "sha256": "80a31cee7879312a48668a7f3ef2372e0fae0d8b381a90d46ea51926186da714"
+    },
+    {
+      "path": ".artifacts\\tests\\eebb46c\\consumer-input.json",
+      "sha256": "2037de00480de726700898985afc4ff22b3f09ea40b75e45839672ce172fc2b6"
+    },
+    {
+      "path": ".artifacts\\tests\\eebb46c\\consumer-result.json",
+      "sha256": "ed8de5e8ed033807620d81ce03a45397045541557c6d6c2c8129bcd9e1da8b76"
+    },
+    {
+      "path": ".artifacts\\tests\\eebb46c\\result.json",
+      "sha256": "9523a515af501e9a21be09f63014fa1406c87b6ba00fd0d12dc519c610a0c863"
+    },
+    {
+      "path": ".artifacts\\tests\\eebb46c\\static\\result.json",
+      "sha256": "e742718057fa8214fc3144aafb4e002108024aa95254460528b29660c383b5c4"
+    },
+    {
+      "path": ".artifacts\\tests\\eebb46c\\static\\manifest.json",
+      "sha256": "49c243a9e5e5df2f58edd1478b5e3e53ba13cefdbfb0f358af124dbbaeef8062"
+    },
+    {
+      "path": ".artifacts\\tests\\eebb46c\\static\\editor.rsp",
+      "sha256": "60c2765cdc9b9da1573cb26c5d036fef697f421e11a6ce647a4d025221a603b1"
+    },
+    {
+      "path": ".artifacts\\tests\\eebb46c\\static\\tests.rsp",
+      "sha256": "b452a63c28ff9e6a73c2e9367efa0e9571aac1861b566ec6656fb72dba67da3b"
+    },
+    {
+      "path": ".artifacts\\tests\\eebb46c\\assembled.rsp",
+      "sha256": "6bc55c0e383e983b94f53058e7b8eb8f3e3aed1ddd4af0027223f5600f6d3ff1"
+    },
+    {
+      "path": ".artifacts\\tests\\eebb46c\\host.log",
+      "sha256": "0ad7c5615349201e8797954d67b2b79f725718ba924b5b56fcc41c5dad7fa207"
+    },
+    {
+      "path": ".artifacts\\tests\\eebb46c\\compile.log",
+      "sha256": "d9889f685470a2f31966cd7078bffa3539952461a62d7654876e397fc2d3398f"
+    },
+    {
+      "path": ".artifacts\\tests\\eebb46c\\static-host.log",
+      "sha256": "79bec490287fc2bd341b563101d67e5aa3f144c9bb49928a2119c09ebcfef7bd"
+    },
+    {
+      "path": ".artifacts\\tests\\eebb46c\\assembled-host.log",
+      "sha256": "3d55186288a4616174e02c47b3c409cec95c44f98bf0d972993c6693e7f1b7e1"
+    }
+  ],
+  "records": [
+    {
+      "path": ".ai\\tasks\\v0.3.0\\cdb-v03-bound-observation-cache\\EXPORT-EXECUTION.md",
+      "sha256": "d01f8c82b67f34fec6a572ffb7a565039e6e220f3b854e0d0602943a65cc015d"
+    },
+    {
+      "path": ".ai\\tasks\\v0.3.0\\cdb-v03-bound-observation-cache\\COMMIT-EXPORT-PLAN.md",
+      "sha256": "e9bf55d45d4352b9f2ecb436e8d18c379f65e72a33d5644fd687e41342162f14"
+    },
+    {
+      "path": ".ai\\tasks\\v0.3.0\\cdb-v03-bound-observation-cache\\COMMIT-FILES.json",
+      "sha256": "34de01813fd1722acc4a99299d3d01c69c36db1abefa77b710c89036930110d7"
+    },
+    {
+      "path": ".ai\\tasks\\v0.3.0\\cdb-v03-bound-observation-cache\\verify-exact-export.mjs",
+      "sha256": "15fd98161b92acbf77c3f57829f9ac5b48e948d4454004d4b63496fe4535a1c8"
+    },
+    {
+      "path": ".ai\\tasks\\v0.3.0\\cdb-v03-bound-observation-cache\\check-export-entry-hashes.ps1",
+      "sha256": "70d3bacf3e994fae7914dbc49cba169fb429ee8317aa56c7eb4f8b3d36bb8274"
+    },
+    {
+      "path": ".ai\\tasks\\v0.3.0\\cdb-v03-bound-observation-cache\\export-eebb46c.log",
+      "sha256": "896b5ac2cf94d41214b7f9a555ba907a2e12948bb7db787a5547d510da3b6450"
+    },
+    {
+      "path": ".ai\\tasks\\v0.3.0\\cdb-v03-bound-observation-cache\\EXPORT-RESULT.md",
+      "sha256": "a2391b3d84e7c5292a9719a59f8a52d5f3d54680aa46cec4f8f838fcffe95868"
+    }
+  ],
+  "tools": [
+    {
+      "path": "F:\\Program\\nodejs\\node.exe",
+      "sha256": "58e74bf02fc5bbacc41dcb8bef089961cd5bddd37830b87784e4fc624d145d1f"
+    },
+    {
+      "path": "C:\\Users\\admin\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\native\\powershell\\pwsh.exe",
+      "sha256": "362a356ce7f0940ec74f73a8fc2c990a2cc24a38a11c90bbd8eca947110ad139"
+    },
+    {
+      "path": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "sha256": "9785001b0dcf755eddb8af294a373c0b87b2498660f724e76c4d53f9c217c7a3"
+    }
+  ],
+  "tracked_diff": [],
+  "index": [],
+  "untracked": [
+    ".ai/tasks/v0.3.0/cdb-v0.3-p0-s45-adapter-snapshot/POC50-TEST7-CONTROLLED-REMOVAL-RESULT.md",
+    ".ai/tasks/v0.3.0/cdb-v0.3-p0-s45-adapter-snapshot/POC50-TEST7-DELIVERY-RESULT.md",
+    ".ai/tasks/v0.3.0/cdb-v0.3-p0-s45-adapter-snapshot/POC50-TEST7-DISK-BASELINE.json",
+    ".ai/tasks/v0.3.0/cdb-v0.3-p0-s45-adapter-snapshot/POC50-TEST7-MIGRATION-CHECK.md",
+    ".ai/tasks/v0.3.0/cdb-v0.3-p0-s45-adapter-snapshot/POC50-TEST7-REAL-ACCEPTANCE-PLAN.md",
+    ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/COMMIT-EXPORT-PLAN.md",
+    ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/COMMIT-FILES.json",
+    ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/EXPORT-EXECUTION.md",
+    ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/EXPORT-RESULT.md",
+    ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/check-export-entry-hashes.ps1",
+    ".ai/tasks/v0.3.0/cdb-v03-bound-observation-cache/verify-exact-export.mjs",
+    ".ai/tasks/v0.3.0/cdb-v03-f1-publication-instance-root/DELIVERY-RESULT.md",
+    ".ai/tasks/v0.3.0/cdb-v03-f1-publication-instance-root/EXPORT-RESULT.md",
+    ".ai/tasks/v0.3.0/cdb-v03-f1-publication-instance-root/ROUTE-REASSESSMENT.md",
+    ".ai/tasks/v0.3.0/cdb-v03-f1-publication-instance-root/deliver-poc51-test7.ps1",
+    ".ai/tasks/v0.3.0/cdb-v03-integration-control-convergence/EXPORT-RESULT.md",
+    ".ai/tasks/v0.3.0/cdb-v03-integration-control-convergence/TEST7-DELIVERY-BASELINE.json",
+    ".ai/tasks/v0.3.0/cdb-v03-integration-control-convergence/TEST7-DELIVERY-PLAN.md",
+    ".ai/tasks/v0.3.0/cdb-v03-integration-control-convergence/TEST7-DELIVERY-RESULT.md",
+    ".ai/tasks/v0.3.0/cdb-v03-integration-control-convergence/TEST7-MIGRATION-OBSERVATION.md",
+    ".ai/tasks/v0.3.0/cdb-v03-integration-control-convergence/TEST8-CLEAN-BASELINE.json",
+    ".ai/tasks/v0.3.0/cdb-v03-integration-control-convergence/TEST8-DELIVERY-PLAN.md",
+    ".ai/tasks/v0.3.0/cdb-v03-integration-control-convergence/TEST8-DELIVERY-RESULT.md",
+    ".ai/tasks/v0.3.0/cdb-v03-integration-control-convergence/TEST8-READY-UNCONFIRMED-OBSERVATION.md",
+    ".ai/tasks/v0.3.0/cdb-v03-integration-control-convergence/deliver-poc52-test7.ps1",
+    ".ai/tasks/v0.3.0/cdb-v03-integration-control-convergence/deliver-poc52-test8.ps1",
+    ".ai/tasks/v0.3.0/cdb-v03-integration-control-convergence/verify-exact-artifact.mjs",
+    ".ai/tasks/v0.3.0/cdb-v03-runtime-manager-reload/HUMAN-STEPS.md",
+    ".ai/tasks/v0.3.0/cdb-v03-runtime-manager-reload/RESULT.md",
+    ".ai/tasks/v0.3.0/cdb-v03-runtime-manager-reload/TASK.md",
+    ".ai/tasks/v0.3.0/cdb-v03-runtime-manager-reload/collect.mjs",
+    ".ai/tasks/v0.3.0/cdb-v03-runtime-manager-reload/launch-manual.ps1",
+    ".ai/tasks/v0.3.0/cdb-v03-runtime-manager-reload/test-collector.mjs",
+    ".ai/tasks/v0.3.0/cdb-v03-selected-instance-client-acceptance/RESULT.md",
+    ".ai/tasks/v0.3.0/cdb-v03-selected-instance-client-acceptance/TASK.md"
+  ],
+  "export_invocations": 1,
+  "mechanical_corrections": 0,
+  "semantic_corrections": 0,
+  "production_changes_after_commit": 0,
+  "extraction_changes": 0,
+  "assembled_checks": 61,
+  "execution_model": "inherited gpt-6.1-sol / Max, no override"
+}

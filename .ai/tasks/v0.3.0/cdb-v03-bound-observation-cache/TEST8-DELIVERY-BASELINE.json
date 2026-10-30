@@ -1,0 +1,58 @@
+{
+  "status": "FROZEN_PREWRITE",
+  "commit": "eebb46c3b1ed2094b44d3e4e59eae2197b7b3b64",
+  "zip_sha256": "603a5d91d98a599e15420b8005f785d51765d6d36da5b8416aef32bc7e075a8d",
+  "project": "G:\\RiceProgram\\Test\\CodedbTest\\CodedbTest_8",
+  "destination": "G:\\RiceProgram\\Test\\CodedbTest\\Packages\\eebb46c-poc52-bound-observation\\com.rice.ai-codedb",
+  "old_package": "G:\\RiceProgram\\Test\\CodedbTest\\Packages\\9f76fd1-poc52-clean-install\\com.rice.ai-codedb",
+  "old_reference": "file:../../Packages/9f76fd1-poc52-clean-install/com.rice.ai-codedb",
+  "new_reference": "file:../../Packages/eebb46c-poc52-bound-observation/com.rice.ai-codedb",
+  "human_confirmation": "test8 当前关闭，授权切换",
+  "instance_id": "304a3819f4544037b837b5b9a71ed702",
+  "activation_epoch": "4fa09a704e6e48d9870904455fa5c747",
+  "selected_generation": "poc.52",
+  "references": [
+    {
+      "path": "Packages/manifest.json",
+      "sha256": "e5b3786bce0308e027572a609f7545365936911112977ac623c93c8afc71bd0e"
+    },
+    {
+      "path": "Packages/packages-lock.json",
+      "sha256": "4a4b82944010e4fdf1293381fb9cccdea3d11c3a337951ea5c82fdf3551d04b8"
+    }
+  ],
+  "protected": [
+    {
+      "path": "ProjectSettings/ProjectVersion.txt",
+      "sha256": "b51164d22c4d2716ba8aee7f0b59d6b7dd0efa8552fd1db2a8c3b123fae3a1ec",
+      "present": true
+    },
+    {
+      "path": "AIWork/.runtime/codedb/control/current-instance.json",
+      "sha256": "607d99374b6ededfe2d3ca78b9107af89f1b7dfd412abc35b3753f1e8cc62244",
+      "present": true
+    },
+    {
+      "path": "AIWork/.runtime/codedb/control/last-known-good-instance.json",
+      "sha256": "607d99374b6ededfe2d3ca78b9107af89f1b7dfd412abc35b3753f1e8cc62244",
+      "present": true
+    },
+    {
+      "path": "AIWork/.runtime/codedb/control/desired-state.json",
+      "sha256": "34cfe39edb1c73f677f2ff71bf1433d97eb91f1ac124594e8b6aef04107b94d8",
+      "present": true
+    },
+    {
+      "path": "AIWork/.runtime/codedb/control/contracts/v0.3-control/v2/activation.json",
+      "sha256": "c9e34e9db9100fd666edf53eb8941514b2c86c6235033ab8543618f6f91119a0",
+      "present": true
+    },
+    {
+      "path": "AIWork/.runtime/codedb/instances/304a3819f4544037b837b5b9a71ed702/instance.json",
+      "sha256": "34dfb628b4c35f070d954424847092352355d9dbe0d40ce216a170482af44b9e",
+      "present": true
+    }
+  ],
+  "old_package_files": 956,
+  "model": "inherited gpt-6.1-sol / Max; no override"
+}
