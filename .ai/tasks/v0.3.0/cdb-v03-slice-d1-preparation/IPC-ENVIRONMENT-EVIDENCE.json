@@ -1,0 +1,40 @@
+{
+  "artifact_kind": "codedb_d1_readonly_ipc_environment",
+  "date": "2026-10-30",
+  "runtime_executed": false,
+  "tools": [
+    {
+      "path": "F:\\Program\\nodejs\\node.exe",
+      "bytes": 91426304,
+      "sha256": "58e74bf02fc5bbacc41dcb8bef089961cd5bddd37830b87784e4fc624d145d1f"
+    },
+    {
+      "path": "C:\\Program Files\\dotnet\\dotnet.exe",
+      "bytes": 167208,
+      "sha256": "cbb1746f9b08dd9825129d451d99869e84e9024e62c804dede22c9fb61e0291d"
+    }
+  ],
+  "node_file_version": "24.14.1",
+  "dotnet_sdk_directory": "C:/Program Files/dotnet/sdk/10.0.300",
+  "dotnet_runtime_directory": "C:/Program Files/dotnet/shared/Microsoft.NETCore.App/10.0.8",
+  "dotnet_reference_pack": "C:/Program Files/dotnet/packs/Microsoft.NETCore.App.Ref/10.0.8",
+  "sdk_runtimeconfig": {
+    "runtimeOptions": {
+      "tfm": "net10.0",
+      "framework": {
+        "name": "Microsoft.NETCore.App",
+        "version": "10.0.8"
+      },
+      "configProperties": {
+        "System.Reflection.Metadata.MetadataUpdater.IsSupported": false,
+        "System.Runtime.Serialization.EnableUnsafeBinaryFormatterSerialization": false
+      }
+    }
+  },
+  "sdk_exists": true,
+  "reference_pack_exists": true,
+  "proposed_run_root": "G:/RiceProgram/UnityCodeDB/.worktrees/cdb-v03-install-quarantine-admission/.artifacts/codedb/slice-d1/runs/d1-ipc-01",
+  "proposed_run_exists": false,
+  "git_check_ignore": "CONFIRMED_FOR_PROJECT_ASSETS_LIBRARY_AND_LOG_PATH_SAMPLES",
+  "unity_mono_compatibility": "NOT_RUN_DOTNET10_CLIENT_IS_NOT_UNITY"
+}

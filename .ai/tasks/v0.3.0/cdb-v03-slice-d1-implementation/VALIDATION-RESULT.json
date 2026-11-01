@@ -1,0 +1,28 @@
+{
+  "status": "CODER_SOURCE_OFFLINE_PASS_AWAITING_PARENT_AND_INDEPENDENT_REVIEW",
+  "head": "52cf9bc8bfc82fb48f972abbf8987db110035171",
+  "source_files": 24,
+  "source_sha256": "b76c485fa528b81f2260895f521a70124a71a0eead29bb8cb983d556345773e2",
+  "evidence_files": 8,
+  "evidence_sha256": "00cf667e4073d570da802c518611d1d230bc8807a6b02982d06b563a2f4767fb",
+  "preparation_files": 24,
+  "preparation_sha256": "ce6c9ef997a019f024e6310bc923d160478e8ef11a0ed98549a28a9af822ae58",
+  "contract": {
+    "passed": 11,
+    "exit_code": 0,
+    "raw": "offline-contract-final.log"
+  },
+  "transport": {
+    "passed": 14,
+    "exit_code": 0,
+    "raw": "offline-transport-final.log"
+  },
+  "preserved_intermediate_outputs": [
+    "offline-tests-01.log",
+    "offline-transport-before-final-guards.log"
+  ],
+  "actual_listen_connect": false,
+  "real_authority_worker": false,
+  "unity_mcp_provider": false,
+  "commit_push": false
+}

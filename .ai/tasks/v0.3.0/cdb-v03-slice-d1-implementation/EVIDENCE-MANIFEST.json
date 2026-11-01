@@ -1,0 +1,51 @@
+{
+  "status": "STABLE_D1_OFFLINE_RAW_EVIDENCE_AND_TEST_INPUTS",
+  "source_snapshot_sha256": "b76c485fa528b81f2260895f521a70124a71a0eead29bb8cb983d556345773e2",
+  "files": [
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-implementation/offline-contract-final.log",
+      "bytes": 773,
+      "sha256": "0036b2a5599ebd1d665847ff3b53e4d5439f265a13de6054f03d87ebf8a4ae8c"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-implementation/offline-tests-01.log",
+      "bytes": 700,
+      "sha256": "a23d861df80699e808e5a4d68bb7e9ff54a2fbbd215bac7ae92a17588ab7c221"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-implementation/offline-transport-before-final-guards.log",
+      "bytes": 1182,
+      "sha256": "49ba01dcf5276487dd95fb0dc53c995599da81728423c06cfe0b723f6c1b2df7"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-implementation/offline-transport-final.log",
+      "bytes": 1182,
+      "sha256": "49ba01dcf5276487dd95fb0dc53c995599da81728423c06cfe0b723f6c1b2df7"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-preparation/HOST-CONTROL-LEGAL-VECTORS.json",
+      "bytes": 9171,
+      "sha256": "cbd0794fdb6a88e8b3948e76d3238da472640bba0dc9894b90ceed5892d1fc82"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-preparation/HOST-CONTROL-VECTORS.json",
+      "bytes": 4679,
+      "sha256": "6354ad87093079d54fa26837963efd1f2368319dedfbc2f22480ec72f87ce37c"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-implementation/HOST-CONTROL-IMPLEMENTATION-DECISIONS.md",
+      "bytes": 3315,
+      "sha256": "5a83c774151366b21c2a416a2ff35c1a25b31f60225bb3b7916d068a86822b5b"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d-preparation/D0-STATE-AND-FIXTURE.json",
+      "bytes": 2995,
+      "sha256": "9450b10af036effaa8cbc618afcc3ff921c9a75f41d6a3e618df210bc20f2b56"
+    }
+  ],
+  "content_sha256": "00cf667e4073d570da802c518611d1d230bc8807a6b02982d06b563a2f4767fb",
+  "aggregate_algorithm": "SHA256 of UTF-8 JSON.stringify(files), compact encoding",
+  "evidence_class": "OFFLINE_FAKE_SOCKET_REAL_C_SHARED_LEDGER_SYNTHETIC_AUTHORITY_PORT",
+  "runtime_ipc": false,
+  "unity": false
+}

@@ -1,0 +1,143 @@
+{
+  "retrieved_at": "2026-10-30",
+  "sources": [
+    {
+      "id": "node-net",
+      "requested_url": "https://nodejs.org/docs/latest-v24.x/api/net.html",
+      "final_url": "https://nodejs.org/docs/latest-v24.x/api/net.html",
+      "http_status": 200,
+      "response_sha256": "a6b9739aa528d2f6ec150f35a90c23740a41169823a4250ddefcef0f74471ef2",
+      "excerpts": [
+        {
+          "term": "Windows",
+          "text": "node:net module supports IPC with named pipes on Windows, and Unix domain sockets on other operating systems. Identifying paths for IPC connections"
+        },
+        {
+          "term": "Windows",
+          "text": "when all open references to the socket are closed. On Windows, the local domain is implemented using a named pipe. The path must refer to an entry in"
+        },
+        {
+          "term": "Windows",
+          "text": ". They are removed when the last reference to them is closed. Unlike Unix domain sockets, Windows will close and remove the pipe when the owning process exits. JavaScript string escaping requires paths to be specified with extra backslash"
+        },
+        {
+          "term": "named pipe",
+          "text": "node:net module supports IPC with named pipes on Windows, and Unix domain sockets on other operating systems. Identifying paths for IPC connections"
+        },
+        {
+          "term": "named pipe",
+          "text": "when all open references to the socket are closed. On Windows, the local domain is implemented using a named pipe. The path must refer to an entry in"
+        },
+        {
+          "term": "named pipe",
+          "text": "that has already been bound to a port, a Unix domain socket, or a Windows named pipe. The handle"
+        },
+        {
+          "term": "exclusive",
+          "text": "functions. exclusive <boolean> Default:"
+        },
+        {
+          "term": "exclusive",
+          "text": "If exclusive is false"
+        },
+        {
+          "term": "exclusive",
+          "text": "underlying handle, allowing connection handling duties to be shared. When exclusive is true"
+        },
+        {
+          "term": "writable",
+          "text": "server. writableAll <boolean> For IPC servers makes the pipe writable"
+        },
+        {
+          "term": "writable",
+          "text": "<boolean> For IPC servers makes the pipe writable for all users. Default:"
+        },
+        {
+          "term": "writable",
+          "text": "and writableAll will make the server accessible for all users."
+        }
+      ],
+      "evidence_class": "OFFICIAL_DOCUMENTATION_NOT_RUNTIME_VALIDATION"
+    },
+    {
+      "id": "dotnet-namedpipe",
+      "requested_url": "https://learn.microsoft.com/en-us/dotnet/api/system.io.pipes.namedpipeclientstream?view=netstandard-2.1",
+      "final_url": "https://learn.microsoft.com/en-us/dotnet/api/system.io.pipes.namedpipeclientstream?view=netstandard-2.1",
+      "http_status": 200,
+      "response_sha256": "73fc94a85b64baab79ec7473884e35f5eb36323210c27e4d3cd15d4ff7b80c29",
+      "excerpts": [
+        {
+          "term": "NamedPipeClientStream",
+          "text": "NamedPipeClientStream Class (System.IO.Pipes) | Microsoft Learn (function () { \t\t\ttry {"
+        },
+        {
+          "term": "NamedPipeClientStream",
+          "text": "Source: NamedPipeClientStream.cs Source: NamedPipeClientStream.cs"
+        },
+        {
+          "term": "NamedPipeClientStream",
+          "text": "Source: NamedPipeClientStream.cs Source: NamedPipeClientStream.cs"
+        },
+        {
+          "term": "Connect",
+          "text": "NamedPipeClientStream object in a child process to connect to it. In this example, both processes are on the same computer and the NamedPipeClientStream object has a"
+        },
+        {
+          "term": "Connect",
+          "text": ". The parent process then sends a user-supplied string to the child process. The string is displayed to the console. This example is for the client process, which connects to the server process. For the entire code sample, including the code for both the pipe client and server, see How to: Use Named Pipes for Network Interprocess Communication ."
+        },
+        {
+          "term": "Connect",
+          "text": "             // Connect to the pipe or wait until the pipe is available.             Console.Write(\"Attempting to connect to pipe...\");             pipeClient.Connect();"
+        },
+        {
+          "term": "Asynchronous",
+          "text": "Stream around a named pipe, which supports both synchronous and asynchronous read and write operations. public ref class NamedPipeClientStream sealed : System::IO::Pipes::PipeStream public sealed class NamedPipeClientStream : System.IO.Pipes.PipeStream"
+        },
+        {
+          "term": "Asynchronous",
+          "text": "PipeStream object was opened asynchronously or synchronously. (Inherited from PipeStream"
+        },
+        {
+          "term": "Asynchronous",
+          "text": "BeginRead(Byte[], Int32, Int32, AsyncCallback, Object) Begins an asynchronous read operation. (Inherited from PipeStream"
+        }
+      ],
+      "evidence_class": "OFFICIAL_DOCUMENTATION_NOT_RUNTIME_VALIDATION"
+    },
+    {
+      "id": "unity-net",
+      "requested_url": "https://docs.unity3d.com/2022.3/Documentation/Manual/dotnetProfileSupport.html",
+      "final_url": "https://docs.unity3d.com/2022.3/Documentation/Manual/dotnetProfileSupport.html",
+      "http_status": 200,
+      "response_sha256": "ab25cb74f46bfe0e72d6b5223f2cf7907be572e777350bc69cd3a2a4828d4875",
+      "excerpts": [
+        {
+          "term": ".NET Standard",
+          "text": "Unity supports two .NET profiles: .NET Standard and .NET Framework"
+        },
+        {
+          "term": ".NET Standard",
+          "text": "property has two settings: .NET Standard: .NET Standard 2.1, as published by the .NET Foundation. .NET Framework 4.8, as published by Microsoft, plus additional APIs in .NET Standard 2.1. By default, the"
+        },
+        {
+          "term": ".NET Standard",
+          "text": ".NET Standard: .NET Standard 2.1, as published by the .NET Foundation. .NET Framework 4.8, as published by Microsoft, plus additional APIs in .NET Standard 2.1. By default, the Api compatibility Level"
+        },
+        {
+          "term": ".NET Framework",
+          "text": "and .NET Framework . Each profile provides a different set of APIs so that C# code can interact with .NET class libraries. The"
+        },
+        {
+          "term": ".NET Framework",
+          "text": ".NET Standard: .NET Standard 2.1, as published by the .NET Foundation. .NET Framework 4.8, as published by Microsoft, plus additional APIs in .NET Standard 2.1. By default, the Api compatibility Level"
+        },
+        {
+          "term": ".NET Framework",
+          "text": "profile, the .NET Framework profile is less suitable for cross-platform compatibility. The .NET Framework"
+        }
+      ],
+      "evidence_class": "OFFICIAL_DOCUMENTATION_NOT_RUNTIME_VALIDATION"
+    }
+  ]
+}

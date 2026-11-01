@@ -1,0 +1,14 @@
+[
+  {
+    "manifest": "SOURCE-SNAPSHOT.json",
+    "files": 20,
+    "mismatches": [],
+    "frozen_aggregate": "fb293ac5139233056ea122eca8eb88126e4df6454ffed26d417feaeec7374c25"
+  },
+  {
+    "manifest": "EVIDENCE-MANIFEST.json",
+    "files": 1028,
+    "mismatches": [],
+    "frozen_aggregate": "ba9fd054805426d352c97b72e1923e0a41107069ef0297a4e10c1d92e7924c37"
+  }
+]

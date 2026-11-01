@@ -1,0 +1,70 @@
+{
+  "artifact_kind": "codedb_d1_preparation_readiness",
+  "artifact_version": 1,
+  "date": "2026-10-30",
+  "five_principles": "USER_CONFIRMED_AS_BATCH",
+  "authorized_work": "FIRST_READONLY_HOST_SOURCE_AND_OFFLINE_TESTS_AUTHORIZED_RUNTIME_NOT_AUTHORIZED",
+  "task_card": "D1-TASK-CARD.md",
+  "adapter_map": "ADAPTER-AND-GATE-MAP.md",
+  "official_documentation": "OFFICIAL-PLATFORM-EVIDENCE.json",
+  "concrete_decision_batch": "CONCRETE-DECISIONS.md",
+  "concrete_decision_status": "C1_C4_USER_CONFIRMED_AS_BATCH",
+  "candidate_documents": [
+    "ENDPOINT-AND-CREDENTIAL-CANDIDATE.md",
+    "BUSINESS-AND-CLOCK-CANDIDATE.md",
+    "CONTROLLED-TARGET-CANDIDATE.md"
+  ],
+  "supplemental_documentation": [
+    "CLOCK-SCREENING-EVIDENCE.json",
+    "EDITOR-SESSION-EVIDENCE.json"
+  ],
+  "source_snapshot_sha256": "fb293ac5139233056ea122eca8eb88126e4df6454ffed26d417feaeec7374c25",
+  "evidence_snapshot_sha256": "ba9fd054805426d352c97b72e1923e0a41107069ef0297a4e10c1d92e7924c37",
+  "preparation_card_complete": true,
+  "source_implementation_ready": false,
+  "runtime_operation_ready": false,
+  "entry_requirements": [
+    {
+      "id": "P-1",
+      "subject": "new endpoint discovery and role credential bootstrap",
+      "status": "ROLE_AND_RESPONSE_REPRESENTATIONS_RESOLVED_FIRST_READONLY_SOURCE_AWAITING_REVIEW"
+    },
+    {
+      "id": "P-2",
+      "subject": "real business owner route mapping and original remote deadline",
+      "status": "C2_C3_FROZEN_ROUTE_TABLE_DRAFT_READY_R1_OPEN"
+    },
+    {
+      "id": "P-3",
+      "subject": "controlled target distribution and explicit runtime operation card",
+      "status": "C4_FROZEN_FIRST_IPC_OPERATION_CARD_DRAFT_READY_UNITY_BUSINESS_MEASUREMENT_DEFERRED"
+    }
+  ],
+  "source_changed": true,
+  "runtime_started": false,
+  "agent_dispatched": true,
+  "commit_push_project_update": false,
+  "exact_artifacts": [
+    "HOST-CONTROL-EXACT-DRAFT.md",
+    "HOST-CONTROL-CONTRACT.json",
+    "HOST-CONTROL-VECTORS.json",
+    "ROUTE-INPUT-RESULT-DRAFT.md",
+    "IPC-VALIDATION-OPERATION-CARD.md",
+    "EXACT-DRAFT-REPAIR-RESULT.md",
+    "HOST-CONTROL-LEGAL-VECTORS.json"
+  ],
+  "exact_detail_status": "PLANNER_IMPLEMENTATION_DETAILS_RESOLVED_FROZEN_WIRE_UNCHANGED",
+  "exact_detail_review": {
+    "original_review": "EXACT-DRAFT-REVIEW.md",
+    "repair_result": "EXACT-DRAFT-REPAIR-RESULT.md",
+    "findings_repaired": {
+      "P1": 3,
+      "P2": 2
+    },
+    "adjacent_read_only_review": "PASS_WITH_IMPLEMENTATION_GATES_OPEN"
+  },
+  "d0_sources_changed": false,
+  "first_readonly_host_source_status": "IMPLEMENTED_AWAITING_PARENT_INTEGRITY_AND_INDEPENDENT_REVIEW",
+  "implementation_result": "../cdb-v03-slice-d1-implementation/RESULT.md",
+  "first_readonly_runtime_status": "NOT_RUN_LISTEN_CONNECT_UNITY_MCP_PROVIDER"
+}

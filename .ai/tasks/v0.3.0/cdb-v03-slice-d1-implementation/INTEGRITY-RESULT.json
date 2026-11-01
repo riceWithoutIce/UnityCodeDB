@@ -1,0 +1,41 @@
+{
+  "status": "PASS_ALL_WRITES_STOPPED",
+  "head": "52cf9bc8bfc82fb48f972abbf8987db110035171",
+  "checks": [
+    {
+      "manifest": "SOURCE-SNAPSHOT.json",
+      "files": 24,
+      "status": "PASS",
+      "sha256": "b76c485fa528b81f2260895f521a70124a71a0eead29bb8cb983d556345773e2"
+    },
+    {
+      "manifest": "EVIDENCE-MANIFEST.json",
+      "files": 8,
+      "status": "PASS",
+      "sha256": "00cf667e4073d570da802c518611d1d230bc8807a6b02982d06b563a2f4767fb"
+    },
+    {
+      "manifest": "PREPARATION-SNAPSHOT.json",
+      "files": 24,
+      "status": "PASS",
+      "sha256": "ce6c9ef997a019f024e6310bc923d160478e8ef11a0ed98549a28a9af822ae58"
+    },
+    {
+      "manifest": "D0/SOURCE-SNAPSHOT.json",
+      "files": 20,
+      "status": "PASS",
+      "sha256": "fb293ac5139233056ea122eca8eb88126e4df6454ffed26d417feaeec7374c25"
+    },
+    {
+      "manifest": "D0/EVIDENCE-MANIFEST.json",
+      "files": 1028,
+      "status": "PASS",
+      "sha256": "ba9fd054805426d352c97b72e1923e0a41107069ef0297a4e10c1d92e7924c37"
+    }
+  ],
+  "tracked_diff_files": [],
+  "runtime_slice_d1_root_created": false,
+  "listen_connect": false,
+  "unity_mcp_provider": false,
+  "committed_pushed": false
+}

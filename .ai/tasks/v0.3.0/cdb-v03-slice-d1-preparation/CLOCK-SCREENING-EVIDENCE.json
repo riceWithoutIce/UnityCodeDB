@@ -1,0 +1,165 @@
+{
+  "retrieved_at": "2026-10-30",
+  "sources": [
+    {
+      "id": "windows-qpc",
+      "url": "https://learn.microsoft.com/en-us/windows/win32/sysinfo/acquiring-high-resolution-time-stamps",
+      "final_url": "https://learn.microsoft.com/en-us/windows/win32/sysinfo/acquiring-high-resolution-time-stamps",
+      "http_status": 200,
+      "response_sha256": "44651eeb3153757986766db751ad9a0a52b296d0d017274ee6fc4d7b2f731241",
+      "excerpts": [
+        {
+          "term": "processes",
+          "line": null,
+          "text": "to obtain time stamps instead. In general, the performance counter results are consistent across all processors in multi-core and multi-processor systems, even when measured on different threads or processes. Here are some exceptions to this rule: Pre-Windows Vista operating systems that run on certain processors might violate this consistency because of one of these reasons: The hardware processors have a non-invariant TSC and the BIOS doesn't indicate this condition correctly. The TSC synchronization algorithm that was used wasn't suitable for systems with large numbers of processors. When you compare performance counter results that are acquired from different threads, consider values that differ by ± 1 tick to have an ambiguous ordering. If the time stamps are taken from the same thread, this ± 1 tick uncertainty doesn't apply. In this context, the term tick refers to a period of time equal to 1 ÷ (the frequency of the performance counter obtained from"
+        },
+        {
+          "term": "same",
+          "line": null,
+          "text": "QPC is typically the best method to use to time-stamp events and measure small time intervals that occur on the same system or virtual machine. Consider using GetSystemTimePreciseAsFileTime when you want to time-stamp events across multiple machines, provided that each machine is participating in a time synchronization scheme such as Network Time Protocol (NTP). QPC helps you avoid difficulties that can be encountered with other time measurement approaches, such as reading the processor’s time stamp counter (TSC) directly."
+        },
+        {
+          "term": "same",
+          "line": null,
+          "text": "QPC is available on Windows XP and Windows 2000 and works well on most systems. However, some hardware systems' BIOS didn't indicate the hardware CPU characteristics correctly (a non-invariant TSC), and some multi-core or multi-processor systems used processors with TSCs that couldn't be synchronized across cores. Systems with flawed firmware that run these versions of Windows might not provide the same QPC reading on different cores if they used the TSC as the basis for QPC ."
+        },
+        {
+          "term": "boot",
+          "line": null,
+          "text": "on multi-clock domain systems that include hardware synchronization of all processor clock domains, as this effectively makes them function as a single clock domain system. The frequency of the performance counter is fixed at system boot and is consistent across all processors so you only need to query the frequency from QueryPerformanceFrequency as the application initializes, and then cache the result. Virtualization The performance counter is expected to work reliably on all guest virtual machines running on correctly implemented hypervisors. However, hypervisors that comply with the hypervisor version 1.0 interface and surface the reference time enlightenment can offer substantially lower overhead. For more information about hypervisor interfaces and enlightenments, see"
+        },
+        {
+          "term": "boot",
+          "line": null,
+          "text": "How often does QPC roll over? Not less than 100 years from the most recent system boot, and potentially longer based on the underlying hardware timer used. For most applications, rollover isn't a concern. What is the computational cost of calling QPC? The computational calling cost of QPC is determined primarily by the underlying hardware platform. If the TSC register is used as the basis for QPC, the computational cost is determined primarily by how long the processor takes to process an"
+        },
+        {
+          "term": "frequency",
+          "line": null,
+          "text": "The TSC synchronization algorithm that was used wasn't suitable for systems with large numbers of processors. When you compare performance counter results that are acquired from different threads, consider values that differ by ± 1 tick to have an ambiguous ordering. If the time stamps are taken from the same thread, this ± 1 tick uncertainty doesn't apply. In this context, the term tick refers to a period of time equal to 1 ÷ (the frequency of the performance counter obtained from QueryPerformanceFrequency ). When you use the performance counter on large server systems with multiple-clock domains that aren't synchronized in hardware, Windows determines that the TSC can't be used for timing purposes and selects a platform counter as the basis for QPC"
+        },
+        {
+          "term": "frequency",
+          "line": null,
+          "text": "When you compare performance counter results that are acquired from different threads, consider values that differ by ± 1 tick to have an ambiguous ordering. If the time stamps are taken from the same thread, this ± 1 tick uncertainty doesn't apply. In this context, the term tick refers to a period of time equal to 1 ÷ (the frequency of the performance counter obtained from QueryPerformanceFrequency ). When you use the performance counter on large server systems with multiple-clock domains that aren't synchronized in hardware, Windows determines that the TSC can't be used for timing purposes and selects a platform counter as the basis for QPC . While this scenario still yields reliable time stamps, the access latency and scalability is adversely affected. Therefore, as previously stated in the preceding usage guidance, only use the APIs that provide 1 microsecond or better resolution when such resolution is necessary. The TSC is used as the basis for"
+        }
+      ],
+      "evidence_class": "OFFICIAL_DOC_OR_UPSTREAM_SOURCE_NOT_RUNTIME_PROOF"
+    },
+    {
+      "id": "dotnet-stopwatch",
+      "url": "https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.stopwatch.gettimestamp?view=netstandard-2.1",
+      "final_url": "https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.stopwatch.gettimestamp?view=netstandard-2.1",
+      "http_status": 200,
+      "response_sha256": "9bed53bcac2991f885f99315a13a449c40f9e6f6fc8585e219d9ffb6891f5e81",
+      "excerpts": [
+        {
+          "term": "timestamp",
+          "line": null,
+          "text": "Stopwatch.GetTimestamp Method (System.Diagnostics) | Microsoft Learn (function () {\n\t\t\ttry {\n\t\t\t\tvar stored = localStorage.getItem('theme');\n\t\t\t\tvar theme = /^(light|dark|high-contrast)$/.test(stored)\n\t\t\t\t\t? stored\n\t\t\t\t\t: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';\n\t\t\t\tdocument.documentElement.classList.add('theme-' + theme);\n\t\t\t} catch (e) {}\n\t\t})();; (function () {\n\t\t\ttry {\n\t\t\t\tvar state = JSON.parse(localStorage.getItem('atlas-layout-preferences') || '{}');\n\t\t\t\tvar view = state[\"docs-layout-persistence\"] || {};\n\t\t\t\tvar excludesKey = \"\";\n\t\t\t\tvar blocked = {};\n\t\t\t\tif (excludesKey) {\n\t\t\t\t\tvar exclusions = JSON.parse(localStorage.getItem('atlas-layout-exclusions') || '{}');\n\t\t\t\t\tif (Object.prototype.hasOwnProperty.call(exclusions, excludesKey)) {\n\t\t\t\t\t\tvar scoped = exclusions[excludesKey];\n\t\t\t\t\t\tif (scoped) {\n\t\t\t\t\t\t\tif (typeof scoped === 'object') blocked = scoped;\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\tvar html = document.documentElement;\n\t\t\t\tfor (var c in view) {\n\t\t\t\t\tif (Object.prototype.hasOwnProperty.call(blocked, c)) continue;\n\t\t\t\t\tif (view[c]) html.classList.add(c);\n\t\t\t\t\telse html.classList.remove(c);\n\t\t\t\t}\n\t\t\t} catch (e) {}\n\t\t})();; var msDocs = {\n  \"environment\": {\n    \"accessLevel\": \"online\",\n    \"azurePortalHostname\": \"portal.azure.com\",\n    \"reviewFeatures\": false,\n    \"supportLevel\": \"production\",\n    \"systemContent\": true,\n    \"siteName\": \"learn\",\n    \"legacyHosting\": false\n  },\n  \"data\": {\n    \"contentLocale\": \"en-us\",\n    \"contentDir\": \"ltr\",\n    \"userLocale\": \"en-us\",\n    \"userDir\": \"ltr\",\n    \"pageTemplate\": \"Reference\",\n    \"layoutStateStorage"
+        },
+        {
+          "term": "timestamp",
+          "line": null,
+          "text": "Get Timestamp Method Definition Namespace: System.Diagnostics Assemblies:"
+        },
+        {
+          "term": "Frequency",
+          "line": null,
+          "text": "method to update a performance counter. using System;\nusing System.Collections;\nusing System.Collections.Specialized;\nusing System.Diagnostics;\nusing System.Runtime.InteropServices;\n\npublic class App\n{\n    public static void Main()\n    {\t\n        CollectSamples();\n    }\n\n    public static void CollectSamples()\n    {\n        const String categoryName = \"ElapsedTimeSampleCategory\";\n        const String counterName = \"ElapsedTimeSample\";\n\n        // If the category does not exist, create the category and exit.\n        // Performance counters should not be created and immediately used.\n        // There is a latency time to enable the counters, they should be created\n        // prior to executing the application that uses the counters.\n        // Execute this sample a second time to use the category.\n        if ( !PerformanceCounterCategory.Exists(categoryName) )\n        {\n\n            CounterCreationDataCollection CCDC = new CounterCreationDataCollection();\n\n            // Add the counter.\n            CounterCreationData ETimeData = new CounterCreationData();\n            ETimeData.CounterType = PerformanceCounterType.ElapsedTime;\n            ETimeData.CounterName = counterName;\n            CCDC.Add(ETimeData);\t\n        \n            // Create the category.\n            PerformanceCounterCategory.Create(categoryName,\n                    \"Demonstrates ElapsedTime performance counter usage.\",\n                PerformanceCounterCategoryType.SingleInstance, CCDC);\n            // Return, rerun the application to make use of the new counters.\n            return;\n        }\n        else\n  "
+        },
+        {
+          "term": "Frequency",
+          "line": null,
+          "text": "using System;\nusing System.Collections;\nusing System.Collections.Specialized;\nusing System.Diagnostics;\nusing System.Runtime.InteropServices;\n\npublic class App\n{\n    public static void Main()\n    {\t\n        CollectSamples();\n    }\n\n    public static void CollectSamples()\n    {\n        const String categoryName = \"ElapsedTimeSampleCategory\";\n        const String counterName = \"ElapsedTimeSample\";\n\n        // If the category does not exist, create the category and exit.\n        // Performance counters should not be created and immediately used.\n        // There is a latency time to enable the counters, they should be created\n        // prior to executing the application that uses the counters.\n        // Execute this sample a second time to use the category.\n        if ( !PerformanceCounterCategory.Exists(categoryName) )\n        {\n\n            CounterCreationDataCollection CCDC = new CounterCreationDataCollection();\n\n            // Add the counter.\n            CounterCreationData ETimeData = new CounterCreationData();\n            ETimeData.CounterType = PerformanceCounterType.ElapsedTime;\n            ETimeData.CounterName = counterName;\n            CCDC.Add(ETimeData);\t\n        \n            // Create the category.\n            PerformanceCounterCategory.Create(categoryName,\n                    \"Demonstrates ElapsedTime performance counter usage.\",\n                PerformanceCounterCategoryType.SingleInstance, CCDC);\n            // Return, rerun the application to make use of the new counters.\n            return;\n        }\n        else\n        {\n            Console.WriteLine(\"C"
+        },
+        {
+          "term": "performance",
+          "line": null,
+          "text": "GetTimestamp method to update a performance counter. using System;\nusing System.Collections;\nusing System.Collections.Specialized;\nusing System.Diagnostics;\nusing System.Runtime.InteropServices;\n\npublic class App\n{\n    public static void Main()\n    {\t\n        CollectSamples();\n    }\n\n    public static void CollectSamples()\n    {\n        const String categoryName = \"ElapsedTimeSampleCategory\";\n        const String counterName = \"ElapsedTimeSample\";\n\n        // If the category does not exist, create the category and exit.\n        // Performance counters should not be created and immediately used.\n        // There is a latency time to enable the counters, they should be created\n        // prior to executing the application that uses the counters.\n        // Execute this sample a second time to use the category.\n        if ( !PerformanceCounterCategory.Exists(categoryName) )\n        {\n\n            CounterCreationDataCollection CCDC = new CounterCreationDataCollection();\n\n            // Add the counter.\n            CounterCreationData ETimeData = new CounterCreationData();\n            ETimeData.CounterType = PerformanceCounterType.ElapsedTime;\n            ETimeData.CounterName = counterName;\n            CCDC.Add(ETimeData);\t\n        \n            // Create the category.\n            PerformanceCounterCategory.Create(categoryName,\n                    \"Demonstrates ElapsedTime performance counter usage.\",\n                PerformanceCounterCategoryType.SingleInstance, CCDC);\n            // Return, rerun the application to make use of the new counters.\n            return;\n        }\n  "
+        },
+        {
+          "term": "performance",
+          "line": null,
+          "text": "method to update a performance counter. using System;\nusing System.Collections;\nusing System.Collections.Specialized;\nusing System.Diagnostics;\nusing System.Runtime.InteropServices;\n\npublic class App\n{\n    public static void Main()\n    {\t\n        CollectSamples();\n    }\n\n    public static void CollectSamples()\n    {\n        const String categoryName = \"ElapsedTimeSampleCategory\";\n        const String counterName = \"ElapsedTimeSample\";\n\n        // If the category does not exist, create the category and exit.\n        // Performance counters should not be created and immediately used.\n        // There is a latency time to enable the counters, they should be created\n        // prior to executing the application that uses the counters.\n        // Execute this sample a second time to use the category.\n        if ( !PerformanceCounterCategory.Exists(categoryName) )\n        {\n\n            CounterCreationDataCollection CCDC = new CounterCreationDataCollection();\n\n            // Add the counter.\n            CounterCreationData ETimeData = new CounterCreationData();\n            ETimeData.CounterType = PerformanceCounterType.ElapsedTime;\n            ETimeData.CounterName = counterName;\n            CCDC.Add(ETimeData);\t\n        \n            // Create the category.\n            PerformanceCounterCategory.Create(categoryName,\n                    \"Demonstrates ElapsedTime performance counter usage.\",\n                PerformanceCounterCategoryType.SingleInstance, CCDC);\n            // Return, rerun the application to make use of the new counters.\n            return;\n        }\n        else\n  "
+        }
+      ],
+      "evidence_class": "OFFICIAL_DOC_OR_UPSTREAM_SOURCE_NOT_RUNTIME_PROOF"
+    },
+    {
+      "id": "node-hrtime",
+      "url": "https://nodejs.org/docs/latest-v24.x/api/process.html",
+      "final_url": "https://nodejs.org/docs/latest-v24.x/api/process.html",
+      "http_status": 200,
+      "response_sha256": "e09d013650954d962771fdc98b078ca5494530d1947cb2de638f243c07a24068",
+      "excerpts": [
+        {
+          "term": "arbitrary time",
+          "line": null,
+          "text": "will lead to undefined behavior. These times are relative to an arbitrary time in the\npast, and not related to the time of day and therefore not subject to clock\ndrift. The primary use is for measuring performance between intervals: import { hrtime } from 'node:process'"
+        },
+        {
+          "term": "process.hrtime.bigint()",
+          "line": null,
+          "text": "process.hrtime([time]) process.hrtime.bigint() process.initgroups(user, extraGroup) process.kill(pid[, signal]) process.loadEnvFile(path) process.mainModule"
+        },
+        {
+          "term": "process.hrtime.bigint()",
+          "line": null,
+          "text": "process.hrtime([time]) process.hrtime.bigint() process.initgroups(user, extraGroup) process.kill(pid[, signal]) process.loadEnvFile(path) process.mainModule"
+        },
+        {
+          "term": "time of day",
+          "line": null,
+          "text": "will lead to undefined behavior. These times are relative to an arbitrary time in the\npast, and not related to the time of day and therefore not subject to clock\ndrift. The primary use is for measuring performance between intervals: import { hrtime } from 'node:process'"
+        }
+      ],
+      "evidence_class": "OFFICIAL_DOC_OR_UPSTREAM_SOURCE_NOT_RUNTIME_PROOF"
+    },
+    {
+      "id": "libuv-clock-source",
+      "url": "https://raw.githubusercontent.com/libuv/libuv/v1.51.0/src/win/util.c",
+      "final_url": "https://raw.githubusercontent.com/libuv/libuv/v1.51.0/src/win/util.c",
+      "http_status": 200,
+      "response_sha256": "216adf1d26666ea84277addbc597b0bcb5f079b66fac6567f80d793b977b152a",
+      "excerpts": [
+        {
+          "term": "uint64_t uv_hrtime",
+          "line": 458,
+          "text": " uint64_t uv_hrtime(void) {   uv__once_init();   return uv__hrtime(UV__NANOSEC); } "
+        },
+        {
+          "term": "QueryPerformanceCounter",
+          "line": 471,
+          "text": "  assert(scale != 0);   if (!QueryPerformanceCounter(&counter)) {     uv_fatal_error(GetLastError(), \"QueryPerformanceCounter\");   }   assert(counter.QuadPart != 0); "
+        },
+        {
+          "term": "QueryPerformanceCounter",
+          "line": 472,
+          "text": "  if (!QueryPerformanceCounter(&counter)) {     uv_fatal_error(GetLastError(), \"QueryPerformanceCounter\");   }   assert(counter.QuadPart != 0);    /* Because we have no guarantee about the order of magnitude of the"
+        },
+        {
+          "term": "uv__hrtime",
+          "line": 438,
+          "text": "      uv__once_init();       t = uv__hrtime(UV__NANOSEC);       ts->tv_sec = t / 1000000000;       ts->tv_nsec = t % 1000000000;       return 0;     case UV_CLOCK_REALTIME:"
+        },
+        {
+          "term": "uv__hrtime",
+          "line": 460,
+          "text": "  uv__once_init();   return uv__hrtime(UV__NANOSEC); }   uint64_t uv__hrtime(unsigned int scale) {"
+        },
+        {
+          "term": "hrtime_frequency",
+          "line": 74,
+          "text": "/* Frequency of the high-resolution clock. */ static uint64_t hrtime_frequency_ = 0;   /*  * One-time initialization code for functionality defined in util.c."
+        },
+        {
+          "term": "hrtime_frequency",
+          "line": 90,
+          "text": "  if (QueryPerformanceFrequency(&perf_frequency)) {     hrtime_frequency_ = perf_frequency.QuadPart;   } else {     uv_fatal_error(GetLastError(), \"QueryPerformanceFrequency\");   } }"
+        }
+      ],
+      "evidence_class": "OFFICIAL_DOC_OR_UPSTREAM_SOURCE_NOT_RUNTIME_PROOF"
+    }
+  ]
+}

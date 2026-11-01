@@ -1,0 +1,127 @@
+{
+  "status": "READONLY_PREPARATION_INPUTS_PINNED",
+  "files": [
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-preparation/ADAPTER-AND-GATE-MAP.md",
+      "bytes": 4865,
+      "sha256": "4da4795a0fefbddaff2183269af37831ef38ec13ab84c55a626896d976a30856"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-preparation/BATCH-ALIGNMENT.md",
+      "bytes": 4992,
+      "sha256": "3050bf73a1498e71a78e033924b7bf1cadbfbe7b6932fc02c6fe1a5d5e1ecf7f"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-preparation/BUSINESS-AND-CLOCK-CANDIDATE.md",
+      "bytes": 6405,
+      "sha256": "3e9740acdd98918454e3f7cac9a854dc485b73e4314ce29babaa0b82703481b8"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-preparation/CLOCK-SCREENING-EVIDENCE.json",
+      "bytes": 19905,
+      "sha256": "104a332ed703c14f6c61fa90e9ef7fa9e90f54125760e600140d4ac818d609a1"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-preparation/CONCRETE-DECISIONS.md",
+      "bytes": 2500,
+      "sha256": "7354a039757c07b9f1831ba550077f628c33a982996050c2e196da202869d5f5"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-preparation/CONTROLLED-TARGET-CANDIDATE.md",
+      "bytes": 4147,
+      "sha256": "4a3796132a73ca609dc748b54c376e8d6f3ebeef38792e16d6d600bba6321fe8"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-preparation/D1-TASK-CARD.md",
+      "bytes": 11718,
+      "sha256": "6caf5337b337ed05e4be7ac9bef506c95a0819e2a75a2a96001010c43ce1b118"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-preparation/EDITOR-SESSION-EVIDENCE.json",
+      "bytes": 955,
+      "sha256": "8d6e80850a37c1c436cc1fb18dd9a6e722f0f6c4f4648d11bdfa916df2f29786"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-preparation/ENDPOINT-AND-CREDENTIAL-CANDIDATE.md",
+      "bytes": 6519,
+      "sha256": "db2ae14068dfd1d4c8f3039a45ffcd6146a3148f42e8580f303d4d353556b81b"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-preparation/EXACT-DRAFT-REPAIR-RESULT.md",
+      "bytes": 2042,
+      "sha256": "c7ffefcc13853313a30b8f1fb7dea7d7630bf0c17829918c1ea47b979ac54ebf"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-preparation/EXACT-DRAFT-REVIEW-SNAPSHOT.json",
+      "bytes": 1757,
+      "sha256": "6d6918886a32dae826262f1c32ee8d144ea03a7339f4ad74b146ed1056cbb32b"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-preparation/EXACT-DRAFT-REVIEW.md",
+      "bytes": 8798,
+      "sha256": "f0bb756baa5773b5b552fd3ccc78add2cc7673b32f34469bcbd8d299fbda55f3"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-preparation/HOST-CONTROL-CONTRACT.json",
+      "bytes": 15334,
+      "sha256": "88a8fc1f6d89976cdd82a70bb096ec5e20dc3b34e8ab8e5e9b779b9f03d5c090"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-preparation/HOST-CONTROL-EXACT-DRAFT.md",
+      "bytes": 13821,
+      "sha256": "60e8e1079fcdb392e0f259dc60d318f5bc0991e85f867a0e18c75d6fecbc8021"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-preparation/HOST-CONTROL-LEGAL-VECTORS.json",
+      "bytes": 9171,
+      "sha256": "cbd0794fdb6a88e8b3948e76d3238da472640bba0dc9894b90ceed5892d1fc82"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-preparation/HOST-CONTROL-VECTORS.json",
+      "bytes": 4679,
+      "sha256": "6354ad87093079d54fa26837963efd1f2368319dedfbc2f22480ec72f87ce37c"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-preparation/IPC-ENVIRONMENT-EVIDENCE.json",
+      "bytes": 1560,
+      "sha256": "0b7435ef1d22d2cca3ae484d5662ad424bcb9742e22519749c82afec78fdf3c4"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-preparation/IPC-VALIDATION-OPERATION-CARD.md",
+      "bytes": 8874,
+      "sha256": "43919acb2706231e0a57d27df2e5deabc489e5c905843c62be9d3840d4cf36e2"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-preparation/OFFICIAL-PLATFORM-EVIDENCE.json",
+      "bytes": 7159,
+      "sha256": "3bbf837c634f0954a88a555ce1534b5bbceea17beb8ada05d4af25aa32b81b88"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-preparation/PREPARATION-RESULT.md",
+      "bytes": 3825,
+      "sha256": "4c4d20ce425ff9f443d613420d0d15f9f99778689585c3775bc223a856e45048"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-preparation/READINESS.json",
+      "bytes": 2833,
+      "sha256": "7a002903879ba63686daf749c9b3b38f3f07ca3ea56a1c0b2ba6aa8d03d17157"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-preparation/READONLY-SOURCE-ANCHORS.json",
+      "bytes": 1963,
+      "sha256": "cb63f3b05c98dd44b5da3f101104b336c0e47000ebd159d7091ad1859bc1c3bc"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-preparation/ROUTE-INPUT-RESULT-DRAFT.md",
+      "bytes": 5644,
+      "sha256": "aa0f87486e943b54b70e8323c27301f6970f113c7c883b62ef8ba2984c9fd614"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-preparation/TECHNOLOGY-SCREENING.md",
+      "bytes": 5396,
+      "sha256": "0fe0f8ba8a185f359ad42cf9796b384d5c2053875ae43e783d26a3f5bc8719a5"
+    }
+  ],
+  "content_sha256": "ce6c9ef997a019f024e6310bc923d160478e8ef11a0ed98549a28a9af822ae58",
+  "aggregate_algorithm": "SHA256 of UTF-8 JSON.stringify(files), compact encoding"
+}

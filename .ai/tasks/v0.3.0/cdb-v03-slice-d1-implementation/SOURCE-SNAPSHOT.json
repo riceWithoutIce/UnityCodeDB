@@ -1,0 +1,139 @@
+{
+  "status": "STABLE_CODER_D1_READONLY_HOST_SOURCE_SNAPSHOT",
+  "baseline_head": "52cf9bc8bfc82fb48f972abbf8987db110035171",
+  "head": "52cf9bc8bfc82fb48f972abbf8987db110035171",
+  "branch": "codex/install-quarantine-admission",
+  "committed": false,
+  "previous_content_sha256": "fb293ac5139233056ea122eca8eb88126e4df6454ffed26d417feaeec7374c25",
+  "files": [
+    {
+      "path": "com.rice.ai-codedb/Editor/AICodedbSessionContract.cs",
+      "bytes": 15989,
+      "sha256": "1823d908c3209522d8f2d2bdd77a0d1e0a93cf070ffd87b949220d2c44cdf635"
+    },
+    {
+      "path": "com.rice.ai-codedb/Editor/AICodedbSessionContract.cs.meta",
+      "bytes": 60,
+      "sha256": "9d8c1c2398302ed5348cd74555bebaa26aa0732064d27da56951a5affd642193"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests~/session-contract-vectors.ps1",
+      "bytes": 2477,
+      "sha256": "07227f41e4dbf632146b69c39ff9bd5411da84e5b000f686c6a2715030a0da20"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests~/test-codedb-session-foundation.mjs",
+      "bytes": 29850,
+      "sha256": "ccdf2e98b232e0ae53b4da39fa3dc4a2cd6022652c4650409896b23f3c840908"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-session-authority.mjs",
+      "bytes": 20309,
+      "sha256": "66efe86b388240746a5c3cad7cb9086715de2626c240b741448cc6a2e3946bd6"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-session-contract.mjs",
+      "bytes": 15391,
+      "sha256": "0fc8a93c0a1fee72465dc1e8011d9b7d6d7d4da3a4741beb2c8679761f4aa5f1"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-session-contract.psm1",
+      "bytes": 1894,
+      "sha256": "48afd066b57981bf4ac20532d9c8960a54725c69f2e8d4f6627ace5001fe784a"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-session-publication-worker.mjs",
+      "bytes": 48106,
+      "sha256": "5bbf0beb5890b4a14a8f2f6cd9814648dee67804f688028392e2978daba93be5"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/session-contracts/publication-state.schema.json",
+      "bytes": 59303,
+      "sha256": "aec6ae3b8a75ca7e85a07c327329b63866d218b317f785d64de93210834b1532"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/session-contracts/snapshot-wire.schema.json",
+      "bytes": 17733,
+      "sha256": "a08a5912e5b3cf5ef059f06869e5016e5da9860ba04b23ef8040953fe35c6b1e"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/session-contracts/source-content.schema.json",
+      "bytes": 21264,
+      "sha256": "d08be2dde130c3c11c6e3114dea367784d2a52d91abe0aba908a504220c152d1"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/session-contracts/source-wire.schema.json",
+      "bytes": 29958,
+      "sha256": "4bbe62b84b179ae2443070120390c9b86ebf55dfecebae474176df2acff42208"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-session-projection.mjs",
+      "bytes": 6269,
+      "sha256": "96b9c3a9169c3d8b80cd05e99190505fff6eb20df3bd43c8106c5506ad943bdd"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests~/test-codedb-session-projection.mjs",
+      "bytes": 29895,
+      "sha256": "c1748840340269e42ce317d84a45e92b2ba64f16cbe79a96bf49dc3c601cc701"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-session-snapshot-channel.mjs",
+      "bytes": 13827,
+      "sha256": "cd04efa50d1743d8488cc93edd2cde6532205eb9348b60d152552e28fcd5a386"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests~/test-codedb-session-snapshot-channel.mjs",
+      "bytes": 26800,
+      "sha256": "4eac30abbe86f88bc62ce5ed20122af77fd6ec0dca1202dd7840dad22110f6f3"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-session-resource-budget.mjs",
+      "bytes": 5732,
+      "sha256": "c2fc5c834d68a51f44341ccca760ff577610e86e2574414d9ec3b6322f4a3cdc"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-session-work-admission.mjs",
+      "bytes": 30400,
+      "sha256": "2d516d6a3dc42f0d4d7838b4adbec47ffe966cef9cd9e87da80d2d6e43d8ad96"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-session-lifecycle.mjs",
+      "bytes": 9815,
+      "sha256": "45503ac6edebaaa957866bd21f9d24e04cda6ec96d4485c9c5941bebc076165c"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests~/test-codedb-session-work-admission.mjs",
+      "bytes": 38318,
+      "sha256": "bcd26ddbc62e1774f16dfdf1a51d5c2947ec3a8187b88dcdb7507b652bb73ffd"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-session-host-contract.mjs",
+      "bytes": 20061,
+      "sha256": "e9af97efd9e24494f18a8c68773a621453a2582939678b2fca562297806692dd"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-session-host-transport.mjs",
+      "bytes": 24262,
+      "sha256": "7eafb832e3527b2033cfba424f1bbc584fc469e12f8f47fbbef96b47c4139354"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests~/test-codedb-session-host-contract.mjs",
+      "bytes": 8498,
+      "sha256": "76dd0ed33c8c3fb773cba2988af3e438cfcbf61d6ec9a6e50e6bb56250a5fa25"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests~/test-codedb-session-host-transport-offline.mjs",
+      "bytes": 20153,
+      "sha256": "55622d6136552367dfd56c48a11f2e3907229e9c4c2380ced6f41fae559c1b4a"
+    }
+  ],
+  "added_sources": [
+    "com.rice.ai-codedb/Tools~/codedb-session-host-contract.mjs",
+    "com.rice.ai-codedb/Tools~/codedb-session-host-transport.mjs",
+    "com.rice.ai-codedb/Tests~/test-codedb-session-host-contract.mjs",
+    "com.rice.ai-codedb/Tests~/test-codedb-session-host-transport-offline.mjs"
+  ],
+  "changed_existing_sources": [],
+  "content_sha256": "b76c485fa528b81f2260895f521a70124a71a0eead29bb8cb983d556345773e2",
+  "aggregate_algorithm": "SHA256 of UTF-8 JSON.stringify(files), compact encoding"
+}

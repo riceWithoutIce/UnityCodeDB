@@ -1,0 +1,46 @@
+{
+  "artifact_kind": "codedb_d1_parent_design_review_snapshot",
+  "date": "2026-10-30",
+  "status": "REVIEW_STOPPED_USER_DISPOSITION_PENDING",
+  "reviewer": "parent_session_not_independent_verifier",
+  "findings": {
+    "P1": 3,
+    "P2": 2
+  },
+  "head": "52cf9bc8bfc82fb48f972abbf8987db110035171",
+  "files": [
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-preparation/HOST-CONTROL-EXACT-DRAFT.md",
+      "bytes": 10731,
+      "sha256": "c98b9c66343ac41a730a902409ea440de98845f475a48571a6d39a41ac1590ac"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-preparation/HOST-CONTROL-CONTRACT.json",
+      "bytes": 6571,
+      "sha256": "fb0727640d2a932d9c5d58e71845cad78472b364eaeca2697755e3e4fc3fe1aa"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-preparation/ROUTE-INPUT-RESULT-DRAFT.md",
+      "bytes": 5193,
+      "sha256": "aca3333110e8c5e397265ef5e4eb475743f3e51268907fee58bee51ec93f6712"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-preparation/IPC-VALIDATION-OPERATION-CARD.md",
+      "bytes": 8081,
+      "sha256": "424e6800749eb4f8911d3ed1e5c70d44cf83d628b1f509ff547e2f1f0fdc15cc"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-preparation/ENDPOINT-AND-CREDENTIAL-CANDIDATE.md",
+      "bytes": 6519,
+      "sha256": "db2ae14068dfd1d4c8f3039a45ffcd6146a3148f42e8580f303d4d353556b81b"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-preparation/READINESS.json",
+      "bytes": 2064,
+      "sha256": "036aed981b9a6f63e8a5ea2e15229db5c02db9c50c291da09dac72915a0f718d"
+    }
+  ],
+  "files_sha256": "6b834e90f964464771b95230d8f2bb105bb1608b13d6c91e1c1999c639eed3da",
+  "evidence_class": "STATIC_DESIGN_AND_SOURCE_MAPPING_NOT_RUNTIME",
+  "reviewed_files_unchanged": true
+}

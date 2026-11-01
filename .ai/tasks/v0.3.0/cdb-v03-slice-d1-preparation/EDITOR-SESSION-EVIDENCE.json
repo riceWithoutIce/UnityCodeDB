@@ -1,0 +1,10 @@
+{
+  "url": "https://docs.unity3d.com/2022.3/Documentation/ScriptReference/SessionState.html",
+  "http_status": 200,
+  "response_sha256": "3cd28e66d7a85d1f3a6011f05da521b3d62703dcd89da9bc75cdee62a033afbe",
+  "excerpts": [
+    "Description SessionState is a Key-Value Store intended for storing and retrieving Editor session state that should survive assembly reloading. The state information stored in SessionState is cleared when Unity exits. For storing state information that should be persistent across Unity Editor sessions use EditorPrefs",
+    "SessionState is a Key-Value Store intended for storing and retrieving Editor session state that should survive assembly reloading. The state information stored in SessionState is cleared when Unity exits. For storing state information that should be persistent across Unity Editor sessions use EditorPrefs ."
+  ],
+  "evidence_class": "OFFICIAL_API_BEHAVIOR_NOT_SECRET_STORE_OR_RUNTIME_PROOF"
+}

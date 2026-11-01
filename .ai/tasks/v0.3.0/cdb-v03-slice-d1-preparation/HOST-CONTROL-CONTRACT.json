@@ -1,0 +1,558 @@
+{
+  "artifact_kind": "codedb_d1_host_control_exact_design_registry",
+  "artifact_version": 1,
+  "status": "IMPLEMENTATION_DETAILS_RECORDED_FIRST_READONLY_SOURCE_UNREVIEWED",
+  "security_model": "USER_CONFIRMED_C1_CURRENT_WINDOWS_USER_TRUSTED_TOOLS",
+  "normative_companion": "HOST-CONTROL-EXACT-DRAFT.md",
+  "all_listed_fields_required": true,
+  "additional_fields_allowed": false,
+  "binding_and_project_identity": "REUSE_FROZEN_SNAPSHOT_WIRE_TYPES_WITHOUT_ALIASES",
+  "framing": {
+    "length_prefix": "uint32_big_endian",
+    "payload": "strict_utf8_canonical_json",
+    "length_checked_before_allocation": true
+  },
+  "types": {
+    "id": "32 lowercase hexadecimal characters",
+    "nonce": "64 lowercase hexadecimal characters",
+    "sha256": "64 lowercase hexadecimal characters",
+    "proof": "HMAC-SHA256 lowercase hex",
+    "sequence": "positive JavaScript safe integer, session-local, strictly increasing",
+    "versions": "integer constant 1",
+    "roles": [
+      "Editor",
+      "MCP",
+      "Viewer"
+    ],
+    "scope": "finite host-owned route capability, never client-granted",
+    "wait_ms": "positive safe integer <= explicit host policy; caller wait only"
+  },
+  "message_fields": {
+    "endpoint": [
+      "schema_version",
+      "kind",
+      "project_identity",
+      "binding",
+      "endpoint_epoch",
+      "pipe_name",
+      "host_protocol_version"
+    ],
+    "mcp_capability": [
+      "schema_version",
+      "kind",
+      "project_identity",
+      "binding",
+      "endpoint_epoch",
+      "credential_id",
+      "principal_id",
+      "role",
+      "scopes",
+      "secret"
+    ],
+    "role_capability": [
+      "schema_version",
+      "kind",
+      "project_identity",
+      "binding",
+      "endpoint_epoch",
+      "credential_id",
+      "principal_id",
+      "role",
+      "scopes",
+      "secret"
+    ],
+    "bootstrap": [
+      "schema_version",
+      "kind",
+      "project_identity",
+      "binding",
+      "bootstrap_nonce",
+      "package_content_sha256"
+    ],
+    "bootstrap_result": [
+      "schema_version",
+      "kind",
+      "project_identity",
+      "binding",
+      "bootstrap_nonce",
+      "endpoint",
+      "editor_capability",
+      "viewer_capability"
+    ],
+    "hello": [
+      "schema_version",
+      "kind",
+      "project_identity",
+      "binding",
+      "endpoint_epoch",
+      "credential_id",
+      "role",
+      "client_nonce"
+    ],
+    "challenge": [
+      "schema_version",
+      "kind",
+      "project_identity",
+      "binding",
+      "endpoint_epoch",
+      "credential_id",
+      "client_nonce",
+      "server_nonce",
+      "proof"
+    ],
+    "authenticate": [
+      "schema_version",
+      "kind",
+      "credential_id",
+      "client_nonce",
+      "server_nonce",
+      "proof"
+    ],
+    "authenticated": [
+      "schema_version",
+      "kind",
+      "project_identity",
+      "binding",
+      "endpoint_epoch",
+      "credential_id",
+      "session_id",
+      "principal_id",
+      "role",
+      "scopes",
+      "client_nonce",
+      "server_nonce",
+      "proof"
+    ],
+    "request": [
+      "schema_version",
+      "kind",
+      "request_id",
+      "project_identity",
+      "binding",
+      "endpoint_epoch",
+      "session_id",
+      "sequence",
+      "method",
+      "payload",
+      "proof"
+    ],
+    "response": [
+      "schema_version",
+      "kind",
+      "request_id",
+      "project_identity",
+      "binding",
+      "endpoint_epoch",
+      "session_id",
+      "sequence",
+      "status",
+      "payload",
+      "proof"
+    ],
+    "host_error": [
+      "code",
+      "retry_after_ms"
+    ]
+  },
+  "method_payload_fields": {
+    "snapshot.read": [],
+    "snapshot.subscribe": [],
+    "snapshot.next": [
+      "subscription_id",
+      "wait_ms"
+    ],
+    "snapshot.unsubscribe": [
+      "subscription_id"
+    ],
+    "session.detach": [],
+    "editor.challenge": [
+      "recover_drain_id"
+    ],
+    "editor.respond": [
+      "qualification_id",
+      "server_nonce"
+    ],
+    "work.submit": [
+      "operation_key",
+      "kind",
+      "route",
+      "scope",
+      "payload_json",
+      "payload_sha256",
+      "expected_snapshot_revision",
+      "request_ms"
+    ],
+    "work.wait": [
+      "membership_id",
+      "wait_ms"
+    ],
+    "work.cancel": [
+      "membership_id"
+    ]
+  },
+  "method_roles": {
+    "snapshot.read": [
+      "Editor",
+      "MCP",
+      "Viewer"
+    ],
+    "snapshot.subscribe": [
+      "Editor",
+      "MCP",
+      "Viewer"
+    ],
+    "snapshot.next": [
+      "Editor",
+      "MCP",
+      "Viewer"
+    ],
+    "snapshot.unsubscribe": [
+      "Editor",
+      "MCP",
+      "Viewer"
+    ],
+    "session.detach": [
+      "Editor",
+      "MCP",
+      "Viewer"
+    ],
+    "editor.challenge": [
+      "Editor"
+    ],
+    "editor.respond": [
+      "Editor"
+    ],
+    "work.wait": [
+      "Editor",
+      "MCP"
+    ],
+    "work.cancel": [
+      "Editor",
+      "MCP"
+    ],
+    "work.submit": [
+      "Editor",
+      "MCP"
+    ]
+  },
+  "request_statuses": [
+    "Ok",
+    "Rejected",
+    "Busy",
+    "Cancelled",
+    "DeadlineExceeded",
+    "Closed"
+  ],
+  "host_error_codes": [
+    "HOST_SCHEMA_INVALID",
+    "AUTHENTICATION_FAILED",
+    "BINDING_CONFLICT",
+    "ROLE_FORBIDDEN",
+    "REPLAY_REJECTED",
+    "BUSY",
+    "CAPABILITY_UNAVAILABLE",
+    "EDITOR_OFFLINE",
+    "STALE_OPERATION",
+    "OPERATION_CONFLICT",
+    "DRAIN_TIMEOUT",
+    "FRAME_TOO_LARGE",
+    "RESPONSE_TOO_LARGE",
+    "PATH_REJECTED",
+    "BACKEND_UNAVAILABLE"
+  ],
+  "snapshot_error_codes_changed": false,
+  "body_limits": "explicit policy, maxBodyBytes<=65536; frame >= header+6*body",
+  "hmac_contexts": {
+    "server": "codedb-host-v1/server",
+    "client": "codedb-host-v1/client",
+    "authenticated": "codedb-host-v1/authenticated",
+    "request": "codedb-host-v1/request",
+    "response": "codedb-host-v1/response"
+  },
+  "R1": "OPEN_NO_REMOTE_SIDE_EFFECT_AUTHORIZATION",
+  "business_execution": "CAPABILITY_UNAVAILABLE_UNTIL_REAL_ADAPTER_AND_REQUIRED_GATES_PASS",
+  "first_validation_methods": [
+    "snapshot.read",
+    "snapshot.subscribe",
+    "snapshot.next",
+    "snapshot.unsubscribe",
+    "session.detach"
+  ],
+  "producer_and_stop_methods_public": false,
+  "secret_values_in_this_artifact": false,
+  "method_result_fields": {
+    "snapshot.read": [
+      "snapshot_json",
+      "snapshot_revision"
+    ],
+    "snapshot.subscribe": [
+      "subscription_id"
+    ],
+    "snapshot.next": [
+      "snapshot_json",
+      "snapshot_revision"
+    ],
+    "snapshot.unsubscribe": [
+      "closed"
+    ],
+    "session.detach": [
+      "closed"
+    ],
+    "editor.challenge": [
+      "qualification_id",
+      "server_nonce"
+    ],
+    "editor.respond": [
+      "accepted"
+    ],
+    "work.submit": [
+      "operation_id",
+      "membership_id",
+      "disposition"
+    ],
+    "work.wait": [
+      "operation_id",
+      "membership_id",
+      "result_json",
+      "reason"
+    ],
+    "work.cancel": [
+      "closed",
+      "membership_id"
+    ]
+  },
+  "connection_limits": {
+    "maxActiveRequestsPerConnection": 4,
+    "maxPendingSnapshotWaitsPerConnection": 1,
+    "maxPendingWorkWaitsPerConnection": 1,
+    "maxPendingSendFramesPerConnection": 1,
+    "maxPendingFramesPerConnection": 2,
+    "maxPendingSendBytesPerConnection": 524288,
+    "maxProjectPendingSendBytes": 2097152,
+    "active_request_cap_includes_pending_waits": true,
+    "control_requests_may_progress_while_wait_is_pending": true,
+    "close_unsubscribe_detach_wake_owned_waits": true
+  },
+  "qualification_retention": {
+    "maxPendingPerSession": 1,
+    "maxRecentResultsPerSession": 2,
+    "maxResultBytesPerSession": 4096,
+    "expiredReplay": "REPLAY_REJECTED",
+    "doesNotRenewLease": true
+  },
+  "work_admission": "ONE_SUBMIT_TO_WORK_ADMISSION_OWNER_NO_TRANSPORT_RESERVE_TICKET",
+  "canonical": {
+    "encoding": "UTF-8",
+    "objectKeys": "lexicographic UTF-16 code-unit order",
+    "numbers": "finite JSON canonical spelling accepted by existing contract",
+    "arrays": "preserve order",
+    "omitProofBeforeSigning": true
+  },
+  "hmac_transcript": "UTF8(context) || 00 || UTF8(canonical(unsigned_object)); key=raw credential secret bytes; output=lowercase hex SHA-256; proof field excluded from signed object",
+  "wire_value_types": {
+    "id_fields": [
+      "credential_id",
+      "principal_id",
+      "request_id",
+      "session_id",
+      "endpoint_epoch",
+      "subscription_id",
+      "qualification_id",
+      "operation_id",
+      "membership_id"
+    ],
+    "id_shape": "exactly 32 lowercase hexadecimal characters",
+    "nonce_shape": "exactly 64 lowercase hexadecimal characters",
+    "sequence": "positive integer <= Number.MAX_SAFE_INTEGER; strictly increasing per session",
+    "snapshot_revision": "frozen snapshot-wire revision on Ok, non-null and equal snapshot body; frozen error current_snapshot_revision follows frozen schema",
+    "wait_ms": "positive integer <= explicit host policy",
+    "snapshot_json": "non-empty UTF-8 string containing one parseable strict snapshot and <= 65536 UTF-8 bytes on Ok",
+    "result_json": "UTF-8 string containing the method's closed typed result; <= 65536 UTF-8 bytes",
+    "closed": "JSON boolean true on successful unsubscribe/detach/cancel",
+    "accepted": "JSON boolean; true only when the qualification is accepted",
+    "disposition": "enum Accepted|Joined",
+    "retry_after_ms": "null or finite non-negative integer within host policy"
+  },
+  "first_positive_snapshot": "synthetic source/worker must publish non-empty strict snapshot; snapshot.read status Ok with non-null revision and parseable non-empty snapshot_json before transport PASS",
+  "method_result_shapes": {
+    "snapshot.read": {
+      "Ok": {
+        "required": [
+          "snapshot_json",
+          "snapshot_revision"
+        ],
+        "snapshot_json": "non-empty canonical strict snapshot",
+        "snapshot_revision": "positive integer revision"
+      },
+      "FrozenError": {
+        "payload": "complete unchanged frozen snapshot-wire codedb_error",
+        "status": "Busy iff code BUSY, otherwise Rejected"
+      },
+      "LocalEnd": {
+        "status": "Cancelled|DeadlineExceeded|Closed",
+        "payload": {}
+      }
+    },
+    "snapshot.subscribe": {
+      "Ok": {
+        "required": [
+          "subscription_id"
+        ]
+      },
+      "FrozenError": {
+        "payload": "complete unchanged frozen snapshot-wire codedb_error",
+        "status": "Busy iff code BUSY, otherwise Rejected"
+      },
+      "LocalEnd": {
+        "status": "Cancelled|DeadlineExceeded|Closed",
+        "payload": {}
+      }
+    },
+    "snapshot.next": {
+      "Ok": {
+        "required": [
+          "snapshot_json",
+          "snapshot_revision"
+        ],
+        "snapshot_json": "non-empty canonical strict snapshot"
+      },
+      "FrozenError": {
+        "payload": "complete unchanged frozen snapshot-wire codedb_error",
+        "status": "Busy iff code BUSY, otherwise Rejected"
+      },
+      "LocalEnd": {
+        "status": "Cancelled|DeadlineExceeded|Closed",
+        "payload": {}
+      }
+    },
+    "snapshot.unsubscribe": {
+      "Ok": {
+        "required": [
+          "closed"
+        ],
+        "closed": "JSON boolean true"
+      }
+    },
+    "session.detach": {
+      "Ok": {
+        "required": [
+          "closed"
+        ],
+        "closed": "JSON boolean true"
+      }
+    },
+    "editor.challenge": {
+      "Ok": {
+        "required": [
+          "qualification_id",
+          "server_nonce"
+        ]
+      },
+      "ReplayRejected": {
+        "required": [
+          "code"
+        ],
+        "code": "REPLAY_REJECTED"
+      }
+    },
+    "editor.respond": {
+      "Ok": {
+        "required": [
+          "accepted"
+        ],
+        "accepted": "JSON boolean"
+      },
+      "Rejected": {
+        "required": [
+          "code"
+        ],
+        "code": "REPLAY_REJECTED|EDITOR_OFFLINE|BINDING_CONFLICT"
+      }
+    },
+    "work.submit": {
+      "AcceptedOrJoined": {
+        "required": [
+          "operation_id",
+          "membership_id",
+          "disposition"
+        ],
+        "disposition": "enum Accepted|Joined"
+      },
+      "Rejected": {
+        "required": [
+          "code"
+        ],
+        "code": "OPERATION_CONFLICT|STALE_OPERATION|BUSY|CAPABILITY_UNAVAILABLE|EDITOR_OFFLINE"
+      }
+    },
+    "work.wait": {
+      "Completed": {
+        "required": [
+          "operation_id",
+          "membership_id",
+          "result_json"
+        ]
+      },
+      "Failed": {
+        "required": [
+          "operation_id",
+          "membership_id",
+          "reason"
+        ]
+      },
+      "LocalEnd": {
+        "required": [
+          "membership_id",
+          "status"
+        ],
+        "status": "enum Cancelled|DeadlineExceeded|Closed"
+      }
+    },
+    "work.cancel": {
+      "Ok": {
+        "required": [
+          "closed",
+          "membership_id"
+        ],
+        "closed": "JSON boolean true"
+      }
+    }
+  },
+  "implementation_decisions": "../cdb-v03-slice-d1-implementation/HOST-CONTROL-IMPLEMENTATION-DECISIONS.md",
+  "handshake_signed_object": {
+    "exact_fields": [
+      "hello",
+      "challenge"
+    ],
+    "hello": "complete validated hello",
+    "challenge": "validated challenge with proof omitted",
+    "contexts": [
+      "codedb-host-v1/server",
+      "codedb-host-v1/client"
+    ],
+    "authenticate_proof_included": false
+  },
+  "role_capability_kind": "codedb_role_capability",
+  "bootstrap_capability_positions": {
+    "editor_capability": "Editor",
+    "viewer_capability": "Viewer",
+    "separate_credential_ids_and_secrets": true
+  },
+  "read_only_response_contract": {
+    "Ok_read_next": "exact {snapshot_json,snapshot_revision}; strict codedb_snapshot only; identity and revision equal envelope/body",
+    "frozen_error": "payload is complete unchanged frozen codedb_error; Busy iff code BUSY, otherwise Rejected; all ten frozen codes preserved",
+    "local_wait_end": "Cancelled|DeadlineExceeded|Closed with exact empty object",
+    "host_error": "Rejected or Busy; exact {code,retry_after_ms}; finite host code set",
+    "unassociated_unauthenticated_failure": "close connection only"
+  },
+  "connection_send_counting": {
+    "active_writer": 1,
+    "maxPendingSendFramesPerConnection": "waiting queue only",
+    "maxPendingFramesPerConnection": "active writer plus waiting queue total",
+    "bytes": "both writing and queued frames count from enqueue through callback plus drain or actual close",
+    "deadline": "captured at enqueue and never reset at writer transfer",
+    "receive": "one partial receive buffer, no unbounded receive queue; decoded requests governed by active/wait caps"
+  },
+  "legal_vectors": "HOST-CONTROL-LEGAL-VECTORS.json",
+  "historical_vectors": "HOST-CONTROL-VECTORS.json: HMAC arithmetic only, illegal binding hash prefixes, not a wire positive fixture"
+}

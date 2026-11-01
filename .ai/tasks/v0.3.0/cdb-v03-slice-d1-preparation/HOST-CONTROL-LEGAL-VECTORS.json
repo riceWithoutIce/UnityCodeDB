@@ -1,0 +1,116 @@
+{
+  "artifact_kind": "codedb_d1_legal_host_control_vectors",
+  "status": "FIXED_PUBLIC_TEST_BYTES_NOT_A_CREDENTIAL",
+  "secret_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+  "request": {
+    "schema_version": 1,
+    "project_identity": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "binding": {
+      "control_contract_id": "codedb",
+      "control_contract_version": 1,
+      "control_contract_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "runtime_contract_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "instance_id": "44444444444444444444444444444444",
+      "generation_id": "poc.1",
+      "activation_epoch": "66666666666666666666666666666666",
+      "lifecycle_id": "life",
+      "owner_epoch": "55555555555555555555555555555555"
+    },
+    "endpoint_epoch": "33333333333333333333333333333333",
+    "kind": "codedb_host_request",
+    "request_id": "11111111111111111111111111111111",
+    "session_id": "22222222222222222222222222222222",
+    "sequence": 1,
+    "method": "snapshot.read",
+    "payload": {},
+    "proof": "0c03e8ef3e7d654c5fd0c63ad509b9949b36fbcd27e0bc651b421826761a5916"
+  },
+  "request_transcript_hex": "636f646564622d686f73742d76312f72657175657374007b2262696e64696e67223a7b2261637469766174696f6e5f65706f6368223a223636363636363636363636363636363636363636363636363636363636363636222c22636f6e74726f6c5f636f6e74726163745f6964223a22636f64656462222c22636f6e74726f6c5f636f6e74726163745f736861323536223a2262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262222c22636f6e74726f6c5f636f6e74726163745f76657273696f6e223a312c2267656e65726174696f6e5f6964223a22706f632e31222c22696e7374616e63655f6964223a223434343434343434343434343434343434343434343434343434343434343434222c226c6966656379636c655f6964223a226c696665222c226f776e65725f65706f6368223a223535353535353535353535353535353535353535353535353535353535353535222c2272756e74696d655f636f6e74726163745f736861323536223a2263636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363636363227d2c22656e64706f696e745f65706f6368223a223333333333333333333333333333333333333333333333333333333333333333222c226b696e64223a22636f646564625f686f73745f72657175657374222c226d6574686f64223a22736e617073686f742e72656164222c227061796c6f6164223a7b7d2c2270726f6a6563745f6964656e74697479223a227368613235363a61616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161222c22726571756573745f6964223a223131313131313131313131313131313131313131313131313131313131313131222c22736368656d615f76657273696f6e223a312c2273657175656e6365223a312c2273657373696f6e5f6964223a223232323232323232323232323232323232323232323232323232323232323232227d",
+  "hello": {
+    "schema_version": 1,
+    "project_identity": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "binding": {
+      "control_contract_id": "codedb",
+      "control_contract_version": 1,
+      "control_contract_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "runtime_contract_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "instance_id": "44444444444444444444444444444444",
+      "generation_id": "poc.1",
+      "activation_epoch": "66666666666666666666666666666666",
+      "lifecycle_id": "life",
+      "owner_epoch": "55555555555555555555555555555555"
+    },
+    "endpoint_epoch": "33333333333333333333333333333333",
+    "kind": "codedb_host_hello",
+    "credential_id": "77777777777777777777777777777777",
+    "role": "Viewer",
+    "client_nonce": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+  },
+  "challenge": {
+    "schema_version": 1,
+    "project_identity": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "binding": {
+      "control_contract_id": "codedb",
+      "control_contract_version": 1,
+      "control_contract_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "runtime_contract_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "instance_id": "44444444444444444444444444444444",
+      "generation_id": "poc.1",
+      "activation_epoch": "66666666666666666666666666666666",
+      "lifecycle_id": "life",
+      "owner_epoch": "55555555555555555555555555555555"
+    },
+    "endpoint_epoch": "33333333333333333333333333333333",
+    "kind": "codedb_host_challenge",
+    "credential_id": "77777777777777777777777777777777",
+    "client_nonce": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "server_nonce": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "proof": "518c6a6de1c82ad85b80fc06171ee79c914e74dc1cdc54e1fb3967d21da0b356"
+  },
+  "handshake_unsigned_object": {
+    "hello": {
+      "schema_version": 1,
+      "project_identity": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "binding": {
+        "control_contract_id": "codedb",
+        "control_contract_version": 1,
+        "control_contract_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "runtime_contract_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "instance_id": "44444444444444444444444444444444",
+        "generation_id": "poc.1",
+        "activation_epoch": "66666666666666666666666666666666",
+        "lifecycle_id": "life",
+        "owner_epoch": "55555555555555555555555555555555"
+      },
+      "endpoint_epoch": "33333333333333333333333333333333",
+      "kind": "codedb_host_hello",
+      "credential_id": "77777777777777777777777777777777",
+      "role": "Viewer",
+      "client_nonce": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    },
+    "challenge": {
+      "schema_version": 1,
+      "project_identity": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "binding": {
+        "control_contract_id": "codedb",
+        "control_contract_version": 1,
+        "control_contract_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "runtime_contract_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "instance_id": "44444444444444444444444444444444",
+        "generation_id": "poc.1",
+        "activation_epoch": "66666666666666666666666666666666",
+        "lifecycle_id": "life",
+        "owner_epoch": "55555555555555555555555555555555"
+      },
+      "endpoint_epoch": "33333333333333333333333333333333",
+      "kind": "codedb_host_challenge",
+      "credential_id": "77777777777777777777777777777777",
+      "client_nonce": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "server_nonce": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    }
+  },
+  "handshake_canonical_utf8": "{\"challenge\":{\"binding\":{\"activation_epoch\":\"66666666666666666666666666666666\",\"control_contract_id\":\"codedb\",\"control_contract_sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"control_contract_version\":1,\"generation_id\":\"poc.1\",\"instance_id\":\"44444444444444444444444444444444\",\"lifecycle_id\":\"life\",\"owner_epoch\":\"55555555555555555555555555555555\",\"runtime_contract_sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"},\"client_nonce\":\"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"credential_id\":\"77777777777777777777777777777777\",\"endpoint_epoch\":\"33333333333333333333333333333333\",\"kind\":\"codedb_host_challenge\",\"project_identity\":\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"schema_version\":1,\"server_nonce\":\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\"},\"hello\":{\"binding\":{\"activation_epoch\":\"66666666666666666666666666666666\",\"control_contract_id\":\"codedb\",\"control_contract_sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"control_contract_version\":1,\"generation_id\":\"poc.1\",\"instance_id\":\"44444444444444444444444444444444\",\"lifecycle_id\":\"life\",\"owner_epoch\":\"55555555555555555555555555555555\",\"runtime_contract_sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"},\"client_nonce\":\"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"credential_id\":\"77777777777777777777777777777777\",\"endpoint_epoch\":\"33333333333333333333333333333333\",\"kind\":\"codedb_host_hello\",\"project_identity\":\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"role\":\"Viewer\",\"schema_version\":1}}",
+  "server_proof_hex": "518c6a6de1c82ad85b80fc06171ee79c914e74dc1cdc54e1fb3967d21da0b356",
+  "client_proof_hex": "9893f03eced838a39d1799082f17620d1db70a6fae59f24754a8b6fbeb89da3a",
+  "legacy_vector_note": "HOST-CONTROL-VECTORS.json remains historical HMAC arithmetic only; its hash-prefix binding is not legal wire."
+}

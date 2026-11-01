@@ -1,0 +1,55 @@
+{
+  "artifact_kind": "d1_readonly_source_anchor_manifest",
+  "files": [
+    {
+      "path": "com.rice.ai-codedb/Editor/AICodedbEditorLifecycle.cs",
+      "bytes": 243250,
+      "sha256": "3a9f82ec5a80ba545409986d255b0c0a0611d896467ef06d690e666049e9cbbb"
+    },
+    {
+      "path": "com.rice.ai-codedb/Editor/AICodedbSupervisorBridge.cs",
+      "bytes": 165993,
+      "sha256": "04e706b98f77318c4c5dc9094469bebb81254c9c87dd06a9825a82f8e7858c40"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-project-supervisor.mjs",
+      "bytes": 182348,
+      "sha256": "5e4d2e9a569365e4dd24e633cc072959514f5e609e97bb1a06facd6ae3a63df9"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-integration-control.ps1",
+      "bytes": 12280,
+      "sha256": "d6c8a4c9401fee05f68e7ff90200a6491d734f603ff9607cc07fb30fa4daa681"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-instance-engine.ps1",
+      "bytes": 411797,
+      "sha256": "1e59bcbe32e91139205cabeb2f845cd7b946c64c6d60dfc44b83dc508f7169f1"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-session-work-admission.mjs",
+      "bytes": 30400,
+      "sha256": "2d516d6a3dc42f0d4d7838b4adbec47ffe966cef9cd9e87da80d2d6e43d8ad96"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/wrapper/codedb-project-instance-worker.mjs",
+      "bytes": 88016,
+      "sha256": "3401b5bd3d25ee67e10b7aa35c47621fd9f036331961b5e004cba69ea9949ccf"
+    },
+    {
+      "path": "UnityValidationProject/Packages/manifest.json",
+      "bytes": 363,
+      "sha256": "a2d648488ab04049caef130b4e3177099e0bb10f12fe5fd0275710f29a019748"
+    },
+    {
+      "path": "UnityValidationProject/ProjectSettings/ProjectVersion.txt",
+      "bytes": 85,
+      "sha256": "f450bbe4b5dc999988f56dff01af912886a765726ca3240d157357cff10517bf"
+    },
+    {
+      "path": ".gitignore",
+      "bytes": 3097,
+      "sha256": "a3d9856e9269998b7ad8660da1c6fd13a4e394678bfb1da2c6759f46bd2d660a"
+    }
+  ]
+}
