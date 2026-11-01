@@ -1,5 +1,10 @@
 # D1 真实宿主与业务适配链首个源码片结果
 
+> 历史记录，已由 `ADAPTER-REPAIR-RESULT.md` 取代。下文为 `bdf2af9` 首片原结论，
+> 不代表当前状态；其无 finding 的 PASS 结论已撤回。该快照可复现许可晚于副作用、
+> 跨 operation 回执串用、会话并发/关闭泄漏及路径/策略缺失。当前 mutation 全部关闭，
+> 不再提供下文描述的通用 mutation owner / stage 执行分支。
+
 状态：`ADAPTER_SEAM_PASS / D0_REGRESSION_PASS / REAL_OWNER_NOT_CONNECTED`
 
 ## 本片变更

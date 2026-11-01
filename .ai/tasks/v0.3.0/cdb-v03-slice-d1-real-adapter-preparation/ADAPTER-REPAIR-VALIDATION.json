@@ -1,0 +1,166 @@
+{
+  "status": "FOCUSED_REPAIR_OFFLINE_PASS",
+  "baseline_head": "bdf2af9cc8aab1c5d2b74bc029a6d3359bdc0e6e",
+  "source_snapshot": "ADAPTER-REPAIR-SNAPSHOT.json",
+  "result_record": "ADAPTER-REPAIR-RESULT.md",
+  "evidence_class": "OFFLINE_SOURCE_AND_IN_MEMORY_ONLY",
+  "checks": [
+    {
+      "name": "baseline-reproductions",
+      "command": [
+        "F:\\Program\\nodejs\\node.exe",
+        ".artifacts/codedb/slice-d1/adapter-repair-01/baseline-probes.mjs"
+      ],
+      "exit_code": 0,
+      "status": "VULNERABILITIES_REPRODUCED"
+    },
+    {
+      "name": "adapter",
+      "command": [
+        "F:\\Program\\nodejs\\node.exe",
+        "--test",
+        "--test-reporter=tap",
+        "com.rice.ai-codedb/Tests~/test-codedb-session-business-adapter.mjs"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "passed": 16,
+      "failed": 0
+    },
+    {
+      "name": "host-contract-offline",
+      "command": [
+        "F:\\Program\\nodejs\\node.exe",
+        "com.rice.ai-codedb/Tests~/test-codedb-session-host-contract.mjs"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "passed": 11,
+      "failed": 0
+    },
+    {
+      "name": "host-transport-offline",
+      "command": [
+        "F:\\Program\\nodejs\\node.exe",
+        "com.rice.ai-codedb/Tests~/test-codedb-session-host-transport-offline.mjs"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "passed": 14,
+      "failed": 0
+    },
+    {
+      "name": "adapter-syntax",
+      "command": [
+        "F:\\Program\\nodejs\\node.exe",
+        "--check",
+        "com.rice.ai-codedb/Tools~/codedb-session-business-adapter.mjs"
+      ],
+      "exit_code": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "test-syntax",
+      "command": [
+        "F:\\Program\\nodejs\\node.exe",
+        "--check",
+        "com.rice.ai-codedb/Tests~/test-codedb-session-business-adapter.mjs"
+      ],
+      "exit_code": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "diff-check",
+      "command": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "exit_code": 0,
+      "status": "PASS"
+    }
+  ],
+  "findings": [
+    {
+      "id": "P1-permit-order",
+      "status": "CLOSED_BY_REJECTING_MUTATION_BEFORE_OWNER",
+      "tests": [
+        2,
+        16
+      ]
+    },
+    {
+      "id": "P1-stale-owner-receipt",
+      "status": "CLOSED_IN_ADAPTER",
+      "tests": [
+        1,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "id": "P1-session-capacity-and-close",
+      "status": "CLOSED_IN_ADAPTER",
+      "tests": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    {
+      "id": "P2-path-and-explicit-policy",
+      "status": "CLOSED_AT_LEXICAL_AND_POLICY_BOUNDARY",
+      "tests": [
+        12,
+        13,
+        14,
+        15
+      ]
+    }
+  ],
+  "review": {
+    "mode": "INDEPENDENT_FOCUSED_REREVIEW",
+    "independent_verifier": "PASS",
+    "verifier": "/root/d1_adapter_repair_verifier",
+    "record": "ADAPTER-REPAIR-INDEPENDENT-REVIEW.md",
+    "scope": "original four findings and adjacent regression only",
+    "new_findings": [],
+    "rerun": {
+      "business_adapter": {
+        "passed": 16,
+        "failed": 0
+      }
+    },
+    "evidence_hashes": "MATCH",
+    "unchanged_owner_sources": "MATCH",
+    "historical_self_review": "SELF_FOCUSED_REREVIEW_PASS"
+  },
+  "historical_d0_work_admission": {
+    "passed": 22,
+    "current_run": "NOT_RUN"
+  },
+  "fixture_policy_only": true,
+  "reference_validation": "SHAPE_ONLY_REAL_CONTENT_AND_SCOPE_REMAIN_OWNER_RESPONSIBILITY",
+  "evidence_directory": ".artifacts/codedb/slice-d1/adapter-repair-01/",
+  "manifest_sha256": "8a8426a8816c6564aa7fa20c017012ba7d5f2c93a41da91cc9c5a63aed588357",
+  "not_run": [
+    "real business owners",
+    "host business wire integration",
+    "real credential issuer",
+    "cross-process original deadline / R1",
+    "journal persistence",
+    "service quiescence",
+    "process exit",
+    "Unity",
+    "MCP",
+    "Provider",
+    "Package",
+    "consumer cutover",
+    "performance",
+    "release"
+  ]
+}

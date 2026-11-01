@@ -1,0 +1,45 @@
+{
+  "status": "STABLE_FOCUSED_REPAIR_SOURCE_SNAPSHOT",
+  "baseline_head": "bdf2af9cc8aab1c5d2b74bc029a6d3359bdc0e6e",
+  "generated_at": "2026-11-01T14:31:41.719Z",
+  "node": "v24.14.1",
+  "files": [
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-session-business-adapter.mjs",
+      "sha256": "a88184723d1f1058081db2ae45171c2f9b22968735cee50e6e23861cda2bc8ea"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests~/test-codedb-session-business-adapter.mjs",
+      "sha256": "8f3232463c2936b4480b2ad7ea1dce75fbaf7de9f1213213aa6ff2d84e79745f"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-session-contract.mjs",
+      "sha256": "0fc8a93c0a1fee72465dc1e8011d9b7d6d7d4da3a4741beb2c8679761f4aa5f1"
+    }
+  ],
+  "evidence_manifest": ".artifacts/codedb/slice-d1/adapter-repair-01/manifest.json",
+  "evidence_manifest_sha256": "8a8426a8816c6564aa7fa20c017012ba7d5f2c93a41da91cc9c5a63aed588357",
+  "baseline_relocation": "Baseline source behavior unchanged; relative contract import replaced by absolute file URL for artifact-only probes.",
+  "unchanged_owners": [
+    "WorkAdmission",
+    "SessionAuthority",
+    "SnapshotChannel",
+    "SessionHostTransport"
+  ],
+  "not_run": [
+    "real business owners",
+    "host business wire integration",
+    "real credential issuer",
+    "cross-process original deadline / R1",
+    "journal persistence",
+    "service quiescence",
+    "process exit",
+    "Unity",
+    "MCP",
+    "Provider",
+    "Package",
+    "consumer cutover",
+    "performance",
+    "release"
+  ]
+}

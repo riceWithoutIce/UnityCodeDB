@@ -6,16 +6,9 @@ export const BUSINESS_ROUTES = Object.freeze([...QUERY_ROUTES, 'observation.inte
   'mutation.install', 'mutation.repair', 'mutation.upgrade', 'mutation.uninstall']);
 
 const searchRoutes = new Set(['query.find', 'query.search', 'query.text_search', 'query.context']);
-const mutationRoutes = new Set(['mutation.install', 'mutation.repair', 'mutation.upgrade', 'mutation.uninstall']);
 const queryPayloadKeys = Object.freeze(['query', 'path_glob', 'limit', 'language', 'regex']);
 const readPayloadKeys = Object.freeze(['path', 'start_line', 'end_line', 'language']);
 const observationPayloadKeys = Object.freeze(['target_ref', 'input_revision']);
-const mutationPayloadKeys = Object.freeze({
-  'mutation.install': ['candidate_ref', 'preflight_ref'],
-  'mutation.repair': ['target_ref', 'preflight_ref'],
-  'mutation.upgrade': ['candidate_ref', 'preflight_ref'],
-  'mutation.uninstall': ['target_ref', 'preflight_ref']
-});
 
 const exact = (value, keys) => value !== null && typeof value === 'object' && !Array.isArray(value)
   && Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key));
@@ -47,7 +40,28 @@ const ref = (value, label) => {
   return value;
 };
 
-function parsePayload(request) {
+const policyKeys = ['maxQueryBytes', 'maxGlobBytes', 'maxPathBytes', 'maxLanguageBytes', 'maxQueryResults',
+  'maxContextSections', 'maxReadLines', 'maxTextResultBytes', 'maxSourceRefs', 'maxResultBytes'];
+function checkedPolicy(policy) {
+  if (!exact(policy, policyKeys) || !policyKeys.every(k => Number.isSafeInteger(policy[k]) && policy[k] > 0)
+      || policy.maxResultBytes > 65536 || policy.maxTextResultBytes > policy.maxResultBytes
+      || policy.maxContextSections > policy.maxQueryResults) throw new TypeError('Complete explicit finite business policy required.');
+  return Object.freeze({ ...policy });
+}
+// Lexical gate only: the filesystem owner must resolve reparse points and
+// enforce current project scope and caller authorization at the actual IO.
+function relativePath(value, label, maximum, glob = false) {
+  text(value, label, maximum);
+  if (/^[\/\\]/.test(value) || /[\\:\x00-\x1f\x7f]/.test(value)
+      || value.split('/').some(s => !s || s === '.' || s === '..' || /[. ]$/.test(s))
+      || (!glob && /[*?\[\]{}]/.test(value))) fail('INCOMPATIBLE_SCHEMA', 'Invalid project-relative ' + label);
+}
+function language(value, policy) {
+  if (value === null) return;
+  text(value, 'language', policy.maxLanguageBytes);
+  if (!/^[A-Za-z][A-Za-z0-9_+#.-]*$/.test(value)) fail('INCOMPATIBLE_SCHEMA', 'Invalid ASCII language tag.');
+}
+function parsePayload(request, policy) {
   const payloadText = request.payload_json;
   if (typeof payloadText !== 'string' || hashBytes(Buffer.from(payloadText, 'utf8')) !== request.payload_sha256) {
     fail('INCOMPATIBLE_SCHEMA', 'Canonical payload bytes are required.');
@@ -60,23 +74,21 @@ function parsePayload(request) {
   const name = route(request.route);
   if (searchRoutes.has(name)) {
     if (!exact(payload, queryPayloadKeys)) fail('INCOMPATIBLE_SCHEMA', `${name} payload is not exact.`);
-    text(payload.query, 'query', 4096); nullableText(payload.path_glob, 'path_glob', 4096);
-    positive(payload.limit, 'limit', 200); nullableText(payload.language, 'language', 64);
+    text(payload.query, 'query', policy.maxQueryBytes);
+    if (payload.path_glob !== null) relativePath(payload.path_glob, 'path_glob', policy.maxGlobBytes, true);
+    positive(payload.limit, 'limit', name === 'query.context' ? policy.maxContextSections : policy.maxQueryResults);
+    language(payload.language, policy);
     if (typeof payload.regex !== 'boolean') fail('INCOMPATIBLE_SCHEMA', 'regex is invalid.');
   } else if (name === 'query.read') {
     if (!exact(payload, readPayloadKeys)) fail('INCOMPATIBLE_SCHEMA', 'query.read payload is not exact.');
-    text(payload.path, 'path', 4096); positive(payload.start_line, 'start_line', 1_000_000);
-    positive(payload.end_line, 'end_line', 1_000_000);
-    if (payload.end_line < payload.start_line || payload.end_line - payload.start_line + 1 > 200)
+    relativePath(payload.path, 'path', policy.maxPathBytes); positive(payload.start_line, 'start_line');
+    positive(payload.end_line, 'end_line');
+    if (payload.end_line < payload.start_line || payload.end_line - payload.start_line >= policy.maxReadLines)
       fail('INCOMPATIBLE_SCHEMA', 'query.read line range is invalid.');
-    nullableText(payload.language, 'language', 64);
+    language(payload.language, policy);
   } else if (name === 'observation.integration') {
     if (!exact(payload, observationPayloadKeys)) fail('INCOMPATIBLE_SCHEMA', 'observation payload is not exact.');
     ref(payload.target_ref, 'target_ref'); validateDefinition(payload.input_revision, 'snapshot-wire', 'revision');
-  } else if (mutationRoutes.has(name)) {
-    if (!exact(payload, mutationPayloadKeys[name])) fail('INCOMPATIBLE_SCHEMA', `${name} payload is not exact.`);
-    ref(payload[name === 'mutation.install' || name === 'mutation.upgrade' ? 'candidate_ref' : 'target_ref'], 'target_ref');
-    ref(payload.preflight_ref, 'preflight_ref');
   }
   return Object.freeze({ name, payload: Object.freeze(payload) });
 }
@@ -86,66 +98,59 @@ function baseReceipt(input, outcome, resultJson, journalRef) {
     challenge: input.challenge, outcome, result_json: resultJson, journal_ref: journalRef };
 }
 
-function ownerResult(input, parsed, result) {
+function ownerResult(input, parsed, result, policy) {
   if (!object(result) || result.project_identity !== input.project_identity || !equal(result.binding, input.binding)
+      || result.operation_id !== input.operation_id || result.challenge !== input.challenge
       || result.route !== parsed.name || !['Completed', 'Failed'].includes(result.outcome)) {
     fail('BINDING_CONFLICT', 'Business owner receipt is not bound to this request.');
   }
   if (parsed.name.startsWith('query.')) {
-    if (!exact(result, ['project_identity', 'binding', 'route', 'outcome', 'text', 'completeness', 'source_refs']))
+    if (!exact(result, ['project_identity', 'binding', 'operation_id', 'challenge', 'route', 'outcome', 'text', 'completeness', 'source_refs']))
       fail('INCOMPATIBLE_SCHEMA', 'Query owner receipt is not typed.');
-    boundedText(result.text, 'text', 65536); nullableText(result.completeness, 'completeness', 32);
+    boundedText(result.text, 'text', policy.maxTextResultBytes); nullableText(result.completeness, 'completeness', 32);
     if (!['Complete', 'Incomplete', 'Unknown'].includes(result.completeness)) fail('INCOMPATIBLE_SCHEMA', 'Invalid completeness.');
-    if (!Array.isArray(result.source_refs) || result.source_refs.length > 64) fail('INCOMPATIBLE_SCHEMA', 'Invalid source_refs.');
+    if (!Array.isArray(result.source_refs) || result.source_refs.length > policy.maxSourceRefs) fail('INCOMPATIBLE_SCHEMA', 'Invalid source_refs.');
     result.source_refs.forEach((value, index) => ref(value, `source_refs[${index}]`));
     return baseReceipt(input, result.outcome, canonical({ route: parsed.name, text: result.text,
       completeness: result.completeness, source_refs: result.source_refs }), null);
   }
   if (parsed.name === 'observation.integration') {
-    if (!exact(result, ['project_identity', 'binding', 'route', 'outcome', 'observation_ref']))
+    if (!exact(result, ['project_identity', 'binding', 'operation_id', 'challenge', 'route', 'outcome', 'observation_ref']))
       fail('INCOMPATIBLE_SCHEMA', 'Observation owner receipt is not typed.');
     ref(result.observation_ref, 'observation_ref');
     return baseReceipt(input, result.outcome, canonical({ observation_ref: result.observation_ref }), null);
   }
-  if (!exact(result, ['project_identity', 'binding', 'route', 'outcome', 'journal_ref', 'terminal_ref', 'stage']))
-    fail('INCOMPATIBLE_SCHEMA', 'Mutation owner receipt is not typed.');
-  const journalRef = ref(result.journal_ref, 'journal_ref');
-  const terminalRef = ref(result.terminal_ref, 'terminal_ref');
-  if (!exact(result.stage, ['stage_id', 'remaining_ms'])) fail('INCOMPATIBLE_SCHEMA', 'Mutation stage is not exact.');
-  text(result.stage.stage_id, 'stage_id', 128); positive(result.stage.remaining_ms, 'remaining_ms');
-  const stage = input.stages?.begin({ stage_id: result.stage.stage_id, remaining_ms: result.stage.remaining_ms, journal_ref: journalRef });
-  if (!stage || stage.status !== 'StageGranted' || stage.permit.complete().status !== 'Completed')
-    fail('AUTHORITY_RETIRING', 'Mutation stage was not granted and completed.');
-  return baseReceipt(input, result.outcome, canonical({ route: parsed.name, operation_id: input.operation_id,
-    journal_ref: journalRef, terminal_ref: terminalRef }), journalRef);
+  fail('CAPABILITY_UNAVAILABLE', 'Mutation owner integration is unavailable.');
 }
 
-export function decodeBusinessRequest(request) {
+export function decodeBusinessRequest(request, policy) {
+  policy = checkedPolicy(policy);
   if (!exact(request, ['kind', 'operation_key', 'payload_json', 'payload_sha256', 'expected_snapshot_revision', 'route', 'scope', 'deadline']))
     fail('INCOMPATIBLE_SCHEMA', 'Work request shape is not exact.');
   if (!['query', 'observation', 'mutation'].includes(request.kind)) fail('INCOMPATIBLE_SCHEMA', 'Invalid work kind.');
   if (!Number.isFinite(request.deadline) || request.deadline <= 0) fail('INCOMPATIBLE_SCHEMA', 'Invalid work deadline.');
-  const parsed = parsePayload(request);
+  if (request.kind === 'mutation') fail('CAPABILITY_UNAVAILABLE', 'Mutation owner integration is unavailable.');
+  const parsed = parsePayload(request, policy);
   if (!parsed.name.startsWith(`${request.kind}.`)) fail('INCOMPATIBLE_SCHEMA', 'Route kind mismatch.');
   return Object.freeze({ request: Object.freeze({ ...request }), ...parsed });
 }
 
-export function createBusinessExecuteAdapter({ query, observation, mutations = {} } = {}) {
-  if (typeof query !== 'function' || typeof observation !== 'function' || !object(mutations))
-    throw new TypeError('Explicit business owner adapters required.');
+export function createBusinessExecuteAdapter(options) {
+  if (!exact(options, ['query', 'observation', 'policy']) || typeof options.query !== 'function' || typeof options.observation !== 'function')
+    throw new TypeError('Explicit query/observation owners and policy required; mutations are closed.');
+  const policy = checkedPolicy(options.policy), { query, observation } = options;
   return async input => {
-    if (!object(input) || !exact(input, ['project_identity', 'binding', 'operation_id', 'request', 'deadline', 'challenge', 'stages']))
+    if (!exact(input, ['project_identity', 'binding', 'operation_id', 'request', 'deadline', 'challenge', 'stages']))
       fail('INCOMPATIBLE_SCHEMA', 'Execution input is not exact.');
-    const parsed = decodeBusinessRequest(input.request);
-    if (input.deadline !== input.request.deadline || !Number.isFinite(input.deadline) || input.deadline <= 0)
-      fail('STALE_OPERATION', 'Original deadline must be preserved.');
-    const owner = parsed.name.startsWith('query.') ? query : parsed.name === 'observation.integration'
-      ? observation : mutations[parsed.name];
-    if (typeof owner !== 'function') fail('CAPABILITY_UNAVAILABLE', `No owner adapter for ${parsed.name}.`);
-    const result = await owner({ project_identity: input.project_identity, binding: input.binding,
-      operation_id: input.operation_id, route: parsed.name, payload: parsed.payload,
-      deadline: input.deadline, challenge: input.challenge, stages: input.stages });
-    return ownerResult(input, parsed, result);
+    const parsed = decodeBusinessRequest(input.request, policy);
+    if (input.deadline !== input.request.deadline) fail('STALE_OPERATION', 'Original deadline must be preserved.');
+    const expected = Object.freeze({ project_identity: input.project_identity, binding: structuredClone(input.binding),
+      operation_id: input.operation_id, challenge: input.challenge });
+    const result = await (parsed.name.startsWith('query.') ? query : observation)({ ...expected,
+      binding: structuredClone(expected.binding), route: parsed.name, payload: parsed.payload, deadline: input.deadline });
+    const receipt = ownerResult(expected, parsed, result, policy);
+    if (Buffer.byteLength(receipt.result_json) > policy.maxResultBytes) fail('RESPONSE_TOO_LARGE', 'Encoded result exceeds policy.');
+    return receipt;
   };
 }
 
@@ -155,12 +160,13 @@ const bridgeId = () => crypto.randomBytes(16).toString('hex');
 // session request and opaque credential; this bridge owns only bounded
 // membership handles and delegates work/heartbeat/close to the one admission
 // owner. It does not create a second queue, operation history, or deadline.
-export function createBusinessSessionBridge({ workAdmission, sessionRequest, credential, maxMemberships = 256 } = {}) {
+export function createBusinessSessionBridge({ workAdmission, sessionRequest, credential, maxMemberships } = {}) {
   if (!workAdmission || typeof workAdmission.attach !== 'function' || typeof sessionRequest !== 'function'
-      || !Number.isSafeInteger(maxMemberships) || maxMemberships <= 0 || maxMemberships > 4096)
+      || !Number.isSafeInteger(maxMemberships) || maxMemberships <= 0)
     throw new TypeError('WorkAdmission, session request factory and finite membership cap required.');
   let closed = false;
   let session = null;
+  let opening = null, pendingSubmissions = 0;
   const memberships = new Map();
   const close = () => {
     if (closed) return { status: 'Closed' };
@@ -170,29 +176,38 @@ export function createBusinessSessionBridge({ workAdmission, sessionRequest, cre
     session = null;
     return { status: 'Closed' };
   };
-  const open = async options => {
-    if (closed) return { status: 'Closed' };
-    if (session) return { status: 'Attached', bridge: api };
-    const result = await workAdmission.attach(sessionRequest(), credential, options);
-    if (result.status !== 'Attached' || !result.session) return result;
-    session = result.session;
-    return { status: 'Attached', bridge: api };
+  const open = options => {
+    if (closed) return Promise.resolve({ status: 'Closed' });
+    if (session) return Promise.resolve({ status: 'Attached', bridge: api });
+    if (opening) return opening;
+    opening = Promise.resolve().then(() => closed ? { status: 'Closed' }
+      : workAdmission.attach(sessionRequest(), credential, options)).then(result => {
+      if (closed) { if (result.status === 'Attached') result.session.detach(); return { status: 'Closed' }; }
+      if (result.status !== 'Attached') return result;
+      session = result.session;
+      return { status: 'Attached', bridge: api };
+    }).finally(() => { opening = null; });
+    return opening;
   };
   const submit = async (request, options) => {
     if (closed || !session) return { status: 'Closed' };
-    if (memberships.size >= maxMemberships) return { status: 'Busy', reason: 'BUSY' };
-    const result = await session.submit(request, options);
-    if (!result?.operation || typeof result.operation.wait !== 'function' || typeof result.operation.cancel !== 'function') return result;
-    const description = result.operation.description?.();
-    const membership_id = bridgeId();
-    memberships.set(membership_id, result.operation);
-    return { status: result.status, operation_id: description?.operation_id ?? null, membership_id };
+    if (memberships.size + pendingSubmissions >= maxMemberships) return { status: 'Busy', reason: 'BUSY' };
+    pendingSubmissions++;
+    try {
+      const result = await session.submit(request, options);
+      if (closed) { result?.operation?.cancel(); return { status: 'Closed' }; }
+      if (!result?.operation) return result;
+      const membership_id = bridgeId();
+      memberships.set(membership_id, result.operation);
+      return { status: result.status, operation_id: result.operation.description().operation_id, membership_id };
+    } finally { pendingSubmissions--; }
   };
   const wait = async (membership_id, options) => {
     if (closed || !session) return { status: 'Closed' };
     const operation = memberships.get(membership_id);
     if (!operation) return { status: 'Rejected', reason: 'BINDING_CONFLICT' };
     const result = await operation.wait(options);
+    if (closed) return { status: 'Closed' };
     if (result?.status === 'Completed' || result?.status === 'Failed') memberships.delete(membership_id);
     return result;
   };
@@ -208,6 +223,6 @@ export function createBusinessSessionBridge({ workAdmission, sessionRequest, cre
     return session.heartbeat(request, nextCredential, options);
   };
   const api = Object.freeze({ open, submit, wait, cancel, heartbeat, close,
-    get resources() { return Object.freeze({ memberships: memberships.size, attached: Boolean(session), closed }); } });
+    get resources() { return Object.freeze({ memberships: memberships.size, pendingSubmissions, attaching: Boolean(opening), attached: Boolean(session), closed }); } });
   return api;
 }

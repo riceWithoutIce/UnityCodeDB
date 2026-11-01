@@ -1,5 +1,5 @@
 {
-  "status": "STABLE_ADAPTER_SNAPSHOT",
+  "status": "HISTORICAL_SUPERSEDED_AFTER_FOUR_FINDINGS",
   "baseline_head": "dc48b60fc9b3e50f2a56a5c727a03188f6ea7ae4",
   "files": [
     {
@@ -15,5 +15,9 @@
       "sha256": "ca86a71bde2c0180035f86984ba832b10336596f25c2c31e6771fe65d70330ea"
     }
   ],
-  "legacy_route_fixture_in_test": "query.references is present only as a negative rejection case; it is absent from the production route registry."
+  "legacy_route_fixture_in_test": "query.references is present only as a negative rejection case; it is absent from the production route registry.",
+  "historical_status": "STABLE_ADAPTER_SNAPSHOT",
+  "historical_record_commit": "bdf2af9cc8aab1c5d2b74bc029a6d3359bdc0e6e",
+  "superseded_by": "ADAPTER-REPAIR-SNAPSHOT.json",
+  "warning": "Original checks/hashes retained as historical. Premature clean-review claim withdrawn; use repair records for current source and evidence."
 }
