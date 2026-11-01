@@ -6,8 +6,8 @@ import { projectBudget, exact } from './codedb-session-resource-budget.mjs';
 import { SessionLifecycle } from './codedb-session-lifecycle.mjs';
 import { gateIdentity, validateDefinition, canonical, equal, parseStrictBytes, hashBytes } from './codedb-session-contract.mjs';
 
-export const ROUTES = Object.freeze(['query.find', 'query.references', 'query.symbols', 'observation.integration',
-  'mutation.install', 'mutation.repair', 'mutation.upgrade', 'mutation.uninstall']);
+export const ROUTES = Object.freeze(['query.find', 'query.search', 'query.text_search', 'query.read', 'query.context',
+  'observation.integration', 'mutation.install', 'mutation.repair', 'mutation.upgrade', 'mutation.uninstall']);
 const requestKeys = ['kind', 'operation_key', 'payload_json', 'payload_sha256', 'expected_snapshot_revision', 'route', 'scope', 'deadline'];
 const sessionKeys = ['project_identity', 'binding', 'role', 'lease_deadline', 'lease_observed_at', 'recover_drain_id'];
 const rejected = reason => ({ status: reason === 'BUSY' ? 'Busy' : reason === 'OPERATION_CONFLICT' ? 'Conflict' : 'Rejected', reason });

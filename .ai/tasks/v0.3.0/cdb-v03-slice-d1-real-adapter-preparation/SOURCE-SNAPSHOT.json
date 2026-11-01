@@ -1,0 +1,19 @@
+{
+  "status": "STABLE_ADAPTER_SNAPSHOT",
+  "baseline_head": "dc48b60fc9b3e50f2a56a5c727a03188f6ea7ae4",
+  "files": [
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-session-work-admission.mjs",
+      "sha256": "caa9d218d3565072ff97bfc35a78ec155dcc8f2e7ceee996880cc82b16889d7e"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-session-business-adapter.mjs",
+      "sha256": "3c442f1b8d215eb757f79148af03fcdde454aaece60e6b43ea5508f537bb886a"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests~/test-codedb-session-business-adapter.mjs",
+      "sha256": "ca86a71bde2c0180035f86984ba832b10336596f25c2c31e6771fe65d70330ea"
+    }
+  ],
+  "legacy_route_fixture_in_test": "query.references is present only as a negative rejection case; it is absent from the production route registry."
+}

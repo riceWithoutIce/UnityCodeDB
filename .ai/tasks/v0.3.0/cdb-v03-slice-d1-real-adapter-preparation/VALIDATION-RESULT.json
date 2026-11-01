@@ -1,0 +1,18 @@
+{
+  "status": "ADAPTER_SEAM_PASS",
+  "baseline_head": "dc48b60fc9b3e50f2a56a5c727a03188f6ea7ae4",
+  "checks": [
+    { "name": "business_adapter", "command": "node com.rice.ai-codedb/Tests~/test-codedb-session-business-adapter.mjs", "status": "PASS" },
+    { "name": "d0_work_admission", "command": "node com.rice.ai-codedb/Tests~/test-codedb-session-work-admission.mjs", "status": "PASS", "passed": 22, "failed": 0 },
+    { "name": "host_contract_offline", "command": "node com.rice.ai-codedb/Tests~/test-codedb-session-host-contract.mjs", "status": "PASS", "passed": 11, "failed": 0 },
+    { "name": "host_transport_offline", "command": "node com.rice.ai-codedb/Tests~/test-codedb-session-host-transport-offline.mjs", "status": "PASS", "passed": 14, "failed": 0 },
+    { "name": "syntax", "status": "PASS" },
+    { "name": "diff_check", "status": "PASS" }
+  ],
+  "not_run": [
+    "Unity", "MCP", "Provider", "Coordinator", "real credential issuer", "real authority/source/worker",
+    "host work wire integration", "cross-process original deadline", "journal persistence", "process exit",
+    "Package", "consumer cutover", "performance", "release"
+  ],
+  "historical_guard": "A generic invocation of the fixed d1-ipc-03 harness was rejected by its run-id guard and was not retried or reused."
+}
