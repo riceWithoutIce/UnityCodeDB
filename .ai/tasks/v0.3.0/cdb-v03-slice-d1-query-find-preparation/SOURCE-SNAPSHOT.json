@@ -57,6 +57,10 @@
     {
       "path": "G1-G4-DECISION.md",
       "sha256": "bcb277936212875e1eadaa85dd132426107a1e47e1c7ed287a71d8ca4b1a07c6"
+    },
+    {
+      "path": "IMPLEMENTATION-OPERATION-CARD.md",
+      "sha256": "5621642af35eafefdaac4abfbe40b1b18ac490873f73d52c61933c65ee717b36"
     }
   ],
   "pending_design_choices": [],
@@ -80,11 +84,12 @@
     "Q2": "original WorkAdmission deadline controls delivery; unresolved Provider work retains occupancy until real settle",
     "Q3": "authorize each membership independently; share only equivalent project/scope visibility; recheck delivery"
   },
-  "implementation_status": "NOT_STARTED",
+  "implementation_status": "DESIGN_READY_SOURCE_IMPLEMENTATION_NOT_AUTHORIZED",
   "frozen_gate_choices": [
     "G1 unique host composition entry",
     "G2 provider settle state machine",
     "G3 per-membership authorization and sharing equivalence",
     "G4 query.find capability matrix"
-  ]
+  ],
+  "implementation_card": "IMPLEMENTATION-OPERATION-CARD.md"
 }
