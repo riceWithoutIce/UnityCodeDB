@@ -1,0 +1,76 @@
+{
+  "status": "READ_ONLY_PREPARATION_SOURCE_ANCHORS",
+  "baseline_head": "4668424e04d16f9a12fef15d81ea5ca64c21000c",
+  "generated_at": "2026-11-01T14:48:10.073Z",
+  "hash_domain": "local filesystem bytes before any line ending conversion",
+  "files": [
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-session-business-adapter.mjs",
+      "sha256": "a88184723d1f1058081db2ae45171c2f9b22968735cee50e6e23861cda2bc8ea"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-session-work-admission.mjs",
+      "sha256": "caa9d218d3565072ff97bfc35a78ec155dcc8f2e7ceee996880cc82b16889d7e"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-session-host-contract.mjs",
+      "sha256": "e9af97efd9e24494f18a8c68773a621453a2582939678b2fca562297806692dd"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-session-host-transport.mjs",
+      "sha256": "083493d13f5467de66b76cfdc8cbd88f474dba4f7bfc51f783524b35dc8c48a6"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/wrapper/codedb-project-instance-worker.mjs",
+      "sha256": "3401b5bd3d25ee67e10b7aa35c47621fd9f036331961b5e004cba69ea9949ccf"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/Generations/poc.52/coordinator/codedb-watch-coordinator.mjs",
+      "sha256": "6db2594259dc0ffdfbb6876f7b71bed41f2010785e9d8365cdb4da19a4b03567"
+    },
+    {
+      "path": "com.rice.ai-codedb/Payload~/payload-manifest.json",
+      "sha256": "e8da93a6df9043be27ac0a450455aff770fef8eb7b49f2c981debe429c3d43c7"
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "a3d9856e9269998b7ad8660da1c6fd13a4e394678bfb1da2c6759f46bd2d660a"
+    }
+  ],
+  "documents": [
+    {
+      "path": "TASK-CARD.md",
+      "sha256": "0e2bc9a1f663bddf873b8a1fe3da5bb92482fd90e9cc109a7a9312b79a94a77a"
+    },
+    {
+      "path": "OWNER-PLACEMENT-SCREENING.md",
+      "sha256": "cdca44ddc1de066130cb2c6b6752c5b5bcf390dcfc3a6cbd2ab69b22b37b2362"
+    },
+    {
+      "path": "Q1-Q3-DECISION.md",
+      "sha256": "a9ffd0ae95d8a1b58bc210200369ee319a40593213f75b032d6148da7778f30d"
+    }
+  ],
+  "pending_design_choices": [],
+  "scope": "planning only, no source implementation or POC",
+  "not_run": [
+    "Unity",
+    "MCP",
+    "Provider",
+    "Coordinator",
+    "IPC",
+    "real business owner",
+    "cross-process deadline / R1",
+    "Package",
+    "consumer cutover",
+    "performance",
+    "release"
+  ],
+  "generated_at_client_date": "2026-11-02 Asia/Shanghai",
+  "frozen_design_choices": {
+    "Q1": "query owner and WorkAdmission share one Node host; project Provider is host-owned and shared",
+    "Q2": "original WorkAdmission deadline controls delivery; unresolved Provider work retains occupancy until real settle",
+    "Q3": "authorize each membership independently; share only equivalent project/scope visibility; recheck delivery"
+  },
+  "implementation_status": "NOT_STARTED"
+}
