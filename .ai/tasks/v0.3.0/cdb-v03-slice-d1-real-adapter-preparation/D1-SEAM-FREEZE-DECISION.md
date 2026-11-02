@@ -86,3 +86,9 @@ timeout 都不能替代 `process_exit`；外部 Unity、MCP 或用户进程不�
 membership 生命周期和对应纯内存测试；真实 transport、Provider、Coordinator、Unity、
 MCP、Package、消费者和 mutation 仍关闭。离线实现完成后必须生成稳定 source snapshot，
 再由独立只读复核检查本冻结的 seam 与紧邻回归。
+
+当前工作树中的 `createBusinessSessionBridge` 已落在
+`codedb-session-business-adapter.mjs`，并由 business adapter 17/17 测试覆盖；其中
+membership 的 attach、submit、wait、cancel、close 和容量边界均沿用唯一
+`WorkAdmission`。因此下一步不再重复创建第二个 session owner，重点转为把这份离线
+seam 的 exact 结果记录和稳定快照与本冻结决定对齐。
