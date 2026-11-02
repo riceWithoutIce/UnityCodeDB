@@ -49,6 +49,14 @@
     {
       "path": "Q1-Q3-DECISION.md",
       "sha256": "a9ffd0ae95d8a1b58bc210200369ee319a40593213f75b032d6148da7778f30d"
+    },
+    {
+      "path": "GATE-CLOSURE-CHECKLIST.md",
+      "sha256": "cd28997e61d0de3e1e16439019ffa25649f8704b7e4a433619be49ffaa6bb5f2"
+    },
+    {
+      "path": "G1-G4-DECISION.md",
+      "sha256": "bcb277936212875e1eadaa85dd132426107a1e47e1c7ed287a71d8ca4b1a07c6"
     }
   ],
   "pending_design_choices": [],
@@ -72,5 +80,11 @@
     "Q2": "original WorkAdmission deadline controls delivery; unresolved Provider work retains occupancy until real settle",
     "Q3": "authorize each membership independently; share only equivalent project/scope visibility; recheck delivery"
   },
-  "implementation_status": "NOT_STARTED"
+  "implementation_status": "NOT_STARTED",
+  "frozen_gate_choices": [
+    "G1 unique host composition entry",
+    "G2 provider settle state machine",
+    "G3 per-membership authorization and sharing equivalence",
+    "G4 query.find capability matrix"
+  ]
 }
