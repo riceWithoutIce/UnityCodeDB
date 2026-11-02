@@ -140,17 +140,27 @@ export function createBusinessExecuteAdapter(options) {
     throw new TypeError('Explicit query/observation owners and policy required; mutations are closed.');
   const policy = checkedPolicy(options.policy), { query, observation } = options;
   return async input => {
-    if (!exact(input, ['project_identity', 'binding', 'operation_id', 'request', 'deadline', 'challenge', 'stages']))
+    if (!exact(input, ['project_identity', 'binding', 'operation_id', 'request', 'deadline', 'challenge', 'principal', 'scope', 'stages']))
       fail('INCOMPATIBLE_SCHEMA', 'Execution input is not exact.');
     const parsed = decodeBusinessRequest(input.request, policy);
     if (input.deadline !== input.request.deadline) fail('STALE_OPERATION', 'Original deadline must be preserved.');
+    if (input.scope !== input.request.scope || typeof input.scope !== 'string' || input.scope.length === 0
+        || !object(input.principal)) fail('BINDING_CONFLICT', 'Authorized owner scope is not bound to the request.');
     const expected = Object.freeze({ project_identity: input.project_identity, binding: structuredClone(input.binding),
-      operation_id: input.operation_id, challenge: input.challenge });
-    const result = await (parsed.name.startsWith('query.') ? query : observation)({ ...expected,
-      binding: structuredClone(expected.binding), route: parsed.name, payload: parsed.payload, deadline: input.deadline });
-    const receipt = ownerResult(expected, parsed, result, policy);
-    if (Buffer.byteLength(receipt.result_json) > policy.maxResultBytes) fail('RESPONSE_TOO_LARGE', 'Encoded result exceeds policy.');
-    return receipt;
+      operation_id: input.operation_id, challenge: input.challenge, principal: structuredClone(input.principal), scope: input.scope });
+    const controller = new AbortController();
+    const remaining = input.deadline - performance.now();
+    if (remaining <= 0) fail('STALE_OPERATION', 'Original deadline has expired.');
+    const timer = setTimeout(() => controller.abort(), remaining); timer.unref?.();
+    try {
+      const result = await (parsed.name.startsWith('query.') ? query : observation)({ ...expected,
+        binding: structuredClone(expected.binding), principal: structuredClone(expected.principal), route: parsed.name,
+        scope: expected.scope, payload: parsed.payload, deadline: input.deadline, signal: controller.signal });
+      if (performance.now() >= input.deadline) fail('STALE_OPERATION', 'Late owner result is not deliverable.');
+      const receipt = ownerResult(expected, parsed, result, policy);
+      if (Buffer.byteLength(receipt.result_json) > policy.maxResultBytes) fail('RESPONSE_TOO_LARGE', 'Encoded result exceeds policy.');
+      return receipt;
+    } finally { clearTimeout(timer); }
   };
 }
 

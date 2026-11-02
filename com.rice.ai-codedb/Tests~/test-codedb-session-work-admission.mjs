@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { SessionAuthority } from '../Tools~/codedb-session-authority.mjs';
 import { WorkAdmission, ROUTES } from '../Tools~/codedb-session-work-admission.mjs';
+import { createQueryFindHost } from '../Tools~/codedb-session-query-find-owner.mjs';
 import { SnapshotChannel } from '../Tools~/codedb-session-snapshot-channel.mjs';
 import { projectBudget, validatePolicy, POLICY_KEYS } from '../Tools~/codedb-session-resource-budget.mjs';
 import { canonical, hashBytes, locateProject, parseDocument } from '../Tools~/codedb-session-contract.mjs';
@@ -51,7 +52,7 @@ async function setup(name, overrides = {}) {
     },
     async authorize(x) { c.authorizeCount++; if (c.authorizeGate) await c.authorizeGate.promise;
       return { project_identity: c.loc.project_identity, binding, request: x.request, challenge: x.challenge, principal: x.principal,
-        allowed: !c.deniedKeys?.has(x.request.operation_key) }; },
+        allowed: !c.deniedKeys?.has(x.request.operation_key), sharing_key: c.sharingKeys?.get(x.request.operation_key) ?? 'fixture.shared' }; },
     async execute(x) { c.executeCount++; if (c.executeOverride) return c.executeOverride(x);
       if (c.workGate) await c.workGate.promise;
       return { project_identity: c.loc.project_identity, binding, operation_id: x.operation_id, challenge: x.challenge,
@@ -60,7 +61,22 @@ async function setup(name, overrides = {}) {
       return { project_identity: c.loc.project_identity, binding, drain_id: x.drain_id, challenge: x.challenge, service_quiesced: true, journal_refs: [] }; },
     controlEvidence: c.token, ...(overrides.adapters ?? {})
   };
-  c.adapters = adapters; c.manager = new WorkAdmission({ authority: c.a, policy: p, adapters }); contexts.push(c); return c;
+  c.adapters = adapters;
+  if (overrides.queryFind) {
+    c.providerMessages = [];
+    const { execute, ...hostAdapters } = adapters;
+    c.hostOptions = { authority: c.a,
+      provider: { subscribe: e => { c.providerEvents = e; }, send: message => { c.providerMessages.push(JSON.parse(message)); } },
+      providerPolicy: { maxPending: 2, maxRequestBytes: 4096, maxResponseBytes: 4096, maxPendingBytes: 16384 },
+      workPolicy: p,
+      businessPolicy: { maxQueryBytes: 32, maxGlobBytes: 64, maxPathBytes: 64, maxLanguageBytes: 16, maxQueryResults: 4,
+        maxContextSections: 2, maxReadLines: 3, maxTextResultBytes: 256, maxSourceRefs: 2, maxResultBytes: 1024 },
+      capabilities: { maxLimit: 4, languages: [], pathGlob: false, regex: false, terminalResponseIsSettlement: true },
+      scope: 'fixture.scope', adapters: hostAdapters };
+    c.host = createQueryFindHost(c.hostOptions);
+    c.manager = c.host.admission;
+  } else c.manager = new WorkAdmission({ authority: c.a, policy: p, adapters });
+  contexts.push(c); return c;
 }
 function sessionRequest(c, role = 'MCP', recover = null, leaseMs = 950) {
   return { project_identity: c.loc.project_identity, binding: structuredClone(binding), role,
@@ -365,13 +381,84 @@ await test('joined caller retains its earlier original deadline without shorteni
   evidence(c, 'joined caller original deadline isolated from shared flight');
 });
 
+await test('query find integrated host shares one fake Provider dispatch across separately authorized memberships', async () => {
+  const c = await setup('query-find-host', { queryFind: true }); await attach(c, 'Editor');
+  assert.throws(() => createQueryFindHost(c.hostOptions), /already claimed/);
+  const a = await attach(c), b = await attach(c);
+  const payload_json = canonical({ query: 'q', path_glob: null, limit: 1, language: null, regex: false });
+  const request = work(c, 'query.host.a', 'query', { payload_json, payload_sha256: hashBytes(Buffer.from(payload_json)) });
+  const one = accepts(a.submit(request)), two = accepts(b.submit({ ...request, operation_key: 'query.host.b' }));
+  const result = two.wait(); await until(() => c.providerMessages.length === 1);
+  assert.equal(c.manager.resources.projectInflight, 1); one.cancel();
+  c.providerEvents.terminal({ request_id: c.providerMessages[0].request_id, text: 'real-shaped synthetic hit', outcome: 'Completed' });
+  const received = await result; assert.equal(received.status, 'Completed');
+  assert.equal(JSON.parse(received.result_json).completeness, 'Unknown');
+  assert.equal(c.providerMessages.length, 1); assert.equal(c.host.resources.pending, 0);
+  assert(c.authorizeCount >= 3, 'independent authorizations and delivery');
+  c.host.close(); await c.host.quiesced; assert.equal(c.host.resources.processExited, false);
+  c.providerEvents.processExited({ code: 0, signal: null }); await c.host.processExited;
+});
+
+await test('query find timeout and communication loss retain actual host admission until held process exits', async () => {
+  const c = await setup('query-find-timeout', { queryFind: true }); await attach(c, 'Editor'); const m = await attach(c);
+  const payload_json = canonical({ query: 'q', path_glob: null, limit: 1, language: null, regex: false });
+  const op = accepts(m.submit(work(c, 'query.timeout', 'query', { payload_json, payload_sha256: hashBytes(Buffer.from(payload_json)), deadline: performance.now() + 65 })));
+  await until(() => c.providerMessages.length === 1); c.providerEvents.communicationLost();
+  const result = await op.wait(); assert(['DeadlineExceeded', 'Failed'].includes(result.status));
+  assert.equal(c.manager.resources.projectInflight, 1); assert.equal(c.host.resources.pending, 1);
+  c.host.close(); assert.equal(c.manager.resources.projectInflight, 1);
+  c.providerEvents.processExited({ code: 1, signal: null });
+  await until(() => c.manager.resources.projectInflight === 0); await c.host.quiesced;
+  assert.equal(c.host.resources.retainedBytes, 0); assert.equal((await op.wait()).status, 'Closed');
+});
+
+await test('different authorization sharing keys never execute or deliver another membership scope', async () => {
+  const c = await setup('sharing-keys'); await attach(c, 'Editor'); const a = await attach(c), b = await attach(c);
+  c.workGate = deferred(); c.sharingKeys = new Map([['share.a', 'visibility.a'], ['share.b', 'visibility.b']]);
+  let execution;
+  c.executeOverride = async x => { execution = x; await c.workGate.promise; return {
+    project_identity: c.loc.project_identity, binding, operation_id: x.operation_id, challenge: x.challenge,
+    outcome: 'Completed', result_json: canonical({ shared: true }), journal_ref: null }; };
+  const request = work(c, 'share.a'), one = accepts(a.submit(request)); await until(() => c.executeCount === 1);
+  const other = accepts(b.submit({ ...request, operation_key: 'share.b' }));
+  rejects(await other.wait(), 'PERMISSION_DENIED');
+  assert.deepEqual(execution.principal, { sharing_key: 'visibility.a' });
+  assert.equal(execution.scope, request.scope); assert.equal(c.executeCount, 1);
+  c.workGate.resolve(); assert.equal((await one.wait()).status, 'Completed');
+  rejects(await accepts(b.submit({ ...request, operation_key: 'share.b' })).wait(), 'PERMISSION_DENIED');
+});
+
+await test('revocation between execution authorization and result delivery rejects success including same handle replay', async () => {
+  const c = await setup('delivery-revocation'); await attach(c, 'Editor'); const m = await attach(c); c.workGate = deferred();
+  const op = accepts(m.submit(work(c, 'revoke'))); await until(() => c.executeCount === 1); const pending = op.wait();
+  c.deniedKeys = new Set(['revoke']); c.workGate.resolve(); rejects(await pending, 'PERMISSION_DENIED');
+  rejects(await op.wait(), 'PERMISSION_DENIED');
+  m.detach(); assert.equal(op.cancel().status, 'Closed');
+});
+
+await test('missing malformed and changed authorization sharing keys fail closed without legacy defaults', async () => {
+  for (const sharing_key of [undefined, '', 'bad key', 'x'.repeat(129)]) {
+    const c = await setup('missing-key-' + id(), { adapters: { async authorize(x) {
+      return { project_identity: c.loc.project_identity, binding, request: x.request, principal: x.principal,
+        challenge: x.challenge, allowed: true, ...(sharing_key === undefined ? {} : { sharing_key }) };
+    } } });
+    await attach(c, 'Editor'); const m = await attach(c), op = accepts(m.submit(work(c, 'invalid.key')));
+    rejects(await op.wait(), 'PERMISSION_DENIED'); assert.equal(c.executeCount, 0);
+  }
+});
+
 for (const c of contexts) {
+  c.providerEvents?.processExited({ code: 0, signal: null });
   for (const key of ['authGate', 'authorizeGate', 'workGate', 'stopGate']) c[key]?.resolve(); for (const release of c.releases) release();
   c.manager.close();
 }
 await delay(650);
-for (const c of contexts) { try { await c.a.dispose(); } catch (e) { results.push({ name: 'fixture cleanup', status: 'FAIL', error: e.stack }); } }
+const cleanup = [];
+for (const c of contexts) {
+  try { await c.a.dispose(); cleanup.push({ root: c.root, status: 'PASS' }); }
+  catch (e) { cleanup.push({ name: 'fixture cleanup', status: 'FAIL', root: c.root, manager: c.manager.resources, error: e.stack }); }
+}
 fs.writeFileSync(path.join(output, 'policy-coverage.json'), JSON.stringify({ fixture: policy, fields: POLICY_KEYS.length, covered: [...covered].sort(), missing: POLICY_KEYS.filter(k => !covered.has(k)), traces }, null, 2));
-fs.writeFileSync(path.join(output, 'result.json'), JSON.stringify({ evidence: 'D0_SOURCE_ISOLATED_ONLY', selection, environment: { node: process.version, platform: process.platform, arch: process.arch }, results }, null, 2));
-console.log(JSON.stringify({ output, passed: results.filter(r => r.status === 'PASS').length, failed: results.filter(r => r.status === 'FAIL'), skipped: results.filter(r => r.status === 'SKIPPED').length, missing_policy: POLICY_KEYS.filter(k => !covered.has(k)) }, null, 2));
-if (results.some(r => r.status === 'FAIL')) process.exitCode = 1;
+fs.writeFileSync(path.join(output, 'result.json'), JSON.stringify({ evidence: 'D0_SOURCE_ISOLATED_ONLY', selection, environment: { node: process.version, platform: process.platform, arch: process.arch }, results, cleanup }, null, 2));
+console.log(JSON.stringify({ output, passed: results.filter(r => r.status === 'PASS').length, failed: results.filter(r => r.status === 'FAIL'), skipped: results.filter(r => r.status === 'SKIPPED').length, cleanup, missing_policy: POLICY_KEYS.filter(k => !covered.has(k)) }, null, 2));
+if (results.some(r => r.status === 'FAIL') || cleanup.some(r => r.status === 'FAIL')) process.exitCode = 1;

@@ -1,9 +1,10 @@
 # query.find 首片源码实施操作卡
 
-状态：`DESIGN_READY / SOURCE_IMPLEMENTATION_NOT_AUTHORIZED / REAL_PROVIDER_NOT_RUN`。
+状态：`OFFLINE_SOURCE_IMPLEMENTATION_AUTHORIZED / SOURCE_IMPLEMENTED_PENDING_REVIEW / REAL_PROVIDER_NOT_RUN`。
 
-本卡把已冻结的 Q1–Q3、G1–G4 转成首片源码实施的可审阅边界。它本身不授权实现；
-得到实施授权后仍需从本卡创建新源码快照和新 RunId。
+本卡把已冻结的 Q1–Q3、G1–G4 转成首片源码实施的可审阅边界。用户随后明确授权白名单内
+离线源码和假 Provider 测试；实现结果见 `OFFLINE-IMPLEMENTATION-RESULT.md`。
+RunId 为 `query-find-offline-01`，原基线和首轮失败证据保留。
 
 ## 目标链
 
@@ -59,8 +60,10 @@ deadline, principal, scope, signal
 
 ## G1 组合入口
 
-新增一个组合函数只接收已构造的 WorkAdmission、Provider port 和策略；组合函数创建一个
-query owner，并返回唯一 adapter execute 注入。构造测试必须证明同一 project identity
+组合入口具体落为 `createQueryFindHost`：先在同一个既有 authority 上构造唯一 Provider port
+和 query owner/execute，再将 execute 注入唯一 WorkAdmission。这样避免“先要 WorkAdmission、
+其构造又先要 execute”的依赖环；没有增加文件或第二 authority。单独 composition factory
+供纯内存测试和该入口使用。构造测试必须证明同一 authority 任期
 不会生成第二 Provider port、第二 WorkAdmission 或每 session owner。生命周期顺序必须是：
 停止接纳 → 等待 owner/Provider settle → 记录 service quiescence → 关闭自己持有的 Provider
 子进程并记录 process exit；外部 Unity/MCP 进程不由此函数终止。
@@ -115,5 +118,24 @@ Provider 运行需要 Unity/MCP 或外部进程副作用；出现 timeout 后提
 
 ## 实施前确认
 
-源码实施、假 Provider harness、真实 Provider、IPC、Unity/MCP 和 Package 均未授权；本卡只
-提供审阅对象。实施授权后必须先落盘新 source snapshot 和新 RunId，保留本卡及旧证据。
+用户已授权源码实施和假 Provider harness。真实 Provider、IPC、Unity/MCP、Package 仍未
+授权或运行。源码和测试现已固定在 `OFFLINE-IMPLEMENTATION-SNAPSHOT.json`，独立复核尚未运行。
+
+## 实现时收敛的 exact 细节
+
+- 对外 owner 回执保持原 exact 结构，不新增 principal/scope 字段；输入中的已授权 scope
+  在 adapter 和 query owner 核对，回执仍严格绑定 operation/challenge/project/binding/route。
+- authorize 回执 exact 为
+  `{project_identity,binding,request,challenge,principal,allowed,sharing_key}`；无旧字段兜底。
+  回调输入的 request/principal 是副本，challenge 保留同一 opaque 引用。
+- WorkAdmission 在授权成功前可返回 pending membership 句柄；只有 key 相等且独立授权通过
+  的 membership 才有执行/交付资格。不相等时拒绝该 membership，不另建查询、改键或自动重试。
+- execute 的 `principal` 具体是可信 owner 生成的 `{sharing_key}` 执行域；逐 membership 的真实
+  caller principal 留在 WorkAdmission 的授权路径，不传首个 caller 身份作为共享权限。
+- cancel 是当前 session 所持句柄的本地放弃权限，核对 session 未关闭及 route scope，只影响
+  自己 membership；不提供结果、不停共享执行、不提前释放真实占用。wait/结果交付重新调用
+  当前 authorizer；不以缓存 Allowed 直接发结果，交付授权沿用该次 wait 原始截止。
+- adapter 的 signal timer 直接由原绝对 deadline 派生，仅通知 deadline/abort，不 race 掉
+  execute promise，也不释放 Provider 占用。
+- `SessionAuthority.dispose()` 在固定本地预算内等待已入场的原 request/writer/session-gate
+  自然 settle；不得因 cleanup 竞争而取消、替换或重启 writer，预算耗尽仍明确失败。

@@ -6,7 +6,7 @@ import { createBusinessExecuteAdapter, createBusinessSessionBridge, decodeBusine
 // Explicit synthetic policy, not product defaults or measurements.
 const policy = Object.freeze({ maxQueryBytes: 32, maxGlobBytes: 64, maxPathBytes: 64, maxLanguageBytes: 16,
   maxQueryResults: 4, maxContextSections: 2, maxReadLines: 3, maxTextResultBytes: 256, maxSourceRefs: 2, maxResultBytes: 1024 });
-const binding = { owner_epoch: 'b'.repeat(32) }, identity = 'sha256:' + 'c'.repeat(64);
+const binding = { owner_epoch: 'b'.repeat(32) }, identity = 'sha256:' + 'c'.repeat(64), principal = { user: 'fixture' };
 const ref = n => ({ relative_path: 'contracts/' + n + '.json', revision: 1, sha256: 'a'.repeat(64) });
 const search = { query: 'needle', path_glob: null, limit: 1, language: null, regex: false };
 const deferred = () => { let resolve, reject; const promise = new Promise((a, b) => { resolve = a; reject = b; }); return { promise, resolve, reject }; };
@@ -16,8 +16,8 @@ function work(route = 'query.find', payload = search) {
     payload_json, payload_sha256: hashBytes(Buffer.from(payload_json)), expected_snapshot_revision: 1, deadline: 999999 };
 }
 function input(request = work(), changes = {}) {
-  return { project_identity: identity, binding, operation_id: 'operation-1', challenge: {}, request,
-    deadline: request.deadline, stages: { begin() { throw new Error('stage must stay unavailable'); } }, ...changes };
+  return { project_identity: identity, binding, operation_id: 'operation-1', challenge: {}, principal, scope: request.scope,
+    request, deadline: request.deadline, stages: { begin() { throw new Error('stage must stay unavailable'); } }, ...changes };
 }
 function receipt(r, changes = {}) {
   return { project_identity: r.project_identity, binding: r.binding, operation_id: r.operation_id,
@@ -187,4 +187,17 @@ test('aliases and changed original deadline still reject; owner receives no stag
   assert.throws(() => decodeBusinessRequest(work('query.find', { ...search, pattern: 'alias' }), policy));
   await assert.rejects(adapter()(input(work(), { deadline: 999998 })), e => e.code === 'STALE_OPERATION');
   await adapter({ query: async r => { assert.equal('stages' in r, false); return receipt(r); } })(input());
+});
+
+test('authorized scope is bound to request and copied shared execution principal reaches owner without stages', async () => {
+  let calls = 0;
+  const execute = adapter({ query: async r => {
+    calls++; assert.equal(r.scope, 'project'); assert.deepEqual(r.principal, { sharing_key: 'scope.read' });
+    assert(r.signal instanceof AbortSignal); assert.equal('stages' in r, false);
+    r.principal.sharing_key = 'changed'; return receipt(r);
+  } });
+  const i = input(work(), { principal: { sharing_key: 'scope.read' } });
+  await execute(i); assert.equal(i.principal.sharing_key, 'scope.read');
+  await assert.rejects(execute(input(work(), { scope: 'outside' })), e => e.code === 'BINDING_CONFLICT');
+  assert.equal(calls, 1);
 });

@@ -96,6 +96,16 @@ export class WorkAdmission {
       && new Set(receipt.scopes).size === receipt.scopes.length && receipt.scopes.every(s => ROUTES.includes(s))
       && (request.role === 'Editor' || receipt.coordinator_fact_ref === null);
   }
+  #validAuthorization(r, request, principal, challenge, sharingKey = null) {
+    return exact(r, ['project_identity', 'binding', 'request', 'challenge', 'principal', 'allowed', 'sharing_key'])
+      && r.project_identity === this.#authority.location.project_identity && equal(r.binding, this.#authority.binding)
+      && equal(r.request, request) && r.challenge === challenge && equal(r.principal, principal) && r.allowed === true
+      && typeof r.sharing_key === 'string' && /^[A-Za-z0-9._:-]{1,128}$/.test(r.sharing_key)
+      && (sharingKey === null || r.sharing_key === sharingKey);
+  }
+  #authorization(request, principal, challenge) {
+    return this.#adapters.authorize({ request: structuredClone(request), principal: structuredClone(principal), challenge });
+  }
   async #authenticate(request, credential, options, session = null) {
     const control = this.#control(options, session); const local = this.#local(control); if (local) return local;
     let captured;
@@ -221,7 +231,7 @@ export class WorkAdmission {
       if (!project || !classSlot) { retention.release(); project?.release(); classSlot?.release(); return rejected('BUSY'); }
       flight = { id: id(), request, shareKey, deadline: request.deadline, originalDeadline: request.deadline,
         state: activeNow ? 'Admitted' : 'Queued', project, classSlot, records: new Set(), clients: new Set(),
-        timer: null, stage: null, drained: false, finished: false, result: null, reason: null, activeNow };
+        timer: null, stage: null, drained: false, finished: false, result: null, reason: null, activeNow, sharingKey: null };
     }
     clientSlot = this.#budget.reserve({}, { client: s });
     if (!clientSlot) { retention.release(); if (!this.#flights.has(flight)) { project?.release(); classSlot?.release(); } return rejected('BUSY'); }
@@ -242,25 +252,25 @@ export class WorkAdmission {
     if (!terminal(record.flight.state) && !slot) return rejected('BUSY');
     return { status, operation: this.#member(s, record, slot).handle };
   }
-  #terminalHandle(s, record) {
+  #terminalHandle(s, record, deliveryAllowed = () => this.#eligible(), deadline = null) {
     const f = record.flight;
     let cancelled = false, pending = null;
     return Object.freeze({ wait: async options => {
-      const control = this.#control(options, s), local = this.#local(control); if (local) return local;
+      const control = this.#control(options, s, deadline), local = this.#local(control); if (local) return local;
       if (cancelled) return { status: 'Cancelled' };
       if (pending) return rejected('BUSY');
-      if (!this.#eligible() || !s.scopes.includes(f.request.route)) return rejected('EDITOR_OFFLINE');
+      if (!deliveryAllowed() || !s.scopes.includes(f.request.route)) return rejected('EDITOR_OFFLINE');
       const slot = this.#budget.reserve({ authentications: 1 }, { client: s }); if (!slot) return rejected('BUSY');
       const challenge = Object.freeze({}); s.pendingCredentials = (s.pendingCredentials ?? 0) + 1; pending = control;
-      const work = Promise.resolve().then(() => this.#adapters.authorize({ request: record.request, principal: s.principal, challenge }))
-        .then(r => ({ allowed: exact(r, ['project_identity', 'binding', 'request', 'challenge', 'principal', 'allowed'])
-          && r.project_identity === this.#authority.location.project_identity && equal(r.binding, this.#authority.binding)
-          && equal(r.request, record.request) && r.challenge === challenge && equal(r.principal, s.principal) && r.allowed === true }), () => ({ allowed: false }))
+      const work = Promise.resolve().then(() => this.#authorization(record.request, s.principal, challenge))
+        .then(r => ({ allowed: this.#validAuthorization(r, record.request, s.principal, challenge, f.sharingKey) }), () => ({ allowed: false }))
         .finally(() => { slot.release(); s.pendingCredentials--; pending = null; this.#releaseSession(s); });
       const result = await this.#await(work, control); if (result.status) return result;
       if (!result.allowed) return rejected('PERMISSION_DENIED');
-      return this.#eligible() && !s.closed && !cancelled ? this.#result(f) : rejected('EDITOR_OFFLINE');
-    }, cancel: () => { cancelled = true; pending?.cancel?.('Cancelled'); return { status: 'Cancelled' }; },
+      return deliveryAllowed() && !s.closed && !cancelled ? this.#result(f) : rejected('EDITOR_OFFLINE');
+    }, cancel: () => { if (s.closed) return { status: 'Closed' };
+      if (!s.scopes.includes(record.request.route)) return rejected('PERMISSION_DENIED');
+      cancelled = true; pending?.cancel?.('Cancelled'); return { status: 'Cancelled' }; },
     description: () => Object.freeze({ operation_id: f.id, state: f.state, original_deadline: f.originalDeadline, effective_deadline: f.deadline, reason: f.reason }) });
   }
   #member(s, record, slot) {
@@ -269,7 +279,9 @@ export class WorkAdmission {
       authState: 'Pending', authPending: false, authorizedResolve: null,
       authorizedPromise: new Promise(resolve => { authorizedResolve = resolve; }) };
     member.authorizedResolve = authorizedResolve;
-    member.handle = Object.freeze({ wait: options => this.#waitWork(member, options), cancel: () => this.#cancel(member, 'Cancelled'),
+    member.handle = Object.freeze({ wait: options => this.#waitWork(member, options),
+      cancel: () => member.session.closed ? { status: 'Closed' }
+        : !member.session.scopes.includes(record.request.route) ? rejected('PERMISSION_DENIED') : this.#cancel(member, 'Cancelled'),
       description: () => Object.freeze({ operation_id: record.flight.id, state: record.flight.state,
         original_deadline: record.flight.originalDeadline, effective_deadline: record.flight.deadline, reason: record.flight.reason }) });
     record.members.set(s, member); s.members.add(member); record.flight.clients.add(member); return member;
@@ -286,7 +298,7 @@ export class WorkAdmission {
     if (local) return local; if (member.cancelled) return { status: 'Cancelled' };
     if (!this.#deliveryAllowed(member)) return rejected('EDITOR_OFFLINE');
     const f = member.record.flight;
-    if (terminal(f.state) && member.authState === 'Allowed') return this.#result(f);
+    if (terminal(f.state) && member.authState === 'Allowed') return this.#terminalHandle(member.session, member.record, () => !member.cancelled && this.#deliveryAllowed(member), c.deadline).wait(options);
     if (member.authState === 'Denied') return rejected('PERMISSION_DENIED');
     if (member.pending) return rejected('BUSY');
     const slot = this.#budget.reserve({ workWaiters: 1 }, { operation: f }); if (!slot) return rejected('BUSY');
@@ -298,12 +310,12 @@ export class WorkAdmission {
         if (authorized.status) return authorized;
         if (member.authState !== 'Allowed') return rejected('PERMISSION_DENIED');
       }
-      if (terminal(f.state)) return this.#deliveryAllowed(member) ? this.#result(f) : rejected('EDITOR_OFFLINE');
+      if (terminal(f.state)) return this.#deliveryAllowed(member) ? this.#terminalHandle(member.session, member.record, () => !member.cancelled && this.#deliveryAllowed(member), c.deadline).wait(options) : rejected('EDITOR_OFFLINE');
       const result = await this.#await(promise, c);
       if (result.status) return result;
       if (member.cancelled || member.session.closed) return { status: member.session.closed ? 'Closed' : 'Cancelled' };
       if (!this.#deliveryAllowed(member)) return rejected('EDITOR_OFFLINE');
-      return this.#result(f);
+      return this.#terminalHandle(member.session, member.record, () => !member.cancelled && this.#deliveryAllowed(member), c.deadline).wait(options);
     } finally { if (member.pending === wake) member.pending = null; slot.release(); }
   }
   #result(f) { return f.state === 'Completed' ? { status: 'Completed', operation_id: f.id, result_json: f.result }
@@ -371,11 +383,11 @@ export class WorkAdmission {
   async #authorizeMember(f, member, slot) {
     const challenge = Object.freeze({});
     try {
-      const r = await this.#adapters.authorize({ request: member.record.request, principal: member.session.principal, challenge });
-      if (!exact(r, ['project_identity', 'binding', 'request', 'challenge', 'principal', 'allowed'])
-          || r.project_identity !== this.#authority.location.project_identity || !equal(r.binding, this.#authority.binding)
-          || !equal(r.request, member.record.request) || r.challenge !== challenge || !equal(r.principal, member.session.principal)
-          || r.allowed !== true || performance.now() >= Math.min(f.deadline, member.record.request.deadline)) throw new Error();
+      const r = await this.#authorization(member.record.request, member.session.principal, challenge);
+      if (!this.#validAuthorization(r, member.record.request, member.session.principal, challenge, f.sharingKey)
+          || member.session.closed || member.cancelled
+          || performance.now() >= Math.min(f.deadline, member.record.request.deadline)) throw new Error();
+      if (f.sharingKey === null) f.sharingKey = r.sharing_key;
       member.authState = 'Allowed';
     } catch { member.authState = 'Denied'; }
     finally {
@@ -388,6 +400,7 @@ export class WorkAdmission {
       const proof = Object.freeze({});
       const work = Promise.resolve().then(() => this.#adapters.execute({ project_identity: this.#authority.location.project_identity,
         binding: this.#authority.binding, operation_id: f.id, request: f.request, deadline: f.deadline, challenge: proof,
+        principal: Object.freeze({ sharing_key: f.sharingKey }), scope: f.request.scope,
         stages: Object.freeze({ begin: request => this.#stage(f, request) }) }))
         .then(receipt => ({ receipt }), () => ({ failed: true }));
       const response = await this.#await(work, { deadline: f.deadline, signal: null, session: null, ended: null });

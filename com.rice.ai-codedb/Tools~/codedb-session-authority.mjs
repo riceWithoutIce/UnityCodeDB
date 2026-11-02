@@ -321,7 +321,15 @@ export class SessionAuthority {
   invalidateOwner() { this.#ownerInvalid = true; this.#poisoned = true; clearTimeout(this.#expiryTimer); Atomics.store(this.#flag, 0, 0); this.#notifySnapshot(); }
   async dispose() {
     if (this.#closed) return;
-    if (this.#pending || this.#reserved || this.#sessionGate) reject('BUSY', 'Original request/writer has not settled.');
+    // Close is a local owner operation. A preceding session-control admission
+    // may still be finishing after WorkAdmission has stopped accepting work;
+    // give that original request a bounded chance to settle instead of racing
+    // it and reporting a false cleanup failure. Never cancel or replace it.
+    const settleDeadline = performance.now() + 1500;
+    while (this.#pending || this.#reserved || this.#sessionGate) {
+      if (performance.now() >= settleDeadline) reject('BUSY', 'Original request/writer has not settled.');
+      await new Promise(resolve => setTimeout(resolve, Math.min(10, Math.max(1, settleDeadline - performance.now()))));
+    }
     // This foundation cannot prove real producer exit or archive old files. Preserve
     // all lock/owner/publication evidence for the later controlled exit gate.
     this.#closed = true; clearTimeout(this.#expiryTimer); Atomics.store(this.#flag, 0, 0);

@@ -1,5 +1,8 @@
 # D1 query.find 最小真实执行链候选任务卡
 
+> 此卡保留准备阶段范围。用户随后授权离线源码实施；当前结果和稳定快照见
+> `OFFLINE-IMPLEMENTATION-RESULT.md`、`OFFLINE-IMPLEMENTATION-SNAPSHOT.json`。
+
 状态：`PREPARATION_ONLY / Q1_Q3_FROZEN / IMPLEMENTATION_NOT_STARTED`。
 
 基线：`4668424e04d16f9a12fef15d81ea5ca64c21000c`。adapter 原四项已通过独立窄复审并提交。

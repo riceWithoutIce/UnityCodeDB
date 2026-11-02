@@ -1,0 +1,110 @@
+{
+  "status": "STABLE_SOURCE_SNAPSHOT_INDEPENDENT_REVIEW_PASS",
+  "baseline_head": "9a25bffaf469b627c9564d5a50619f839a0abc71",
+  "generated_at": "2026-11-02T02:54:39.998Z",
+  "node": "v24.14.1",
+  "source_files": [
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-session-provider-port.mjs",
+      "sha256": "543683c169feeeaf84b465a2b43d86d580e2ba4f3cb04451eabd6278cc25d66c"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-session-query-find-owner.mjs",
+      "sha256": "ad2d873d4531efe3af2fa593f940ca93a445fd91e26dfa1bfa23b09c8ae0e06c"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-session-business-adapter.mjs",
+      "sha256": "50cb001f880e1e20484250ead399ea74c047cce1444df2733beb6b3148ffdb53"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-session-work-admission.mjs",
+      "sha256": "697a10e842a2afda7f183f78106230cb19052b12a3853c2f9552e77bc11262cb"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-session-authority.mjs",
+      "sha256": "f9a71c35218415df6a19759858547ba07468871bdebd05fd5fa375a2f445c50a"
+    }
+  ],
+  "test_files": [
+    {
+      "path": "com.rice.ai-codedb/Tests~/test-codedb-session-provider-port.mjs",
+      "sha256": "daddd721eb040bdb4db1e132111e045145c79c5a315b234fe4f02b52a6f8cc3c"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests~/test-codedb-session-query-find-owner.mjs",
+      "sha256": "33cb39524f5a440a9f74e880383779470fa8f61adc7cea7c3f68187df3e3bd9a"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests~/test-codedb-session-business-adapter.mjs",
+      "sha256": "093141ccaf3b7884698f3e0a4a16e4d785a5aed7d9e7193fabb4e5048d30521c"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tests~/test-codedb-session-work-admission.mjs",
+      "sha256": "f0268918a25c907d7c8f0926167bdb8d49489e4123d93c75f6c47e1221d41311"
+    }
+  ],
+  "unchanged_dependency_anchors": [
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-session-contract.mjs",
+      "sha256": "0fc8a93c0a1fee72465dc1e8011d9b7d6d7d4da3a4741beb2c8679761f4aa5f1"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-session-resource-budget.mjs",
+      "sha256": "c2fc5c834d68a51f44341ccca760ff577610e86e2574414d9ec3b6322f4a3cdc"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-session-lifecycle.mjs",
+      "sha256": "45503ac6edebaaa957866bd21f9d24e04cda6ec96d4485c9c5941bebc076165c"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-session-snapshot-channel.mjs",
+      "sha256": "cd04efa50d1743d8488cc93edd2cde6532205eb9348b60d152552e28fcd5a386"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-session-host-transport.mjs",
+      "sha256": "083493d13f5467de66b76cfdc8cbd88f474dba4f7bfc51f783524b35dc8c48a6"
+    },
+    {
+      "path": "com.rice.ai-codedb/Tools~/codedb-session-host-contract.mjs",
+      "sha256": "e9af97efd9e24494f18a8c68773a621453a2582939678b2fca562297806692dd"
+    }
+  ],
+  "evidence_manifest": ".artifacts/codedb/slice-d1/query-find-offline-01/manifest-repair-03.json",
+  "manifest_sha256": "8ef8912e19ce7527a0fa9bea9a66f8007a906ecfdd78ada9de39491b24e01501",
+  "documents": [
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-query-find-preparation/IMPLEMENTATION-OPERATION-CARD.md",
+      "sha256": "fbfa4a228ec13633fa43b9f7a3ee17c92610a7b3d2a377e2c322b99f25fe415d"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-query-find-preparation/OFFLINE-IMPLEMENTATION-RESULT.md",
+      "sha256": "b08f9964766fbf32ff786f3a641c8be4508a6e8e58b3bb50fc8533db1bdf16ca"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-query-find-preparation/CLEANUP-REPAIR-RESULT.md",
+      "sha256": "858188e089b97889578b2eeb942a5bc98388c7fb9660c53306eab380a95f7969"
+    },
+    {
+      "path": ".ai/tasks/v0.3.0/cdb-v03-slice-d1-query-find-preparation/OFFLINE-IMPLEMENTATION-VALIDATION.json",
+      "sha256": "6c8d23989b3fbe4b574fb1b90f5fefb8746ec97f09c40261db289824bd9e21f1"
+    }
+  ],
+  "not_run": [
+    "real Provider",
+    "Coordinator",
+    "IPC",
+    "Unity",
+    "MCP",
+    "host work wire",
+    "real credential issuer",
+    "real Editor qualification",
+    "cross-process original deadline / R1",
+    "journal",
+    "real service quiescence",
+    "real process exit",
+    "Package",
+    "consumer cutover",
+    "performance",
+    "release"
+  ]
+}

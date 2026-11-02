@@ -1,0 +1,125 @@
+{
+  "status": "OFFLINE_SOURCE_TESTS_PASS_CLEANUP_REPAIR_PASS_INDEPENDENT_REREVIEW_PASS",
+  "baseline_head": "9a25bffaf469b627c9564d5a50619f839a0abc71",
+  "run_id": "query-find-offline-01",
+  "total_passed": 83,
+  "total_failed": 0,
+  "checks": [
+    {
+      "name": "final-adapter",
+      "command": "node --test --test-reporter=tap com.rice.ai-codedb/Tests~/test-codedb-session-business-adapter.mjs",
+      "status": "PASS",
+      "passed": 17,
+      "failed": 0,
+      "evidence": ".artifacts/codedb/slice-d1/query-find-offline-01/final-adapter.json"
+    },
+    {
+      "name": "final-provider-owner",
+      "command": "node --test --test-reporter=tap com.rice.ai-codedb/Tests~/test-codedb-session-provider-port.mjs com.rice.ai-codedb/Tests~/test-codedb-session-query-find-owner.mjs",
+      "status": "PASS",
+      "passed": 14,
+      "failed": 0,
+      "evidence": ".artifacts/codedb/slice-d1/query-find-offline-01/final-provider-owner.json"
+    },
+    {
+      "name": "final-work-admission",
+      "command": "node com.rice.ai-codedb/Tests~/test-codedb-session-work-admission.mjs",
+      "status": "PASS",
+      "passed": 27,
+      "failed": 0,
+      "evidence": ".artifacts/codedb/slice-d1/query-find-offline-01/repair-final-work-admission.json",
+      "cleanup_passed": 34,
+      "cleanup_failed": 0
+    },
+    {
+      "name": "final-host-contract",
+      "command": "node com.rice.ai-codedb/Tests~/test-codedb-session-host-contract.mjs",
+      "status": "PASS",
+      "passed": 11,
+      "failed": 0,
+      "evidence": ".artifacts/codedb/slice-d1/query-find-offline-01/final-host-contract.json"
+    },
+    {
+      "name": "final-host-offline",
+      "command": "node com.rice.ai-codedb/Tests~/test-codedb-session-host-transport-offline.mjs",
+      "status": "PASS",
+      "passed": 14,
+      "failed": 0,
+      "evidence": ".artifacts/codedb/slice-d1/query-find-offline-01/final-host-offline.json"
+    }
+  ],
+  "syntax": {
+    "checked_files": 8,
+    "status": "PASS"
+  },
+  "diff_check": "PASS",
+  "first_failure": {
+    "record": ".artifacts/codedb/slice-d1/query-find-offline-01/FIRST-FAILURE.json",
+    "type": "fixture policy incoherence",
+    "production_check_weakened": false
+  },
+  "evidence_manifest": ".artifacts/codedb/slice-d1/query-find-offline-01/manifest-repair-03.json",
+  "manifest_sha256": "8ef8912e19ce7527a0fa9bea9a66f8007a906ecfdd78ada9de39491b24e01501",
+  "work_admission_fixture": ".artifacts/codedb/slice-d0/run-nhHd8Z",
+  "evidence_classes": [
+    "PURE_IN_MEMORY_FAKE_PROVIDER",
+    "REAL_AUTHORITY_WORKER_ISOLATED_FILES_SYNTHETIC_AUTHENTICATION",
+    "HOST_CODEC_AND_FAKE_SOCKET"
+  ],
+  "self_review": "FOCUSED_IMPLEMENTATION_CHECK_ONLY",
+  "independent_review": "PASS_SAME_SCOPE",
+  "source_commit": "NOT_CREATED",
+  "not_run": [
+    "real Provider",
+    "Coordinator",
+    "IPC",
+    "Unity",
+    "MCP",
+    "host work wire",
+    "real credential issuer",
+    "real Editor qualification",
+    "cross-process original deadline / R1",
+    "journal",
+    "real service quiescence",
+    "real process exit",
+    "Package",
+    "consumer cutover",
+    "performance",
+    "release"
+  ],
+  "cleanup_repair": {
+    "status": "PASS",
+    "full_work_admission": {
+      "passed": 27,
+      "failed": 0,
+      "cleanup_passed": 34,
+      "cleanup_failed": 0,
+      "evidence": ".artifacts/codedb/slice-d1/query-find-offline-01/repair-final-work-admission.json"
+    },
+    "missing_malformed": {
+      "passed": 1,
+      "failed": 0,
+      "cleanup_passed": 4,
+      "cleanup_failed": 0,
+      "evidence": ".artifacts/codedb/slice-d1/query-find-offline-01/repair-final-work-admission-match.json"
+    },
+    "manifest": ".artifacts/codedb/slice-d1/query-find-offline-01/manifest-repair-03.json"
+  },
+  "independent_review_evidence": {
+    "full_work_admission": {
+      "passed": 27,
+      "failed": 0,
+      "cleanup_passed": 34,
+      "cleanup_failed": 0,
+      "run": ".artifacts/codedb/slice-d0/run-zfwBw2"
+    },
+    "missing_malformed": {
+      "passed": 1,
+      "failed": 0,
+      "cleanup_passed": 4,
+      "cleanup_failed": 0,
+      "run": ".artifacts/codedb/slice-d0/run-JQ62Wk"
+    },
+    "findings": "original P2 cleanup finding closed; no additional findings"
+  }
+}

@@ -1,5 +1,5 @@
 {
-  "status": "READ_ONLY_PREPARATION_SOURCE_ANCHORS",
+  "status": "HISTORICAL_PREIMPLEMENTATION_SOURCE_ANCHORS",
   "baseline_head": "4668424e04d16f9a12fef15d81ea5ca64c21000c",
   "generated_at": "2026-11-01T14:48:10.073Z",
   "hash_domain": "local filesystem bytes before any line ending conversion",
@@ -91,5 +91,7 @@
     "G3 per-membership authorization and sharing equivalence",
     "G4 query.find capability matrix"
   ],
-  "implementation_card": "IMPLEMENTATION-OPERATION-CARD.md"
+  "implementation_card": "IMPLEMENTATION-OPERATION-CARD.md",
+  "superseded_for_current_source_by": "OFFLINE-IMPLEMENTATION-SNAPSHOT.json",
+  "note": "Preparation hashes and statuses retained as historical; current offline implementation has separate snapshot and authorization."
 }
