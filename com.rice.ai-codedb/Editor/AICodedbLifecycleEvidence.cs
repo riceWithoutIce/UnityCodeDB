@@ -957,12 +957,18 @@ namespace Rice.AI.Codedb.Editor
         internal const string LogPrefix = "CODEDB_S12_EVIDENCE ";
 
         private const string SessionStateKey = "Rice.AICodedb.S12.LifecycleEvidence";
+        // Explicit diagnostic sessions only. Read once per domain, never per Repaint.
+        private static readonly bool DiagnosticPublicationEnabled = string.Equals(
+            Environment.GetEnvironmentVariable("CODEDB_EDITOR_DIAGNOSTICS"),
+            "1", StringComparison.Ordinal);
         private static AICodedbLifecycleEvidenceCounter _counter;
         // Domain-local supplementary evidence; never restored as product authority.
         private static AICodedbManagerTransitionEvidence _managerTransitions;
 
         internal static AICodedbManagerTransitionEvidence ManagerTransitions(string projectRoot)
         {
+            if (!DiagnosticPublicationEnabled)
+                return null;
             return _managerTransitions ?? (_managerTransitions =
                 new AICodedbManagerTransitionEvidence(projectRoot));
         }
@@ -1163,12 +1169,16 @@ namespace Rice.AI.Codedb.Editor
         internal static void PersistAndEmit(string checkpoint)
         {
             var document = GetCounter().Capture(checkpoint);
-            SessionState.SetString(SessionStateKey, JsonUtility.ToJson(document));
-            Debug.Log(LogPrefix + JsonUtility.ToJson(document));
+            var json = JsonUtility.ToJson(document);
+            SessionState.SetString(SessionStateKey, json);
+            if (DiagnosticPublicationEnabled)
+                Debug.Log(LogPrefix + json);
         }
 
         private static void EmitWorkerCheckpoint(string checkpoint)
         {
+            if (!DiagnosticPublicationEnabled)
+                return;
             Debug.Log(LogPrefix + JsonUtility.ToJson(GetCounter().Capture(checkpoint)));
         }
 
