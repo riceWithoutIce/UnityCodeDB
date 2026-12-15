@@ -12,6 +12,32 @@ and bounded MCP discovery surface. The active `v0.3.0` development line targets
 Unity `2022.3` on Windows and advances the immutable Host to `poc.35` while
 retaining historical generations; stable remains `0.2.4`.
 
+The first-release mainline is deterministic code indexing and code queries for
+the Unity Editor. Semantic model files, embedding runtime, vector caches, and
+semantic qualification are optional isolated extension work; they are not
+required for the mainline Provider, IPC, lifecycle, or package acceptance.
+This is the development scope; the new mainline is still being integrated
+and has not replaced the current consumer entry points.
+
+The current product-entry milestone uses `Window > CodeDB > Backend Control`
+for explicit Configure, Start, file Find, Stop and same-entry Restart. Its
+ordinary installation candidate is assembled from a reviewed backend release
+with `Tools~/codedb-prepare-product-entry-candidate.mjs`; the raw source checkout
+does not supply that generated trusted installation. See
+[`Documentation~/product-backend-entry.md`](Documentation~/product-backend-entry.md)
+for the user flow. Offline checks and reference compilation do not establish
+real Editor acceptance or a published release.
+
+The local M1 candidate `cold-start-01/assembly-02` has now passed bounded
+real-Editor acceptance in CodedbTest_10, including the ordinary Backend Control
+flow, same-entry Restart and a new Entry after normal Stop and reopening Unity.
+See the [M1 closure02](../.ai/tasks/v0.3.0/cdb-product-entry-20261118/M1-CLOSURE-02.md)
+for exact original evidence and artifact identities. File discovery retains
+`completeness=Unknown` and empty `source_refs`. This result applies to that local
+candidate; the raw source checkout still requires a generated trusted installation,
+and the result does not establish acceptance of `#main` or a published release.
+The next selected product slice is the file read loop.
+
 Install the validation prerelease from the repository subfolder with
 `https://github.com/riceWithoutIce/UnityCodeDB.git?path=/com.rice.ai-codedb#v0.3.0-preview.1`.
 Use `#main` only when intentionally validating unreleased development changes.
@@ -56,6 +82,12 @@ path; it does not replace the pending license review or signed Rice Release
 required for publication. See
 `Documentation~/provider-installation-contract.md` for the exact source and
 verification boundary.
+
+Local native development now keeps the pinned Provider source under
+`Tools~/native/provider/`; this is not an installed Provider or release payload.
+Its upstream license remains unconfirmed and is not covered by Rice's MIT
+license. Redistribution requires the existing license/notice and release gates;
+see `Tools~/native/provider/LOCAL-DEVELOPMENT.md` and `UPSTREAM.json`.
 
 `Payload~`, `Tools~`, and `Tests~` contain a 46-target host-payload
 materialization POC. Its canonical payload is intentionally limited to the

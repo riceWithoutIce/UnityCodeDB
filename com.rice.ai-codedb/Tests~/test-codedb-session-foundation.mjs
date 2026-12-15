@@ -5,7 +5,6 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { Worker } from 'node:worker_threads';
 import assert from 'node:assert/strict';
-import { setTimeout as delay } from 'node:timers/promises';
 import { SessionAuthority } from '../Tools~/codedb-session-authority.mjs';
 import { parseDocument, parseStrictBytes, locateProject, gateIdentity, hashBytes } from '../Tools~/codedb-session-contract.mjs';
 
@@ -289,7 +288,9 @@ try {
  await test('late IO retains one writer and discards late success; fast read loop stays responsive',async()=>{
    const c=await setup('late','slow');let ticks=0;const interval=setInterval(()=>{ticks++;if(c.a.unavailable)assert.throws(()=>c.a.readSnapshotBytes(),e=>e.code==='BACKEND_UNAVAILABLE');else assert.equal(parseDocument(c.a.readSnapshotBytes(),'snapshot-wire').backend.state,'Starting');},10);
    try{await rejectsCode(c.a.admit(admission(c),75),'BACKEND_UNAVAILABLE');await rejectsCode(c.a.admit(admission(c)),'BACKEND_UNAVAILABLE');
-     await rejectsCode(c.a.dispose(),'BUSY');await delay(250);assert.equal(c.a.commitRevision,1);assert.equal(c.a.unavailable,true);assert(ticks>=10);
+     // dispose gives the original 220ms writer up to 1500ms to settle; it never replaces it.
+     // The longer blocked-writer BUSY/release case is covered by publication-gate P13.
+     await c.a.dispose();assert.equal(c.a.commitRevision,1);assert.equal(c.a.unavailable,true);assert(ticks>=10);
    }finally{clearInterval(interval);}
    const log=fs.readFileSync(c.log,'utf8').trim().split('\n').map(JSON.parse);assert.equal(log.filter(x=>x.stage==='rename').length,2);
  });

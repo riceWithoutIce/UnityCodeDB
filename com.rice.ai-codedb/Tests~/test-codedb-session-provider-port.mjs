@@ -9,7 +9,9 @@ const policy = { maxPending: 1, maxRequestBytes: 256, maxResponseBytes: 256, max
 const authority = () => Object.create(SessionAuthority.prototype);
 function fixture(changes = {}, send) {
   const a = authority(), messages = []; let events;
-  const provider = { send: m => { messages.push(JSON.parse(m)); return send?.(m); }, subscribe: e => { events = e; } };
+  const provider = { prepare: message => Object.freeze({ message }),
+    send: prepared => { messages.push(JSON.parse(prepared.message)); return send?.(prepared.message); },
+    subscribe: e => { events = e; } };
   const port = createProviderPort({ authority: a, provider, policy: { ...policy, ...changes } });
   const dispatch = changes => port.dispatch({ operation_id: 'operation', deadline: performance.now() + 2000,
     tool: 'codedb_find', arguments: { query: 'q' }, signal: new AbortController().signal, ...changes });
@@ -85,4 +87,44 @@ test('project byte cap counts response reservation and rejects N+1 independently
   const c = fixture({ maxPending: 2, maxRequestBytes: size - 256, maxPendingBytes: size }); const op = c.dispatch();
   assert.equal(c.port.resources.retainedBytes, size); assert.throws(() => c.dispatch(), e => e.code === 'BUSY');
   c.terminal(); await op.completion; c.port.close();
+});
+
+test('prepare rejection leaves reservations and connection untouched, next dispatch still completes', async () => {
+  const c = fixture(), original = c.provider.prepare;
+  c.provider.prepare = () => { throw Object.assign(Error('local byte rejection'), { code: 'REQUEST_TOO_LARGE' }); };
+  assert.throws(() => c.dispatch(), e => e.code === 'REQUEST_TOO_LARGE');
+  assert.deepEqual(c.port.resources, { pending: 0, retainedBytes: 0, accepting: true, closed: false,
+    communicationLost: false, processExited: false });
+  assert.equal(c.messages.length, 0);
+  c.provider.prepare = original;
+  const op = c.dispatch(); c.terminal(); assert.equal((await op.completion).outcome, 'Completed');
+  c.port.close(); await c.port.quiesced;
+});
+
+test('port requires the new synchronous preparation contract without a legacy fallback', async () => {
+  const c = fixture();
+  assert.throws(() => createProviderPort({ authority: authority(), policy,
+    provider: { send() {}, subscribe() {} } }), TypeError);
+  for (const prepare of [() => undefined, () => ({}), () => Promise.resolve({}),
+    () => Object.freeze({ then() {} })]) {
+    c.provider.prepare = prepare;
+    assert.throws(() => c.dispatch(), e => e.code === 'INCOMPATIBLE_SCHEMA');
+    assert.equal(c.port.resources.pending, 0); assert.equal(c.port.resources.retainedBytes, 0);
+    assert.equal(c.port.resources.communicationLost, false); assert.equal(c.messages.length, 0);
+  }
+  c.port.close(); await c.port.quiesced;
+});
+
+test('port rechecks original cancellation and deadline after synchronous preparation before reserving', async () => {
+  const c = fixture(), controller = new AbortController();
+  c.provider.prepare = message => { controller.abort(); return Object.freeze({ message }); };
+  assert.throws(() => c.dispatch({ signal: controller.signal }), e => e.code === 'CAPABILITY_UNAVAILABLE');
+  c.provider.prepare = message => {
+    const start = performance.now(); while (performance.now() - start < 40) { /* synchronous fake work */ }
+    return Object.freeze({ message });
+  };
+  assert.throws(() => c.dispatch({ deadline: performance.now() + 30 }), e => e.code === 'STALE_OPERATION');
+  assert.equal(c.port.resources.pending, 0); assert.equal(c.port.resources.retainedBytes, 0);
+  assert.equal(c.port.resources.communicationLost, false); assert.equal(c.messages.length, 0);
+  c.port.close(); await c.port.quiesced;
 });

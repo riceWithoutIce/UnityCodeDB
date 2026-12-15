@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { canonical, equal, hashBytes, parseStrictBytes, validateDefinition, ContractError } from './codedb-session-contract.mjs';
+import { validateDeadlineProof } from './codedb-session-lifecycle.mjs';
 
 export const QUERY_ROUTES = Object.freeze(['query.find', 'query.search', 'query.text_search', 'query.read', 'query.context']);
 export const BUSINESS_ROUTES = Object.freeze([...QUERY_ROUTES, 'observation.integration',
@@ -140,8 +141,11 @@ export function createBusinessExecuteAdapter(options) {
     throw new TypeError('Explicit query/observation owners and policy required; mutations are closed.');
   const policy = checkedPolicy(options.policy), { query, observation } = options;
   return async input => {
-    if (!exact(input, ['project_identity', 'binding', 'operation_id', 'request', 'deadline', 'challenge', 'principal', 'scope', 'stages']))
+    const remote = input?.request?.kind === 'query' && input.request.route !== 'query.find';
+    if (!exact(input, ['project_identity', 'binding', 'operation_id', 'request', 'deadline', 'challenge', 'principal', 'scope', 'stages',
+      ...(remote ? ['deadline_proof'] : [])]))
       fail('INCOMPATIBLE_SCHEMA', 'Execution input is not exact.');
+    const deadlineProof = remote ? Object.freeze({ ...validateDeadlineProof(input.deadline_proof) }) : null;
     const parsed = decodeBusinessRequest(input.request, policy);
     if (input.deadline !== input.request.deadline) fail('STALE_OPERATION', 'Original deadline must be preserved.');
     if (input.scope !== input.request.scope || typeof input.scope !== 'string' || input.scope.length === 0
@@ -155,7 +159,8 @@ export function createBusinessExecuteAdapter(options) {
     try {
       const result = await (parsed.name.startsWith('query.') ? query : observation)({ ...expected,
         binding: structuredClone(expected.binding), principal: structuredClone(expected.principal), route: parsed.name,
-        scope: expected.scope, payload: parsed.payload, deadline: input.deadline, signal: controller.signal });
+        scope: expected.scope, payload: parsed.payload, deadline: input.deadline, signal: controller.signal,
+        ...(deadlineProof ? { deadline_proof: deadlineProof } : {}) });
       if (performance.now() >= input.deadline) fail('STALE_OPERATION', 'Late owner result is not deliverable.');
       const receipt = ownerResult(expected, parsed, result, policy);
       if (Buffer.byteLength(receipt.result_json) > policy.maxResultBytes) fail('RESPONSE_TOO_LARGE', 'Encoded result exceeds policy.');
@@ -170,18 +175,21 @@ const bridgeId = () => crypto.randomBytes(16).toString('hex');
 // session request and opaque credential; this bridge owns only bounded
 // membership handles and delegates work/heartbeat/close to the one admission
 // owner. It does not create a second queue, operation history, or deadline.
-export function createBusinessSessionBridge({ workAdmission, sessionRequest, credential, maxMemberships } = {}) {
+export function createBusinessSessionBridge({ workAdmission, sessionRequest, credential, maxMemberships, initialSession = null } = {}) {
   if (!workAdmission || typeof workAdmission.attach !== 'function' || typeof sessionRequest !== 'function'
-      || !Number.isSafeInteger(maxMemberships) || maxMemberships <= 0)
+      || !Number.isSafeInteger(maxMemberships) || maxMemberships <= 0
+      || initialSession !== null && !['heartbeat', 'submit', 'submitWire', 'detach'].every(k => typeof initialSession[k] === 'function'))
     throw new TypeError('WorkAdmission, session request factory and finite membership cap required.');
   let closed = false;
-  let session = null;
+  let session = initialSession;
   let opening = null, pendingSubmissions = 0;
   const memberships = new Map();
+  const wireMemberships = new Set();
   const close = () => {
     if (closed) return { status: 'Closed' };
     closed = true;
     memberships.clear();
+    wireMemberships.clear();
     session?.detach?.();
     session = null;
     return { status: 'Closed' };
@@ -199,16 +207,18 @@ export function createBusinessSessionBridge({ workAdmission, sessionRequest, cre
     }).finally(() => { opening = null; });
     return opening;
   };
-  const submit = async (request, options) => {
+  const submit = async (request, options, wire = false) => {
     if (closed || !session) return { status: 'Closed' };
     if (memberships.size + pendingSubmissions >= maxMemberships) return { status: 'Busy', reason: 'BUSY' };
     pendingSubmissions++;
     try {
-      const result = await session.submit(request, options);
+      if (wire && typeof session.submitWire !== 'function') return { status: 'Rejected', reason: 'CAPABILITY_UNAVAILABLE' };
+      const result = await (wire ? session.submitWire(request, options) : session.submit(request, options));
       if (closed) { result?.operation?.cancel(); return { status: 'Closed' }; }
       if (!result?.operation) return result;
       const membership_id = bridgeId();
       memberships.set(membership_id, result.operation);
+      if (wire) wireMemberships.add(membership_id);
       return { status: result.status, operation_id: result.operation.description().operation_id, membership_id };
     } finally { pendingSubmissions--; }
   };
@@ -218,7 +228,9 @@ export function createBusinessSessionBridge({ workAdmission, sessionRequest, cre
     if (!operation) return { status: 'Rejected', reason: 'BINDING_CONFLICT' };
     const result = await operation.wait(options);
     if (closed) return { status: 'Closed' };
-    if (result?.status === 'Completed' || result?.status === 'Failed') memberships.delete(membership_id);
+    // Wire terminal handles remain bounded and re-authorize through the same
+    // original owner on replay. Raw bridge callers keep their consume-once API.
+    if ((result?.status === 'Completed' || result?.status === 'Failed') && !wireMemberships.has(membership_id)) memberships.delete(membership_id);
     return result;
   };
   const cancel = membership_id => {
@@ -226,13 +238,16 @@ export function createBusinessSessionBridge({ workAdmission, sessionRequest, cre
     const operation = memberships.get(membership_id);
     if (!operation) return { status: 'Rejected', reason: 'BINDING_CONFLICT' };
     memberships.delete(membership_id);
+    wireMemberships.delete(membership_id);
     return operation.cancel();
   };
   const heartbeat = (request, nextCredential, options) => {
     if (closed || !session) return Promise.resolve({ status: 'Closed' });
     return session.heartbeat(request, nextCredential, options);
   };
-  const api = Object.freeze({ open, submit, wait, cancel, heartbeat, close,
+  const retire = () => closed || !session ? { status: 'Closed' }
+    : typeof session.retire !== 'function' ? { status: 'Rejected', reason: 'CAPABILITY_UNAVAILABLE' } : session.retire();
+  const api = Object.freeze({ open, submit, submitWire: (request, options) => submit(request, options, true), wait, cancel, heartbeat, retire, close,
     get resources() { return Object.freeze({ memberships: memberships.size, pendingSubmissions, attaching: Boolean(opening), attached: Boolean(session), closed }); } });
   return api;
 }

@@ -14,7 +14,7 @@ export const HOST_METHODS = Object.freeze({
   'snapshot.read': [], 'snapshot.subscribe': [],
   'snapshot.next': ['subscription_id', 'wait_ms'],
   'snapshot.unsubscribe': ['subscription_id'], 'session.detach': [],
-  'editor.challenge': ['recover_drain_id'], 'editor.respond': ['qualification_id', 'server_nonce'],
+  'editor.challenge': ['recover_drain_id'], 'editor.respond': ['qualification_id', 'server_nonce'], 'editor.retire': [],
   'work.submit': ['operation_key', 'kind', 'route', 'scope', 'payload_json', 'payload_sha256', 'expected_snapshot_revision', 'request_ms'],
   'work.wait': ['membership_id', 'wait_ms'], 'work.cancel': ['membership_id']
 });
@@ -25,6 +25,9 @@ export const HOST_ERROR_CODES = Object.freeze([
   'OPERATION_CONFLICT', 'DRAIN_TIMEOUT', 'FRAME_TOO_LARGE', 'RESPONSE_TOO_LARGE',
   'PATH_REJECTED', 'BACKEND_UNAVAILABLE'
 ]);
+export const HOST_WORK_FAILURE_REASONS = Object.freeze(['DEADLINE_EXCEEDED', 'EDITOR_OFFLINE', 'OWNER_FAILED',
+  'INVALID_EXECUTION_RECEIPT', 'DRAIN_TIMEOUT', 'CLOCK_PROOF_INVALID', 'CLOCK_BINDING_MISMATCH',
+  'CLOCK_UNAVAILABLE', 'PERMISSION_DENIED', 'AUTHORITY_RETIRING', 'BACKEND_UNAVAILABLE']);
 
 export class HostContractError extends Error {
   constructor(code, message) { super(message); this.name = 'HostContractError'; this.code = code; }
@@ -211,8 +214,8 @@ export function validateHostResponseEnvelope(value) {
   return value;
 }
 
-// Closed first-round read-only result unions. Business/editor methods cannot
-// return successful data until their separate owners are implemented.
+// Method-specific closed unions. A successful codec result alone never grants
+// Editor qualification or proves a business owner/real transport is available.
 export function validateHostResponse(value, method) {
   validateHostResponseEnvelope(value);
   if (!Object.hasOwn(HOST_METHODS, method)) fail('HOST_SCHEMA_INVALID', 'Unknown response method.');
@@ -242,7 +245,30 @@ export function validateHostResponse(value, method) {
   } else if (method === 'snapshot.subscribe') { exactKeys(payload, ['subscription_id'], 'subscribe result'); id(payload.subscription_id, 'subscription_id'); }
   else if (['snapshot.unsubscribe', 'session.detach'].includes(method)) {
     exactKeys(payload, ['closed'], 'close result'); if (payload.closed !== true) fail('HOST_SCHEMA_INVALID', 'closed must be true.');
-  } else fail('CAPABILITY_UNAVAILABLE', 'Business/editor success is not enabled in first-round host.');
+  } else if (method === 'editor.challenge') {
+    exactKeys(payload, ['qualification_id', 'server_nonce'], 'qualification challenge');
+    id(payload.qualification_id, 'qualification_id'); nonce(payload.server_nonce, 'server_nonce');
+  } else if (method === 'editor.respond') {
+    exactKeys(payload, ['accepted'], 'qualification result');
+    if (payload.accepted !== true) fail('HOST_SCHEMA_INVALID', 'accepted must be true on success.');
+  } else if (method === 'editor.retire') {
+    exactKeys(payload, ['disposition'], 'editor retirement result');
+    if (payload.disposition !== 'Accepted') fail('HOST_SCHEMA_INVALID', 'Retirement was not accepted.');
+  } else if (method === 'work.submit') {
+    exactKeys(payload, ['operation_id', 'membership_id', 'disposition'], 'work admission');
+    id(payload.operation_id, 'operation_id'); id(payload.membership_id, 'membership_id');
+    if (!['Accepted', 'Joined'].includes(payload.disposition)) fail('HOST_SCHEMA_INVALID', 'Invalid admission disposition.');
+  } else if (method === 'work.wait') {
+    const completed = Object.hasOwn(payload, 'result_json');
+    exactKeys(payload, ['operation_id', 'membership_id', completed ? 'result_json' : 'reason'], 'work terminal');
+    id(payload.operation_id, 'operation_id'); id(payload.membership_id, 'membership_id');
+    if (completed) utf8Canonical(payload.result_json, 'result_json');
+    else if (!HOST_WORK_FAILURE_REASONS.includes(payload.reason)) fail('HOST_SCHEMA_INVALID', 'Unknown work failure reason.');
+  } else if (method === 'work.cancel') {
+    exactKeys(payload, ['closed', 'membership_id'], 'cancel result');
+    id(payload.membership_id, 'membership_id');
+    if (payload.closed !== true) fail('HOST_SCHEMA_INVALID', 'closed must be true.');
+  }
   return value;
 }
 

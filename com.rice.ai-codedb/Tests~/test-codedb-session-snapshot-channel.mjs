@@ -156,9 +156,10 @@ await test('first repeated reads are copied inert committed bytes and two viewer
 });
 await test('latest subscription initial race slow consumers and reconnect skip history without missed latest', async () => {
   const c = await setup('latest'), ch = channel(c), v = await viewer(c, ch), sub = v.subscribe();
-  await event(c, { kind: 'lifecycle', state: 'Faulted' });
-  const initial = response(await sub.next()); assert.equal(initial.backend.state, 'Faulted');
-  for (const state of ['Draining', 'Faulted', 'Draining']) await event(c, { kind: 'lifecycle', state });
+  await event(c, { kind: 'lifecycle', state: 'Draining' });
+  const initial = response(await sub.next()); assert.equal(initial.backend.state, 'Draining');
+  for (const service_eligibility of ['Offline', 'Unknown', 'Offline'])
+    await event(c, { kind: 'editor', service_eligibility, last_lease_observed_at: null, valid_until: null });
   const latest = response(await sub.next()); assert.equal(latest.snapshot_revision, parseDocument(c.a.readSnapshotBytes(), 'snapshot-wire').snapshot_revision);
   assert(latest.snapshot_revision > initial.snapshot_revision + 1); assert.equal(ch.resources.mailboxes, 1);
   assert.equal((await sub.next({ timeoutMs: 15 })).status, 'DEADLINE_EXCEEDED');
@@ -228,12 +229,16 @@ await test('no first pointer and oversize receipt are structured errors without 
 await test('Starting Draining Stopped Faulted and Unknown Offline remain committed facts', async () => {
   const c = await setup('states'), ch = channel(c), v = await viewer(c, ch);
   let s = response(await v.read()); assert.equal(s.backend.state, 'Starting'); assert.equal(s.editor.service_eligibility, 'Unknown');
-  for (const state of ['Draining', 'Faulted', 'Stopped']) {
+  for (const state of ['Draining', 'Stopped']) {
     await event(c, { kind: 'lifecycle', state }); assert.equal(response(await v.read()).backend.state, state);
   }
   await event(c, { kind: 'editor', service_eligibility: 'Offline', last_lease_observed_at: null, valid_until: null });
   s = response(await v.read()); assert.equal(s.editor.service_eligibility, 'Offline'); assert.equal(s.backend.state, 'Stopped');
   assert(Object.values(s.capabilities).every(x => x.state === 'Offline')); ch.close();
+  const f = await setup('faulted-state'), fc = channel(f), fv = await viewer(f, fc);
+  await event(f, { kind: 'lifecycle', state: 'Faulted' }); assert.equal(response(await fv.read()).backend.state, 'Faulted');
+  await assert.rejects(event(f, { kind: 'lifecycle', state: 'Stopped' }), e => e.code === 'AUTHORITY_RETIRING');
+  assert.equal(response(await fv.read()).backend.state, 'Faulted'); fc.close();
 });
 await test('owner invalidation worker fault and disposal wake subscriptions without old pointer', async () => {
   for (const fault of ['owner', 'worker', 'dispose']) {
@@ -305,11 +310,11 @@ await test('isolated latency samples complete before slow host authentication ob
       await measure(c, v, 'slow-authentication'); done = true;
     } else if (kind === 'observation') {
       // Actual injected host-control verification wait, not a Provider probe.
-      c.slowHost = gate.promise; pending = event(c, { kind: 'lifecycle', state: 'Faulted' });
+      c.slowHost = gate.promise; pending = event(c, { kind: 'lifecycle', state: 'Draining' });
       await measure(c, v, 'slow-host-observation-fixture'); done = true;
     } else {
       if (kind === 'publication-io') {
-        Atomics.store(c.gate, 0, 1); pending = event(c, { kind: 'lifecycle', state: 'Draining' });
+        Atomics.store(c.gate, 0, 1); pending = event(c, { kind: 'editor', service_eligibility: 'Offline', last_lease_observed_at: null, valid_until: null });
         await eventually(() => Atomics.load(c.gate, 1) === 1);
       } else pending = gate.promise; // Explicit synthetic occupancy, no real queue exists in C.
       await measure(c, v, kind === 'publication-io' ? 'slow-actual-worker-io' : 'synthetic-slow-' + kind); done = true;

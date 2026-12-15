@@ -4,6 +4,12 @@ This file is a normative module of `codedb-workflow-v2` revision `2.6`.
 The stable entry point remains [development-workflow.md](../development-workflow.md);
 this module does not create a second workflow or authority.
 
+Approval and continuation rules below are amended by revision 2.8
+[Outcome-Based Authorization](outcome-authorization.md). Routine task-scoped
+delegation follows the current user's AGENTS.md; local development stages may
+share one objective grant. Earlier per-stage summaries do not override that
+module or an active-task migration recorded under it.
+
 ## Dispatch Protocol
 
 ### Authorized Stage Continuation And Risk Boundaries
@@ -23,7 +29,7 @@ Applicable delegation and session-mode rules still apply.
 | --- | --- |
 | Authorized diagnosis -> implementation -> focused evidence -> consolidated result | Continue inside the frozen objective, allowlist, evidence and budgets. |
 | Stable Coder result -> already authorized read-only Verifier | Planner checks snapshot admission and dispatches review without another stage approval; Coder must have stopped. |
-| Verifier returns findings | Return findings together to User; User decides ACCEPT, FIX, DEFER or STOP. Verifier does not assign repairs or interrupt development. |
+| Verifier returns findings | Verifier reports one batch to the parent and does not assign repairs. For review-only work, User decides ACCEPT, FIX, DEFER or STOP. For already authorized implementation/repair, the development owner fixes in-scope findings and necessary regressions autonomously; only changed scope/promises/authority return to User. |
 | User approves a bounded FIX | Continue the declared same-scope repair and targeted repair review without another start confirmation; review only original findings and nearest regressions. |
 | Source acceptance or next independent deliverable | Obtain the user's disposition; source acceptance does not authorize delivery or real-environment execution. |
 | Scope, architecture, evidence class, protected state or side-effect authority must expand | Stop the dependent path and obtain explicit authorization before crossing the boundary. |
@@ -37,6 +43,9 @@ conditions. A user may authorize a concrete group of delivery actions in one
 grant; continue only the named actions after their prerequisites pass. This
 avoids repeated confirmation without merging their evidence or risk boundaries.
 Unlisted actions, a changed target or an expanded side effect need a new grant.
+Owned, isolated local helper/fixture checks inside an authorized engineering
+outcome follow outcome-authorization.md; their local process creation alone is
+not the external-environment or unrelated-process control boundary above.
 
 "Continue", passing tests, source ACCEPT and agreement with this workflow do
 not imply unlisted permissions. A brief approval may confirm a concrete pending
@@ -205,9 +214,11 @@ creation/rebinding; those retain their existing explicit gates.
    another confirmation merely to start it.
 5. The Verifier is read-only for implementation/test paths and owns only the
    declared `VERIFICATION.md`. It does not spawn agents or dispatch repairs.
-6. Planner returns the consolidated findings to User for `ACCEPT`, `FIX`,
-   `DEFER`, or `STOP`. Once User approves a bounded FIX, Planner continues its
-   declared repair and targeted repair review without another stage approval.
+6. Planner returns consolidated findings to User for `ACCEPT`, `FIX`, `DEFER`,
+   or `STOP` when the task is review-only or a finding requires changed scope,
+   acceptance promises or authority. Otherwise the existing implementation/FIX
+   grant covers in-scope correction and necessary targeted repair review;
+   Planner proceeds without another stage approval.
    A same-task FIX may
    reuse the stopped Coder child when the platform supports it and the envelope
    remains unchanged; otherwise Planner requests the next authorized route.

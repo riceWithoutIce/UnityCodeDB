@@ -17,7 +17,9 @@ function work(route = 'query.find', payload = search) {
 }
 function input(request = work(), changes = {}) {
   return { project_identity: identity, binding, operation_id: 'operation-1', challenge: {}, principal, scope: request.scope,
-    request, deadline: request.deadline, stages: { begin() { throw new Error('stage must stay unavailable'); } }, ...changes };
+    request, deadline: request.deadline, stages: { begin() { throw new Error('stage must stay unavailable'); } },
+    ...(request.kind === 'query' && request.route !== 'query.find' ? { deadline_proof: {
+      clock_contract: 'qpc-ticks-v1', domain_id: 'a'.repeat(32), frequency: '1000', deadline_ticks: '1000000' } } : {}), ...changes };
 }
 function receipt(r, changes = {}) {
   return { project_identity: r.project_identity, binding: r.binding, operation_id: r.operation_id,

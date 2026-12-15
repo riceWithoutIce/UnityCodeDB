@@ -4,6 +4,11 @@ This file is a normative module of `codedb-workflow-v2` revision `2.6`.
 The stable entry point remains [development-workflow.md](../development-workflow.md);
 this module does not create a second workflow or authority.
 
+Revision 2.8 [Outcome-Based Authorization](outcome-authorization.md) clarifies
+that necessary local builds, fakes and declared owned fixtures may share one
+development grant. Formal Unity/MCP and release acceptance limits below are
+unchanged; keep evidence classes distinct without adding per-command approval.
+
 ## Focused Testing And Regression Convergence
 
 Testing is derived from the changed behavior, not from the size of the module
@@ -83,6 +88,23 @@ Risk if they are not added:
 Do not repeatedly rerun unchanged tests when the source, test, and environment
 are unchanged. An unrelated failure is recorded as `FOLLOW-UP` unless it
 directly affects the current definition of done.
+
+### Release Configuration And Composition Evidence
+
+When release configuration controls behavior across layers, derive at least one
+affected composition scenario from the selected configuration's original bytes.
+Bind its SHA256, product source closure and test results together. Fake system,
+clock and child primitives may replace execution mechanisms; they must not
+silently replace configuration limits or roles. Narrow layer tests with their
+own budgets remain useful but do not substitute for this composition evidence.
+
+Candidate assembly must explicitly consume that qualified configuration and
+compare its copied bytes and manifest entry with the same SHA256. A changed
+configuration or affected source invalidates the corresponding evidence; an
+old candidate's copied policy is not a fallback. Check Editor selection against
+the assembled manifest in the existing candidate verification. This is an
+evidence requirement within the authorized outcome, not another approval stage,
+full regression requirement or reason to reopen Unity.
 
 ## Unity EditMode Authorization
 

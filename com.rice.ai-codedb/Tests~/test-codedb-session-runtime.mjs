@@ -4,10 +4,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { performance } from 'node:perf_hooks';
 import { SessionAuthority } from '../Tools~/codedb-session-authority.mjs';
+import { SessionClient } from '../Tools~/codedb-session-client.mjs';
 import { WorkAdmission } from '../Tools~/codedb-session-work-admission.mjs';
 import { existingBudget } from '../Tools~/codedb-session-resource-budget.mjs';
 import { createSessionRuntime, deterministicSessionRuntimeFactories, sessionRuntimeFactories } from '../Tools~/codedb-session-runtime.mjs';
 import { createClock } from './Fixtures/codedb-session-fake-lifecycle-clock.mjs';
+import { validateReleaseReceipt } from '../Tools~/codedb-session-owner-control.mjs';
 
 const id = x => x.repeat(32), sha = x => x.repeat(64);
 const binding = { control_contract_id: 'codedb', control_contract_version: 1, control_contract_sha256: sha('b'),
@@ -32,7 +34,7 @@ function fixture() {
   const clock = createClock();
   const state = { createAuthority: 0, providerFactories: 0, transportFactories: 0, starts: 0, accepts: 0, listens: 0,
     issues: 0, qualifications: 0, nativeReleases: 0, disposes: 0, timeline: [], holdExit: false, holdSocket: false,
-    requested: deferred(), exited: deferred(), transported: deferred(), startGate: null, qualifyGate: null };
+    requested: deferred(), exited: deferred(), transported: deferred(), transportSettled: deferred(), startGate: null, qualifyGate: null };
   const observation = { metadata: () => ({ version: 0, snapshot_revision: null, byte_length: 0, code: 'SNAPSHOT_UNAVAILABLE' }),
     capture: () => ({ version: 0, snapshot_revision: null, byte_length: 0, code: 'SNAPSHOT_UNAVAILABLE', bytes: null }),
     wait: () => new Promise(resolve => { observation.wake = resolve; }), close: () => observation.wake?.(null) };
@@ -40,7 +42,14 @@ function fixture() {
   Object.defineProperties(authority, { location: { value: Object.freeze({ project_identity: identity }) }, binding: { value: binding },
     unavailable: { value: false }, commitRevision: { value: 1 }, lifecycleClock: { value: clock }, backendState: { value: 'Starting' },
     openSnapshotObservation: { value: () => observation }, applySessionEvent: { value: async () => {} },
-    dispose: { value: async () => { state.disposes++; state.timeline.push('authority-dispose'); } } });
+    dispose: { value: async () => { state.disposes++; state.timeline.push('authority-dispose'); } },
+    disposeForRestart: { value: async () => {
+      state.timeline.push('manifest-with-lock');
+      if (state.captureGate) await state.captureGate.promise;
+      state.disposes++; state.timeline.push('authority-dispose');
+      if (state.captureFailure) throw new Error('synthetic unstable manifest');
+      return state.manifest;
+    } } });
   const endpoint = { schema_version: 1, kind: 'codedb_session_endpoint', project_identity: identity, binding,
     endpoint_epoch: id('3'), pipe_name: `\\\\.\\pipe\\synthetic-${id('3')}`, host_protocol_version: 1 };
   const credentials = ['Editor', 'MCP', 'Viewer'].map((role, n) => ({
@@ -62,7 +71,7 @@ function fixture() {
     close() {
       state.timeline.push('provider-close'); state.admission?.close();
       state.requested.resolve({ requests_settled: true });
-      if (!state.holdExit) { state.exited.resolve({ original: 'process' }); state.transported.resolve({ original: 'transport' }); }
+      if (!state.holdExit) { state.exited.resolve(state.exitProof ?? { original: 'process' }); state.transported.resolve(state.ioProof ?? { original: 'transport' }); }
       return { status: 'Closed' };
     },
     closeAfterRetirement() { if (state.admission.lifecycle.state !== 'ServiceStopped') throw new Error('Not service stopped.'); return this.close(); },
@@ -71,8 +80,10 @@ function fixture() {
   };
   const transport = {
     accept(socket) { state.accepts++; return { socket }; }, listen() { state.listens++; return Promise.resolve(); },
-    close() { state.timeline.push('transport-close'); if (!state.holdSocket) state.connections = 0; },
-    get resources() { return { connections: state.connections ?? 0 }; }
+    close() { state.timeline.push('transport-close'); state.transportClosed = true; if (!state.holdSocket) state.connections = 0;
+      if (!state.holdTransportSettlement) state.transportSettled.resolve(); },
+    get quiesced() { return state.transportSettled.promise; },
+    get resources() { return { connections: state.connections ?? 0, closed: state.transportClosed === true }; }
   };
   const options = {
     authorityOptions: { projectRoot: 'synthetic-no-files', binding, bootstrap: {}, startupAdmission: { opaque: 'preserved' } },
@@ -104,8 +115,9 @@ function fixture() {
       },
       async releaseResources(input) {
         state.nativeReleases++; state.timeline.push('native-release');
-        assert.equal(input.providerOwner, provider); assert.deepEqual(input.process_exit, state.noChild ? null : { original: 'process' });
-        assert.deepEqual(input.transport_close, state.noChild ? null : { original: 'transport' });
+        assert.equal(input.providerOwner, provider); assert.equal(input.authority, authority);
+        assert.deepEqual(input.process_exit, state.noChild ? null : state.exitProof ?? { original: 'process' });
+        assert.deepEqual(input.transport_close, state.noChild ? null : state.ioProof ?? { original: 'transport' });
         if (state.releaseGate) await state.releaseGate.promise;
         if (state.releaseFailure) return { project_identity: identity, binding, challenge: {}, resources_released: true };
         return { project_identity: identity, binding, challenge: input.challenge, resources_released: true };
@@ -315,4 +327,117 @@ test('launch throws before returning held child still requires original native o
   const f = fixture(); f.state.noChild = true; f.state.startFailure = true;
   const runtime = await createSessionRuntime(f.options); await assert.rejects(runtime.start(request()), /synthetic start/);
   await runtime.release(request()); assert.equal(f.state.nativeReleases, 1); assert.equal(f.state.disposes, 1);
+});
+
+test('integration binding never starts runtime and unbound callback stays unavailable', async () => {
+  const f = fixture(), runtime = await createSessionRuntime(f.options);
+  await assert.rejects(runtime.bindIntegration({}, request()), { code: 'BACKEND_UNAVAILABLE' });
+  assert.equal(f.state.starts, 0); assert.equal(f.state.providerFactories, 1);
+  assert.throws(() => f.state.providerInput.observation({}), { code: 'CAPABILITY_UNAVAILABLE' });
+  await runtime.start(request());
+  assert.throws(() => f.state.providerInput.observation({}), { code: 'CAPABILITY_UNAVAILABLE' });
+  assert.equal(runtime.resources.integration.phase, 'Unbound'); await runtime.release(request());
+});
+
+test('runtime rejects foreign authenticated identity before preparing targets or consuming bind', async () => {
+  const f = fixture(), runtime = await createSessionRuntime(f.options); await runtime.start(request());
+  const client = Object.create(SessionClient.prototype);
+  const c = f.credentials[1].capability;
+  Object.defineProperty(client, 'authenticatedIdentity', { value: { project_identity: c.project_identity,
+    binding: c.binding, endpoint_epoch: c.endpoint_epoch, credential_id: c.credential_id,
+    principal_id: id('0'), role: 'MCP', scopes: c.scopes } });
+  await assert.rejects(runtime.bindIntegration({ client, inventory: {}, admission: {}, transport: {}, policy: {} }, request()), { code: 'BINDING_CONFLICT' });
+  assert.equal(runtime.resources.integration.used, false); assert.equal(f.state.starts, 1); await runtime.release(request());
+});
+
+test('retirement prevents a new integration binding without reissuing or restarting', async () => {
+  const f = fixture(), runtime = await createSessionRuntime(f.options); await runtime.start(request()); runtime.retire();
+  await assert.rejects(runtime.bindIntegration({}, request()), { code: 'AUTHORITY_RETIRING' });
+  assert.equal(f.state.starts, 1); assert.equal(f.state.issues, 1); await runtime.release(request());
+});
+
+async function restartFixture() {
+  const f = fixture(), source = Object.freeze({ original: 'held-native-source' });
+  f.state.exitProof = { source, code: 0, signal: null };
+  f.state.ioProof = { source, stdout_closed: true, stderr_closed: true, child_closed: true };
+  f.state.manifest = { root_identity: { dev: '1', ino: '2' }, members: [
+    ...['supervisor.lock', 'owner-record.json', 'publication-state.json'].map((relative_path, i) => ({
+      relative_path, kind: 'file', identity: { dev: '1', ino: String(i + 3) }, byte_length: 16, sha256: sha('a') })),
+    { relative_path: 'publication-staging', kind: 'directory', identity: { dev: '1', ino: '6' }, byte_length: 0, sha256: null }
+  ] }; // The authority owns original byte/identity capture; codec validates wire shape.
+  const runtime = await createSessionRuntime(f.options); await runtime.start(request());
+  runtime.retire();
+  for (let i = 0; i < 20 && f.state.admission.lifecycle.state === 'Finalizing'; i++) await tick();
+  assert.equal(f.state.admission.lifecycle.state, 'ServiceStopped');
+  return { ...f, runtime };
+}
+
+test('normal restart attestation is generated only after explicit stop and all original releases', async () => {
+  const f = await restartFixture();
+  const receipt = await f.runtime.releaseForRestart(request());
+  validateReleaseReceipt(receipt);
+  assert.equal(receipt.schema, 'codedb-runtime-release/v1'); assert.equal(receipt.service_quiesced, true);
+  assert.deepEqual(receipt.provider_exit, { code: 0, signal: null });
+  assert.deepEqual(receipt.supervisor_manifest, f.state.manifest); assert.ok(Object.isFrozen(receipt.supervisor_manifest));
+  assert.equal(receipt.provider_exit.source, undefined); assert.match(receipt.release_id, /^[a-f0-9]{32}$/);
+  assert.equal(f.state.disposes, 1); assert.equal(f.state.nativeReleases, 1);
+  assert.ok(f.state.timeline.indexOf('native-release') < f.state.timeline.indexOf('manifest-with-lock'));
+  assert.ok(f.state.timeline.indexOf('manifest-with-lock') < f.state.timeline.indexOf('authority-dispose'));
+  assert.equal(await f.runtime.releaseForRestart(request()), receipt);
+  assert.equal(f.state.disposes, 1);
+});
+
+test('ordinary Released is not upgradeable into restart evidence', async () => {
+  const f = await restartFixture(); await f.runtime.release(request());
+  await assert.rejects(f.runtime.releaseForRestart(request()), { code: 'BINDING_CONFLICT' });
+  assert.equal(f.state.timeline.includes('manifest-with-lock'), false);
+});
+
+test('serving or unstarted runtime refuses restart proof without triggering release', async () => {
+  const f = fixture(), runtime = await createSessionRuntime(f.options);
+  await assert.rejects(runtime.releaseForRestart(request()), { code: 'BINDING_CONFLICT' });
+  await runtime.start(request());
+  await assert.rejects(runtime.releaseForRestart(request()), { code: 'BINDING_CONFLICT' });
+  assert.equal(f.state.nativeReleases, 0); assert.equal(f.state.disposes, 0); await runtime.release(request());
+});
+
+test('abnormal original exit, foreign source or incomplete transport never attests normal restart', async () => {
+  for (const mutate of [s => { s.exitProof.code = 1; }, s => { s.exitProof.signal = 'SIGTERM'; },
+    s => { s.ioProof.source = {}; }, s => { s.ioProof.stderr_closed = false; }]) {
+    const f = await restartFixture(); mutate(f.state);
+    await assert.rejects(f.runtime.releaseForRestart(request()), { code: 'BINDING_CONFLICT' });
+    await assert.rejects(f.runtime.releaseForRestart(request()), { code: 'BINDING_CONFLICT' });
+    assert.equal(f.state.nativeReleases, 1); assert.equal(f.state.disposes, 1);
+  }
+});
+
+test('native uncertainty or unstable final manifest refuses attestation without a replacement release', async () => {
+  for (const key of ['releaseFailure', 'captureFailure']) {
+    const f = await restartFixture(); f.state[key] = true;
+    await assert.rejects(f.runtime.releaseForRestart(request()));
+    await assert.rejects(f.runtime.releaseForRestart(request()));
+    assert.equal(f.state.nativeReleases, 1); assert.equal(f.state.disposes, key === 'captureFailure' ? 1 : 0);
+  }
+});
+
+test('late final capture cannot deliver success or reset the original restart release deadline', async () => {
+  const f = await restartFixture(); f.state.captureGate = deferred();
+  const pending = f.runtime.releaseForRestart(request(20));
+  await assert.rejects(pending, { code: 'STALE_OPERATION' });
+  f.state.captureGate.resolve(); await tick();
+  await assert.rejects(f.runtime.releaseForRestart(request()), { code: 'STALE_OPERATION' });
+  assert.equal(f.state.disposes, 1); assert.equal(f.state.nativeReleases, 1);
+});
+
+test('transport close error refuses restart proof even when connections are zero; original Provider cleanup still runs', async () => {
+  const f = await restartFixture(); f.transport.close = () => { throw Error('original transport close failure'); };
+  await assert.rejects(f.runtime.releaseForRestart(request()), { code: 'BACKEND_UNAVAILABLE' });
+  assert.equal(f.state.nativeReleases, 1); assert.equal(f.state.disposes, 0);
+});
+
+test('normal restart waits for actual original transport settlement, independent of zero connections', async () => {
+  const f = await restartFixture(); f.state.holdTransportSettlement = true;
+  const pending = f.runtime.releaseForRestart(request()); await tick();
+  assert.equal(f.state.nativeReleases, 1); assert.equal(f.state.disposes, 0);
+  f.state.transportSettled.resolve(); await pending; assert.equal(f.state.disposes, 1);
 });

@@ -4,6 +4,11 @@ This file is a normative module of `codedb-workflow-v2` revision `2.7`.
 The stable entry point remains [development-workflow.md](../development-workflow.md);
 this module does not create a second workflow or authority.
 
+For approval, development reruns and the scope of a blocker, apply revision
+2.8 [Outcome-Based Authorization](outcome-authorization.md). Resource limits,
+protected state and semantic/formal-acceptance stop rules below remain in force;
+ordinary development corrections do not add a human approval round.
+
 ## Closed Execution Envelope
 
 One human authorization covers diagnosis, implementation, local repair,

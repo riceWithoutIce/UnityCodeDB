@@ -6,7 +6,7 @@ import { performance } from 'node:perf_hooks';
 import { parseDocument, validateDocument, validateDefinition, gateIdentity, canonical, equal, hashBytes,
   assertNoReparse, reject, PUBLICATION_LIMIT } from './codedb-session-contract.mjs';
 import { projectSnapshot, coordinatorBackend, factKey } from './codedb-session-projection.mjs';
-import { validateSessionEvent } from './codedb-session-lifecycle.mjs';
+import { validateSessionEvent, validateDeadlineProof } from './codedb-session-lifecycle.mjs';
 
 const { location, binding, lockIdentity } = workerData;
 const active = new Int32Array(workerData.active);
@@ -15,6 +15,12 @@ const finalPath = path.join(root, 'publication-state.json');
 const ownerBytes = Buffer.from(workerData.ownerBytes);
 // Reviewed in-process dependency injection only. No wire request can select IO.
 const io = workerData.ioModule ? (await import(workerData.ioModule)).createIO(fs) : fs;
+// Supplied only by the trusted worker composition, never by a session event.
+// A cloned binding is metadata; it cannot manufacture a clock read capability.
+const lifecycleClock = workerData.lifecycleClockModule
+  ? (await import(workerData.lifecycleClockModule)).createClock(workerData.lifecycleClockBinding) : null;
+if (lifecycleClock && !equal(lifecycleClock.binding, workerData.lifecycleClockBinding))
+  throw new Error('Worker lifecycle clock binding differs.');
 const bytes = v => Buffer.from(canonical(v));
 const size = v => bytes(v).length;
 const uuid = () => crypto.randomBytes(16).toString('hex');
@@ -22,6 +28,9 @@ const slot = v => `${v.source_kind}:${v.operation_id ?? ''}`;
 const rank = v => ['coordinator', 'observation', 'operation'].indexOf(v.source_kind);
 const ref = v => Object.fromEntries(['source_kind', 'operation_id', 'producer_epoch', 'source_revision', 'fact_sha256'].map(k => [k, v[k]]));
 let state = null, committedBytes = null, poisoned = false, inFlight = false;
+// One attempt, independently derived from the worker's accepted context. These
+// proofs survive mutation (notably recover clearing nextContext.daily.drain).
+let attemptProofs = null;
 let previousUtc = -Infinity;
 // Current-owner, bounded applicability state. Never recovered into another owner.
 // It adds no wire fields or second persistent success credential.
@@ -31,29 +40,35 @@ let context = { startup: true, lifecycle: null, leaseDeadline: null, refreshDead
 function live(deadline) {
   if (Atomics.load(active, 0) !== 1) reject('OWNER_EPOCH_INVALIDATED', 'Owner fence is closed.');
   if (performance.now() >= deadline) reject('BACKEND_UNAVAILABLE', 'Publication deadline expired.');
+  for (const proof of attemptProofs ?? []) lifecycleLive(proof);
 }
 async function ownership(deadline) {
   try {
   live(deadline); assertNoReparse(location.project_root, root);
   for (const name of ['supervisor.lock', 'owner-record.json']) {
     const p = path.join(root, name); assertNoReparse(root, p);
-    const st = await io.lstat(p);
+    const st = await io.lstat(p); live(deadline);
     if (!st.isFile() || name === 'supervisor.lock' && (st.dev !== lockIdentity.dev || st.ino !== lockIdentity.ino) || st.size !== ownerBytes.length)
       reject('OWNER_EPOCH_INVALIDATED', 'Ownership file identity differs.');
-    const b = await boundedRead(p, 65536);
+    const b = await boundedRead(p, 65536, deadline); live(deadline);
     if (!b.equals(ownerBytes)) reject('OWNER_EPOCH_INVALIDATED', 'Verified owner record differs.');
   }
   live(deadline);
   } catch (error) { error.authorityInvalid = true; throw error; }
 }
-async function boundedRead(p, maximum) {
+async function boundedRead(p, maximum, deadline) {
+  live(deadline);
   const handle = await io.open(p, 'r');
   try {
+    live(deadline);
     const b = Buffer.alloc(maximum + 1); let n = 0;
-    while (n < b.length) { const r = await handle.read(b, n, b.length - n, null); if (!r.bytesRead) break; n += r.bytesRead; }
+    while (n < b.length) {
+      live(deadline); const r = await handle.read(b, n, b.length - n, null); live(deadline);
+      if (!r.bytesRead) break; n += r.bytesRead;
+    }
     if (n > maximum) reject('RESPONSE_TOO_LARGE', 'Bounded read exceeded limit.');
     return b.subarray(0, n);
-  } finally { await handle.close(); }
+  } finally { await handle.close(); live(deadline); }
 }
 function now() {
   const clock = Date.now();
@@ -72,6 +87,33 @@ function seed() {
 }
 
 function stamp() { const time = now(); return { time, utc: Date.parse(time), mono: performance.now() }; }
+function clockFailure(reason, code) {
+  const error = new Error(reason); error.code = code; error.internal_reason = reason; throw error;
+}
+function boundProof(proof) {
+  validateDeadlineProof(proof);
+  const expected = workerData.lifecycleClockBinding;
+  if (!expected) clockFailure('CLOCK_UNAVAILABLE', 'BACKEND_UNAVAILABLE');
+  if (!['clock_contract', 'domain_id', 'frequency'].every(k => proof[k] === expected[k]))
+    clockFailure('CLOCK_BINDING_MISMATCH', 'BINDING_CONFLICT');
+}
+function lifecycleLive(proof) {
+  boundProof(proof);
+  if (!lifecycleClock) clockFailure('CLOCK_UNAVAILABLE', 'BACKEND_UNAVAILABLE');
+  if (!lifecycleClock.check(proof)) clockFailure('DRAIN_TIMEOUT', 'AUTHORITY_RETIRING');
+}
+function publicationProofsFor(action, input) {
+  if (state && ['Stopped', 'Faulted'].includes(state.internal_facts.backend.state)) return [];
+  // Only an already validated failure event is exempt, never an arbitrary
+  // candidate that happens to contain a terminal state.
+  if (action === 'session-control' && input.kind === 'failed'
+      || action === 'internal' && input.kind === 'lifecycle' && input.state === 'Faulted') return [];
+  if (action === 'session-control') {
+    if (input.kind === 'recover') return [input.recovery_deadline, input.drain_deadline];
+    if (['editor_drain', 'finalize', 'stopped'].includes(input.kind)) return [input.drain_deadline];
+  }
+  return context.daily?.drain ? [context.daily.drain.deadline] : [];
+}
 function at(value) { validateDefinition(value, 'snapshot-wire', 'time'); return Date.parse(value); }
 function exact(value, keys) {
   if (!value || typeof value !== 'object' || Array.isArray(value) || !equal(Object.keys(value).sort(), keys.sort()))
@@ -102,7 +144,8 @@ function internalEvent(event, c, ctx, clock) {
   if (event.expected_commit_revision !== c.commit_revision) reject('BINDING_CONFLICT', 'Internal event captured another commit.');
   if (event.kind === 'lifecycle') {
     if (!['Starting', 'Draining', 'Stopped', 'Faulted'].includes(event.state)) reject('INCOMPATIBLE_SCHEMA', 'Invalid lifecycle event.');
-    if (ctx.lifecycle === 'Stopped' || ['Draining', 'Faulted'].includes(ctx.lifecycle) && event.state === 'Starting')
+    if (['Stopped', 'Faulted'].includes(ctx.lifecycle) && event.state !== ctx.lifecycle
+        || ctx.lifecycle === 'Draining' && event.state === 'Starting')
       reject('AUTHORITY_RETIRING', 'Retiring owner cannot start again.');
     ctx.lifecycle = event.state === 'Starting' ? null : event.state;
     ctx.retirementReason = event.state === 'Starting' ? null : 'ExplicitRetirement';
@@ -243,6 +286,18 @@ function sessionControl(event, c, ctx, clock) {
   if (event.expected_commit_revision !== c.commit_revision || at(event.observed_at) > clock.utc)
     reject('BINDING_CONFLICT', 'Session control has stale commit or future time.');
   const terminal = ['Stopped', 'Faulted'].includes(c.internal_facts.backend.state);
+  if (event.drain_id !== null) { boundProof(event.drain_deadline); boundProof(event.recovery_deadline); }
+  if (event.kind === 'failed' && event.drain_id === null && ctx.daily?.drain)
+    reject('BINDING_CONFLICT', 'Null failure cannot replace an active drain.');
+  // A later failure or stop cannot rewrite either established terminal. Still
+  // reject a conflicting drain rather than treating it as a valid duplicate.
+  if (terminal) {
+    if (event.drain_id !== null && (!ctx.daily?.drain || ctx.daily.drain.id !== event.drain_id
+        || !equal(ctx.daily.drain.deadline, event.drain_deadline) || !equal(ctx.daily.drain.recovery, event.recovery_deadline)))
+      reject('BINDING_CONFLICT', 'Terminal drain differs.');
+    if (['failed', 'stopped', 'finalize'].includes(event.kind)) return { result: null };
+    reject('AUTHORITY_RETIRING', 'Terminal authority cannot recover.');
+  }
   const invalidate = () => {
     if (ctx.evidence) ctx.evidence.invalid ??= 'CURRENT_SERVICE_INELIGIBLE';
     for (const p of ctx.preflights) p.invalid ??= 'CURRENT_SERVICE_INELIGIBLE';
@@ -271,8 +326,9 @@ function sessionControl(event, c, ctx, clock) {
     ctx.daily ??= { mode: true, drain: null }; lease(); return { result: null };
   }
   const sameDrain = () => ctx.daily?.drain && ctx.daily.drain.id === event.drain_id
-    && ctx.daily.drain.deadline === event.drain_deadline && ctx.daily.drain.recovery === event.recovery_deadline;
+    && equal(ctx.daily.drain.deadline, event.drain_deadline) && equal(ctx.daily.drain.recovery, event.recovery_deadline);
   if (event.kind === 'editor_drain') {
+    lifecycleLive(event.drain_deadline);
     if (terminal || ctx.retirementReason && ctx.retirementReason !== 'EditorOffline')
       reject('AUTHORITY_RETIRING', 'Terminal or explicit retirement cannot become recoverable.');
     if (ctx.daily?.drain) {
@@ -289,8 +345,8 @@ function sessionControl(event, c, ctx, clock) {
     invalidate(); return { result: null };
   }
   if (event.kind === 'recover') {
+    lifecycleLive(event.recovery_deadline); lifecycleLive(event.drain_deadline);
     if (!sameDrain() || ctx.retirementReason !== 'EditorOffline' || ctx.daily.drain.finalizing || terminal
-        || clock.mono >= ctx.daily.drain.recovery || clock.mono >= ctx.daily.drain.deadline
         || c.accepted_sources.some(f => f.source_kind === 'coordinator' && ['failed', 'exited'].includes(JSON.parse(f.fact_json).provider_state)))
       reject('AUTHORITY_RETIRING', 'Original drain no longer recoverable.');
     if (ctx.daily.drain.lease_observed !== null && at(event.lease_observed_at) <= at(ctx.daily.drain.lease_observed))
@@ -309,6 +365,7 @@ function sessionControl(event, c, ctx, clock) {
     return { result: null };
   }
   if (event.kind === 'finalize') {
+    lifecycleLive(event.drain_deadline);
     if (ctx.daily?.drain && !sameDrain()) reject('BINDING_CONFLICT', 'Original drain differs.');
     ctx.daily ??= { mode: true, drain: null };
     ctx.daily.drain ??= { id: event.drain_id, deadline: event.drain_deadline, recovery: event.recovery_deadline, cutoff: null };
@@ -319,9 +376,12 @@ function sessionControl(event, c, ctx, clock) {
     }
     invalidate(); return { result: null };
   }
-  if (!sameDrain() || !ctx.daily.drain.finalizing && event.kind === 'stopped') reject('BINDING_CONFLICT', 'No matching finalization.');
-  if (event.kind === 'stopped' && clock.mono >= event.drain_deadline) reject('BINDING_CONFLICT', 'Local stop receipt is late.');
-  ctx.daily.drain.finalizing = true; ctx.retirementReason = 'ExplicitRetirement'; ctx.startup = false;
+  if (event.kind === 'stopped') {
+    if (!sameDrain() || !ctx.daily.drain.finalizing) reject('BINDING_CONFLICT', 'No matching finalization.');
+    lifecycleLive(event.drain_deadline);
+  } else if (event.drain_id !== null && !sameDrain()) reject('BINDING_CONFLICT', 'Failure drain differs.');
+  if (ctx.daily?.drain) ctx.daily.drain.finalizing = true;
+  ctx.retirementReason = 'ExplicitRetirement'; ctx.startup = false;
   ctx.lifecycle = event.kind === 'stopped' ? 'Stopped' : 'Faulted';
   // Failed cleanup cannot rewrite an already acknowledged Stopped terminal.
   if (c.internal_facts.backend.state !== 'Stopped') updateInternal(c, 'backend', { state: ctx.lifecycle,
@@ -547,81 +607,93 @@ function registered(r) {
   return { ...q, kind: 'codedb_producer_registered', producer_epoch: r.producer_epoch };
 }
 
-async function inspectStaging() {
-  assertNoReparse(root, staging); await io.mkdir(staging, { recursive: true });
+async function inspectStaging(deadline) {
+  live(deadline); assertNoReparse(root, staging); await io.mkdir(staging, { recursive: true }); live(deadline);
   const dir = await io.opendir(staging, { bufferSize: 3 });
   try {
+    live(deadline);
     // Fresh preparation requires an empty directory. Stop at the first retained
     // file/diagnostic/unknown item, within the maximum three-entry inspection cap.
-    if (await dir.read() !== null) reject('BACKEND_UNAVAILABLE', 'Staging evidence requires controlled recovery.');
-  } finally { await dir.close(); }
+    const entry = await dir.read(); live(deadline);
+    if (entry !== null) reject('BACKEND_UNAVAILABLE', 'Staging evidence requires controlled recovery.');
+  } finally { await dir.close(); live(deadline); }
 }
-async function diagnostic(temp, candidate, encoded, stage, error, tempIdentity) {
+async function diagnostic(temp, candidate, encoded, stage, error, tempIdentity, deadline) {
   // Only clean a file created by this attempt with both project ownership and exact
   // file identity verified. Existing diagnostics block this before another attempt.
   const p = path.join(staging, 'publication-failure.json');
   const d = bytes({ binding, commit_revision: candidate.commit_revision, sha256: hashBytes(encoded), stage,
     code: String(error.code ?? 'IO_ERROR').slice(0,128) });
   if (d.length > 4096) reject('BACKEND_UNAVAILABLE', 'Failure diagnostic exceeds budget.');
-  await io.writeFile(p, d, { flag: 'wx', mode: 0o600 });
-  assertNoReparse(root, temp); const st = await io.lstat(temp);
+  live(deadline); await io.writeFile(p, d, { flag: 'wx', mode: 0o600 }); live(deadline);
+  assertNoReparse(root, temp); const st = await io.lstat(temp); live(deadline);
   if (st.dev !== tempIdentity.dev || st.ino !== tempIdentity.ino || !st.isFile()) reject('OWNER_EPOCH_INVALIDATED', 'Staging file identity changed.');
-  await io.unlink(temp);
+  live(deadline); await io.unlink(temp); live(deadline);
 }
 async function commit(candidate, deadline) {
   live(deadline); sort(candidate); validateCandidate(candidate);
   const encoded = bytes(candidate); // isolated from the main fast-read event loop
   if (encoded.length > PUBLICATION_LIMIT) reject('RESPONSE_TOO_LARGE', 'Encoded publication exceeds limit.');
-  await ownership(deadline); await inspectStaging(); live(deadline);
+  await ownership(deadline); await inspectStaging(deadline); live(deadline);
   const temp = path.join(staging, `publication-state.${binding.owner_epoch}.${candidate.commit_revision}.${uuid()}.tmp`);
   let tempIdentity, stage = 'prepare', applied = false, ambiguous = false;
   try {
-    const handle = await io.open(temp, 'wx', 0o600);
-    try { tempIdentity = await handle.stat(); await handle.writeFile(encoded); live(deadline); await handle.sync(); }
-    finally { await handle.close(); }
+    live(deadline); const handle = await io.open(temp, 'wx', 0o600);
+    try {
+      live(deadline); tempIdentity = await handle.stat(); live(deadline);
+      await handle.writeFile(encoded); live(deadline); await handle.sync(); live(deadline);
+    } finally { await handle.close(); live(deadline); }
     await ownership(deadline); assertNoReparse(root, finalPath);
     stage = 'replace';
     for (let attempt = 0; ; attempt++) {
       live(deadline);
-      try { await io.rename(temp, finalPath); applied = true; break; }
+      try { await io.rename(temp, finalPath); applied = true; }
       catch (e) {
         // The adapter may classify a proven not-applied OS error. Raw rename
         // rejection alone never proves that no replacement happened.
         if (e.notApplied === true && ['EBUSY','EACCES','EPERM'].includes(e.code) && attempt < 2) {
-          await new Promise(resolve => setTimeout(resolve, [25,75][attempt])); await ownership(deadline); continue;
+          live(deadline); await new Promise(resolve => setTimeout(resolve, [25,75][attempt])); live(deadline);
+          await ownership(deadline); continue;
         }
         if (e.notApplied === true) throw e;
         ambiguous = true; poisoned = true; parentPort.postMessage({ notice: 'indeterminate' });
         const readDeadline = Math.min(deadline, performance.now() + 500); live(readDeadline);
-        const found = await boundedRead(finalPath, PUBLICATION_LIMIT); // exactly one verification read
+        const found = await boundedRead(finalPath, PUBLICATION_LIMIT, readDeadline); // exactly one verification read
         live(readDeadline); let decoded;
         try { decoded = parseDocument(found, 'publication-state'); gateIdentity(decoded, location, binding); }
         catch { reject('BACKEND_UNAVAILABLE', 'Committed document failed strict verification.'); }
         if (decoded.commit_revision === candidate.commit_revision && hashBytes(found) === hashBytes(encoded)) {
-          await ownership(readDeadline); poisoned = false; applied = true; break;
+          await ownership(readDeadline); live(readDeadline); poisoned = false; applied = true;
+        } else {
+          // A matching prior full commit proves only that this candidate has no
+          // success credential. Do not rewrite/retry or accept its new facts.
+          if (committedBytes && found.equals(committedBytes)) reject('BACKEND_UNAVAILABLE', 'Prior commit remains; candidate was not accepted.');
+          reject('BACKEND_UNAVAILABLE', 'Replacement outcome remains indeterminate.');
         }
-        // A matching prior full commit proves only that this candidate has no
-        // success credential. Do not rewrite/retry or accept its new facts.
-        if (committedBytes && found.equals(committedBytes)) reject('BACKEND_UNAVAILABLE', 'Prior commit remains; candidate was not accepted.');
-        reject('BACKEND_UNAVAILABLE', 'Replacement outcome remains indeterminate.');
       }
+      // This read is after IO resolution, outside the rename error classifier.
+      // A time failure must not be reinterpreted as an ambiguous OS rename.
+      live(deadline); break;
     }
     stage = 'memory'; await ownership(deadline); live(deadline);
-    // Single commit point -> worker memory -> main pointer -> caller reply.
+    // Disk content is not an independent online success credential. Worker
+    // acceptance is guarded here; the main owner still accepts independently.
     state = candidate; committedBytes = encoded;
+    live(deadline);
     return encoded;
   } catch (error) {
-    if (applied || ambiguous || Atomics.load(active, 0) !== 1 || performance.now() >= deadline || error.code === 'OWNER_EPOCH_INVALIDATED') {
+    if (applied || ambiguous || Atomics.load(active, 0) !== 1 || performance.now() >= deadline
+        || error.code === 'OWNER_EPOCH_INVALIDATED' || error.internal_reason) {
       poisoned = true; Atomics.store(active, 0, 0); // retain temp/evidence, never start a second writer
     } else if (tempIdentity) {
-      try { await ownership(deadline); await diagnostic(temp, candidate, encoded, stage, error, tempIdentity); }
+      try { await ownership(deadline); await diagnostic(temp, candidate, encoded, stage, error, tempIdentity, deadline); }
       catch { poisoned = true; Atomics.store(active, 0, 0); }
     }
     throw error;
   }
 }
 
-parentPort.on('message', async ({ action, input, deadline }) => {
+parentPort.on('message', async ({ action, input, deadline, publicationProofs }) => {
   if (inFlight || poisoned) { parentPort.postMessage({ error: { code: 'BACKEND_UNAVAILABLE', message: 'Writer is unavailable.' }, poisoned }); return; }
   inFlight = true;
   try {
@@ -630,7 +702,13 @@ parentPort.on('message', async ({ action, input, deadline }) => {
     let outcome;
     if (action === 'initialize') { if (state) reject('BINDING_CONFLICT', 'Owner is already initialized.'); outcome = { result: null }; }
     else outcome = mutate(action, input, candidate, nextContext, clock);
+    const expectedProofs = publicationProofsFor(action, input);
+    if (!Array.isArray(publicationProofs) || publicationProofs.length > 2 || !equal(publicationProofs, expectedProofs))
+      reject('BINDING_CONFLICT', 'Publication qualification differs from the original worker context.');
+    attemptProofs = Object.freeze(expectedProofs.map(proof => Object.freeze(structuredClone(proof))));
+    live(deadline);
     assemble(candidate, nextContext, clock);
+    live(deadline);
     const changed = !state || !equal(candidate, state);
     if (changed) {
       if (state) candidate.commit_revision++;
@@ -638,16 +716,21 @@ parentPort.on('message', async ({ action, input, deadline }) => {
     } else await ownership(deadline);
     context = nextContext;
     live(deadline);
-    parentPort.postMessage({ result: outcome.result, publication: committedBytes,
+    const response = { result: outcome.result, publication: committedBytes,
       snapshot: state.published_snapshot ? bytes(state.published_snapshot) : null, revision: state.commit_revision,
       snapshot_revision: state.published_snapshot?.snapshot_revision ?? null,
       backend_state: state.internal_facts.backend.state,
-      next_deadline: Number.isFinite(nextDeadline(state, context)) ? nextDeadline(state, context) : null });
+      next_deadline: Number.isFinite(nextDeadline(state, context)) ? nextDeadline(state, context) : null };
+    live(deadline); parentPort.postMessage(response);
   } catch (e) {
     // A stale caller/producer epoch rejects that request only. Actual ownership
     // proof loss closes this authority, including on an otherwise idempotent read.
-    if (e.authorityInvalid === true) { poisoned = true; Atomics.store(active, 0, 0); }
+    if (e.authorityInvalid === true || attemptProofs !== null && (e.internal_reason
+        || performance.now() >= deadline || Atomics.load(active, 0) !== 1)) {
+      poisoned = true; Atomics.store(active, 0, 0);
+    }
     parentPort.postMessage({ error: { code: ['INCOMPATIBLE_SCHEMA','RESPONSE_TOO_LARGE','BINDING_CONFLICT','OWNER_EPOCH_INVALIDATED','AUTHORITY_RETIRING','BUSY','BACKEND_UNAVAILABLE'].includes(e.code) ? e.code : 'BACKEND_UNAVAILABLE',
+      internal_reason: ['CLOCK_PROOF_INVALID','CLOCK_BINDING_MISMATCH','CLOCK_UNAVAILABLE','DRAIN_TIMEOUT'].includes(e.internal_reason) ? e.internal_reason : null,
       message: String(e.message).slice(0,256) }, poisoned });
-  } finally { inFlight = false; }
+  } finally { attemptProofs = null; inFlight = false; }
 });

@@ -70,7 +70,8 @@ function setup(overrides = {}) {
     authenticate: async x => { if (authGate) await authGate; return credentials.some(record => record.channelCredential === x.credential)
       && { project_identity: identity, binding, request: x.request, challenge: x.challenge, principal: { synthetic: true } }; } });
   const policy = { ...transportPolicy, ...overrides.policy };
-  const host = new SessionHostTransport({ authority, snapshotChannel: channel, resourceBudget: ledger, endpoint, credentials, policy });
+  const host = new SessionHostTransport({ authority, snapshotChannel: channel, resourceBudget: ledger, endpoint, credentials, policy,
+    ...(overrides.serverFactory ? { serverFactory: overrides.serverFactory } : {}) });
   return { authority, ledger, channel, host, credentials, policy, releaseAuth: () => authRelease?.(),
     publish: () => { snapshot.snapshot_revision = ++revision; version++; const resolve = wake; wake = null; resolve?.(meta()); },
     error: code => { errorCode = code; version++; const resolve = wake; wake = null; resolve?.(meta()); },
@@ -105,6 +106,22 @@ async function authenticate(c, role = 'Viewer', socket = new FakeSocket()) {
 }
 let passed = 0;
 async function test(name, fn) { await fn(); passed++; console.log(`PASS ${name}`); }
+await test('quiescence waits for original fake server close even with no connections', async () => {
+  const server = new EventEmitter(); server.listening = false; let closeCalls = 0;
+  server.listen = () => { server.listening = true; queueMicrotask(() => server.emit('listening')); };
+  server.close = () => { closeCalls++; server.listening = false; };
+  const c = setup({ serverFactory: () => server }); await c.host.listen();
+  let settled = false; c.host.quiesced.then(() => { settled = true; }); c.host.close();
+  await delay(1); assert.equal(closeCalls, 1); assert.equal(settled, false);
+  server.emit('close'); await c.host.quiesced; assert.equal(settled, true); await c.close();
+});
+await test('quiescence waits for original fake socket close tasks after close request', async () => {
+  const c = setup(); const socket = new FakeSocket();
+  socket.destroy = () => { socket.destroyed = true; }; c.host.accept(socket);
+  let settled = false; c.host.quiesced.then(() => { settled = true; }); c.host.close();
+  await delay(1); assert.equal(settled, false); socket.emit('close'); await c.host.quiesced;
+  assert.equal(settled, true); await c.close();
+});
 await test('role bootstrap positional exact and unique handshake signature', async () => {
   const c = setup(); const editor = c.credentials[0].capability, viewer = c.credentials[2].capability;
   validateBootstrapResult({ schema_version: 1, kind: 'codedb_host_bootstrap_result', project_identity: identity, binding,
@@ -234,4 +251,4 @@ await test('disconnect retains true C authentication occupancy until adapter set
   await until(() => c.host.resources.connections === 0); assert.equal(c.ledger.usage.authentications, 1);
   c.releaseAuth(); await until(() => c.ledger.usage.authentications === 0); await c.close();
 });
-console.log(JSON.stringify({ status: 'PASS', checks: passed, evidence: 'OFFLINE_FAKE_SOCKET_REAL_C_CHANNEL_SHARED_LEDGER_SYNTHETIC_AUTHORITY', listen: false, connect: false, unity: false }));
+console.log(JSON.stringify({ status: 'PASS', checks: passed, evidence: 'OFFLINE_FAKE_SOCKET_REAL_C_CHANNEL_SHARED_LEDGER_SYNTHETIC_AUTHORITY', real_listen: false, fake_listen: true, connect: false, unity: false }));

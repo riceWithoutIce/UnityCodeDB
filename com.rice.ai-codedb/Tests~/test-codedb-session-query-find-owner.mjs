@@ -18,17 +18,48 @@ function input(payload = {}, changes = {}) {
       payload_json, payload_sha256: hashBytes(Buffer.from(payload_json)), expected_snapshot_revision: 1 },
     deadline, stages: { begin() { throw Error('No mutation'); } }, ...changes };
 }
-function fixture(caps = {}) {
+function fixture(caps = {}, observation) {
   const authority = Object.create(SessionAuthority.prototype);
   Object.defineProperties(authority, { location: { value: { project_identity: identity } }, binding: { value: binding } });
   const messages = []; let events;
-  const provider = { subscribe: e => { events = e; }, send: m => { messages.push(JSON.parse(m)); } };
+  const provider = { prepare: message => Object.freeze({ message }),
+    subscribe: e => { events = e; }, send: prepared => { messages.push(JSON.parse(prepared.message)); } };
   const port = createProviderPort({ authority, provider, policy: { maxPending: 1, maxRequestBytes: 1024, maxResponseBytes: 1024, maxPendingBytes: 2048 } });
-  const options = { authority, providerPort: port, policy, capabilities: { ...capabilities, ...caps }, scope: 'project' };
+  const options = { authority, providerPort: port, policy, capabilities: { ...capabilities, ...caps }, scope: 'project',
+    ...(observation === undefined ? {} : { observation }) };
   const composition = createQueryFindComposition(options);
   return { authority, port, options, composition, messages, get events() { return events; },
     terminal(text = 'hit', outcome = 'Completed') { events.terminal({ request_id: messages.at(-1).request_id, outcome, text }); } };
 }
+
+test('trusted observation callback shares business composition without Provider dispatch and closes with host', async () => {
+  let calls = 0;
+  const ref = { relative_path: 'contracts/result.json', revision: 1, sha256: 'd'.repeat(64) };
+  const c = fixture({}, async request => {
+    calls++;
+    assert.equal(request.route, 'observation.integration');
+    return { project_identity: request.project_identity, binding: request.binding, operation_id: request.operation_id,
+      challenge: request.challenge, route: request.route, outcome: 'Completed', observation_ref: ref };
+  });
+  const request = input(), payload_json = canonical({ target_ref: ref, input_revision: 1 });
+  request.request = { ...request.request, kind: 'observation', route: 'observation.integration', payload_json,
+    payload_sha256: hashBytes(Buffer.from(payload_json)) };
+  const result = await c.composition.execute(request);
+  assert.equal(result.outcome, 'Completed'); assert.equal(calls, 1); assert.equal(c.messages.length, 0);
+  assert.deepEqual(JSON.parse(result.result_json), { observation_ref: ref });
+  c.composition.close();
+  await assert.rejects(c.composition.execute(request), { code: 'CAPABILITY_UNAVAILABLE' }); assert.equal(calls, 1);
+});
+
+test('absent observation callback stays unavailable and invalid callback fails before Provider subscription', async () => {
+  assert.throws(() => fixture({}, {}), /callback required/);
+  const c = fixture(), request = input(), target_ref = { relative_path: 'contracts/target.json', revision: 1, sha256: 'd'.repeat(64) };
+  const payload_json = canonical({ target_ref, input_revision: 1 });
+  request.request = { ...request.request, kind: 'observation', route: 'observation.integration', payload_json,
+    payload_sha256: hashBytes(Buffer.from(payload_json)) };
+  await assert.rejects(c.composition.execute(request), { code: 'CAPABILITY_UNAVAILABLE' });
+  assert.equal(c.messages.length, 0); c.composition.close();
+});
 
 test('one composition per authority, constructor claims survive close, no top-level IO', () => {
   const c = fixture(); assert.throws(() => createQueryFindComposition(c.options));

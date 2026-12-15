@@ -1,7 +1,16 @@
-# Development Workflow v2.7
+# Development Workflow v2.8
 
 Status: active project workflow (`codedb-workflow-v2`).
 
+Revision `2.8` applies the user-approved 2026-11-06 outcome-based authorization
+agreement. It removes mechanical stage approvals, separates development reruns
+from formal acceptance, and limits blockers to the evidence and work they
+actually affect. See [Outcome-Based Authorization](workflow/outcome-authorization.md).
+Its user-approved AI-decision amendment also keeps bounded local helper/fixture
+checks and repair of review findings inside an authorized outcome autonomous;
+starting a local process or changing an AI-authored temporary plan is not by
+itself another approval gate. Review-only requests, user-approved hard limits
+and important external effects retain their boundaries.
 Revision `2.7` adds the Artifact Lifecycle And Retention rules for repository-
 local generated output while preserving explicit cleanup authorization.
 Revision `2.6` removes repeated confirmation between already authorized stages
@@ -103,7 +112,12 @@ workflow ID, authority order, and compatibility entry point remain in this
 file; the modules below are part of the same codedb-workflow-v2 revision.
 
 - [Coordination And Routing](workflow/coordination.md)
+- [Outcome-Based Authorization](workflow/outcome-authorization.md) (revision
+  `2.8`; governs approval/continuation conflicts in earlier modules and active
+  task cards within the migration boundary stated there)
 - [Task Records And File Layout](workflow/task-records.md)
+- [Operation Card Generation](workflow/operation-cards.md) (revision `2.8`;
+  optional execution annex, restriction provenance and bounded failure continuation)
 - [Safe Execution And Route Reassessment](workflow/safe-execution.md)
 - [Package Integrity Gates](workflow/package-gates.md)
 - [Validation And Acceptance](workflow/validation-and-acceptance.md)

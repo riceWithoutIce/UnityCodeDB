@@ -4,7 +4,7 @@
 
 - Verdict: PASS | FAIL | BLOCKED | DEFERRED
 - Workflow: codedb-workflow-v2
-- Workflow revision: 2.6
+- Workflow revision: 2.8
 - Review mode: GUARDED | RELEASE | <explicit request>
 - Actual execution mode/profile/model/reasoning:
 - Delegation authorization used: NOT_APPLICABLE | TASK_SPECIFIC | STANDING_WORKFLOW

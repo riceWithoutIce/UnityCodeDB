@@ -4,6 +4,11 @@ This file is a normative module of `codedb-workflow-v2` revision `2.6`.
 The stable entry point remains [development-workflow.md](../development-workflow.md);
 this module does not create a second workflow or authority.
 
+Use revision 2.8 [Outcome-Based Authorization](outcome-authorization.md) and the
+current templates for new tasks. Record the grant once per engineering outcome;
+the older embedded revision number below is a historical skeleton, not a
+requirement to add stage approvals or use an older workflow revision.
+
 ## Task Card And File Layout
 
 Create and freeze one short `TASK.md` before `IMPLEMENT`. It is the only
@@ -117,3 +122,9 @@ The reusable skeletons live under `.ai/workflows/codedb-workflow-v2/`. Use
 `TASK.template.md`, `RESULT.template.md`, and `VERIFICATION.template.md`
 instead of copying a historical task. Those templates are recording aids; this
 document remains the normative workflow source.
+
+When detailed execution ordering or resource ownership requires an operation
+card, use the optional `OPERATION-CARD.template.md` as an annex to the same task.
+Follow [Operation Card Generation](operation-cards.md) for restriction provenance,
+budget units, failure continuation and active-card migration. Do not create a
+second grant or copy a previous single-attempt card as the new default.

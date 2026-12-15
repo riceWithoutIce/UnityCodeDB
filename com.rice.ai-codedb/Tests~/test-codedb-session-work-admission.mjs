@@ -1,3 +1,4 @@
+import { fakeLifecycleAuthorityOptions, controlledLifecycleAuthorityOptions } from './fixtures/codedb-session-fake-lifecycle-clock.mjs';
 // D0 source/isolated: actual new modules + authority worker, synthetic host/owners.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,7 +13,7 @@ import { projectBudget, validatePolicy, POLICY_KEYS } from '../Tools~/codedb-ses
 import { canonical, hashBytes, locateProject, parseDocument } from '../Tools~/codedb-session-contract.mjs';
 
 const checkout = path.resolve(fileURLToPath(new URL('../..', import.meta.url)));
-const base = path.join(checkout, '.artifacts/codedb/slice-d0'); fs.mkdirSync(base, { recursive: true });
+const base = process.env.CODEDB_WORK_ADMISSION_TEST_ROOT ?? path.join(checkout, '.artifacts/codedb/slice-d0'); fs.mkdirSync(base, { recursive: true });
 const output = fs.mkdtempSync(path.join(base, 'run-'));
 const fixture = JSON.parse(fs.readFileSync(path.join(checkout, '.ai/tasks/v0.3.0/cdb-v03-slice-d-preparation/D0-STATE-AND-FIXTURE.json')));
 const policy = fixture.fixture_only_policy;
@@ -37,7 +38,7 @@ async function setup(name, overrides = {}) {
     async verifyInternalEvent({ event }) { return { project_identity: c.loc.project_identity, binding, event }; },
     async verifySessionEvent({ event, evidence, challenge }) { return evidence === c.token && { project_identity: c.loc.project_identity, binding, event, challenge }; }
   };
-  c.a = await SessionAuthority.create({ projectRoot: root, binding, bootstrap });
+  c.a = await SessionAuthority.create({ projectRoot: root, binding, bootstrap, ...(overrides.clockOptions ?? fakeLifecycleAuthorityOptions()) });
   const p = { ...policy, ...(overrides.policy ?? {}) }; c.policy = p;
   const principal = Object.freeze({ synthetic: 'same-authenticated-principal' });
   const adapters = {
@@ -66,7 +67,8 @@ async function setup(name, overrides = {}) {
     c.providerMessages = [];
     const { execute, ...hostAdapters } = adapters;
     c.hostOptions = { authority: c.a,
-      provider: { subscribe: e => { c.providerEvents = e; }, send: message => { c.providerMessages.push(JSON.parse(message)); } },
+      provider: { prepare: message => Object.freeze({ message }), subscribe: e => { c.providerEvents = e; },
+        send: prepared => { c.providerMessages.push(JSON.parse(prepared.message)); } },
       providerPolicy: { maxPending: 2, maxRequestBytes: 4096, maxResponseBytes: 4096, maxPendingBytes: 16384 },
       workPolicy: p,
       businessPolicy: { maxQueryBytes: 32, maxGlobBytes: 64, maxPathBytes: 64, maxLanguageBytes: 16, maxQueryResults: 4,
@@ -360,7 +362,7 @@ await test('original admitted read-only query can finish inside drain but new qu
   const c = await setup('query-drain'), ed = await attach(c, 'Editor'), m = await attach(c); c.workGate = deferred();
   const op = accepts(m.submit(work(c, 'already.query'))); await until(() => c.executeCount === 1); const result = op.wait();
   ed.detach(); const d = c.manager.lifecycle.drain; rejects(m.submit(work(c, 'new.query')), 'EDITOR_OFFLINE');
-  c.workGate.resolve(); assert.equal((await result).status, 'Completed'); assert.equal(op.description().effective_deadline, d.deadline);
+  c.workGate.resolve(); assert.equal((await result).status, 'Completed'); assert.deepEqual(op.description().lifecycle_constraint, { source_drain_id: d.id, proof: d.deadline }); assert.equal(Object.hasOwn(op.description(), 'effective_deadline'), false);
   const wrong = { ...sessionRequest(c), recover_drain_id: d.id }; rejects(await m.heartbeat(wrong, c.token), 'INCOMPATIBLE_SCHEMA');
   evidence(c, 'admitted query bounded delivery during drain');
 });
@@ -434,6 +436,64 @@ await test('revocation between execution authorization and result delivery rejec
   c.deniedKeys = new Set(['revoke']); c.workGate.resolve(); rejects(await pending, 'PERMISSION_DENIED');
   rejects(await op.wait(), 'PERMISSION_DENIED');
   m.detach(); assert.equal(op.cancel().status, 'Closed');
+});
+
+await test('lifecycle proof stays separate from business cutoff and old flights retain one constraint across recovery', async () => {
+  const controlled = controlledLifecycleAuthorityOptions();
+  const c = await setup('clock-separation', { clockOptions: controlled.options });
+  const ed = await attach(c, 'Editor'), m = await attach(c); c.workGate = deferred();
+  const request = work(c, 'old.flight'), old = accepts(m.submit(request));
+  await until(() => c.executeCount === 1); ed.detach(); const first = c.manager.lifecycle.drain;
+  assert.equal(old.description().original_deadline, request.deadline);
+  assert.deepEqual(old.description().lifecycle_constraint, { source_drain_id: first.id, proof: first.deadline });
+  assert(BigInt(first.deadline.deadline_ticks) > 1000000000000000n);
+  assert.equal(Object.hasOwn(old.description(), 'effective_deadline'), false);
+  const recovered = await attach(c, 'Editor', first.id); recovered.detach(); const second = c.manager.lifecycle.drain;
+  assert.notEqual(first.id, second.id);
+  assert.equal(old.description().lifecycle_constraint.source_drain_id, first.id, 'equal cutoff does not add or replace history');
+  await attach(c, 'Editor', second.id);
+  controlled.setTicks(BigInt(first.deadline.deadline_ticks));
+  const waiting = old.wait(); c.workGate.resolve(); const settled = await waiting;
+  assert.equal(settled.status, 'Failed'); assert.equal(settled.reason, 'DRAIN_TIMEOUT');
+  await until(() => c.manager.resources.projectInflight === 0);
+  assert.equal(c.manager.lifecycle.state, 'Serving', 'expired old flight cannot retire recovered service');
+  const fresh = accepts(m.submit(work(c, 'fresh.flight')));
+  assert.equal(fresh.description().lifecycle_constraint, null);
+  assert.equal((await fresh.wait()).status, 'Completed');
+  assert.equal(old.description().original_deadline, request.deadline);
+});
+
+await test('completed query replay and original handle both retain the drain proof after recovery', async () => {
+  for (const mode of ['expired', 'clock-failed']) {
+    const controlled = controlledLifecycleAuthorityOptions();
+    const c = await setup('terminal-proof-' + mode, { clockOptions: controlled.options });
+    const ed = await attach(c, 'Editor'), m = await attach(c); c.workGate = deferred();
+    const request = work(c, 'terminal.replay'), op = accepts(m.submit(request));
+    await until(() => c.executeCount === 1); const waiting = op.wait(); ed.detach();
+    const drain = c.manager.lifecycle.drain; c.workGate.resolve();
+    assert.equal((await waiting).status, 'Completed'); await until(() => c.manager.resources.projectInflight === 0);
+    await attach(c, 'Editor', drain.id);
+    assert.equal((await accepts(m.submit(request)).wait()).status, 'Completed');
+    controlled.setTicks(mode === 'expired' ? BigInt(drain.deadline.deadline_ticks) : 999999999999999n);
+    rejects(await op.wait(), 'EDITOR_OFFLINE');
+    rejects(await accepts(m.submit(request)).wait(), 'EDITOR_OFFLINE');
+    assert.equal(op.description().state, 'Completed', 'delivery denial does not rewrite terminal history');
+    assert.deepEqual(op.description().lifecycle_constraint, { source_drain_id: drain.id, proof: drain.deadline });
+    assert.equal(c.executeCount, 1, 'replay never reexecutes');
+  }
+});
+
+await test('missing lifecycle clock fails without fabricated proof or freeing unsettled execution', async () => {
+  const c = await setup('clock-unavailable', { clockOptions: {} });
+  const ed = await attach(c, 'Editor'), m = await attach(c); c.workGate = deferred();
+  const request = work(c, 'clock.failure'), op = accepts(m.submit(request));
+  await until(() => c.executeCount === 1); ed.detach();
+  assert.equal(c.manager.lifecycle.state, 'Failed'); assert.equal(c.manager.lifecycle.failure, 'CLOCK_UNAVAILABLE');
+  assert.equal(c.manager.lifecycle.drain, null); assert.equal(op.description().lifecycle_constraint, null);
+  assert.equal(op.description().reason, 'CLOCK_UNAVAILABLE'); assert.equal(op.description().original_deadline, request.deadline);
+  assert.equal(c.manager.resources.projectInflight, 1);
+  c.workGate.resolve(); await until(() => c.manager.resources.projectInflight === 0);
+  assert.equal(op.description().reason, 'CLOCK_UNAVAILABLE', 'late success cannot rewrite established failure');
 });
 
 await test('missing malformed and changed authorization sharing keys fail closed without legacy defaults', async () => {

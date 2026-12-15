@@ -4,6 +4,8 @@ import crypto from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { SnapshotChannel } from './codedb-session-snapshot-channel.mjs';
 import { SessionAuthority } from './codedb-session-authority.mjs';
+import { WorkAdmission } from './codedb-session-work-admission.mjs';
+import { createSessionBusinessDispatch } from './codedb-session-business-dispatch.mjs';
 import { requireBudget } from './codedb-session-resource-budget.mjs';
 import { canonical, equal, parseDocument } from './codedb-session-contract.mjs';
 import { validateEndpoint, validateMcpCapability, validateRoleCapability, validateHello, validateAuthenticate,
@@ -21,7 +23,7 @@ const localStatus = { CANCELLED: 'Cancelled', CLOSED: 'Closed', DEADLINE_EXCEEDE
 const firstMethods = new Set(['snapshot.read', 'snapshot.subscribe', 'snapshot.next', 'snapshot.unsubscribe', 'session.detach']);
 function exact(value, keys) { return value && typeof value === 'object' && !Array.isArray(value)
   && Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key)); }
-function checkedPolicy(value) {
+export function validateSessionHostTransportPolicy(value) {
   if (!exact(value, policyKeys) || !policyKeys.every(key => Number.isSafeInteger(value[key]) && value[key] > 0)
       || value.maxFrameBytes > HOST_MAX_FRAME_BYTES || value.maxFrameBytes < 5
       || value.maxUnauthenticatedConnections > value.maxConnections || value.maxControlSessions > value.maxConnections
@@ -41,17 +43,32 @@ export class SessionHostTransport {
   #authority; #channel; #budget; #endpoint; #policy; #credentials = new Map(); #credentialSlot;
   #connections = new Set(); #unauthenticated = 0; #sessions = 0; #sendBytes = 0; #diagnostics;
   #server = null; #closed = false; #started = false;
-  constructor({ authority, snapshotChannel, resourceBudget, endpoint, credentials, policy, diagnostics }) {
+  #serverClosed = true; #quiesced; #finishQuiescence;
+  #workAdmission; #business; #serverFactory;
+  constructor({ authority, snapshotChannel, resourceBudget, endpoint, credentials, policy, diagnostics, workAdmission = null, business = null,
+    serverFactory = listener => net.createServer(listener) }) {
     if (!(authority instanceof SessionAuthority) || !(snapshotChannel instanceof SnapshotChannel)) throw new TypeError('Real authority and SnapshotChannel required.');
     const budget = requireBudget(resourceBudget, authority); validateEndpoint(endpoint);
+    if (workAdmission !== null || business !== null) {
+      if (!(workAdmission instanceof WorkAdmission) || !workAdmission.ownsAuthority(authority) || workAdmission.snapshotChannel !== snapshotChannel
+          || !(exact(business, ['credentialFor', 'qualificationMs', 'maxMemberships'])
+            || exact(business, ['credentialFor', 'qualificationMs', 'maxMemberships', 'takeBootstrapEditor']))
+          || typeof business.credentialFor !== 'function' || business.takeBootstrapEditor !== undefined && typeof business.takeBootstrapEditor !== 'function'
+          || !Number.isSafeInteger(business.qualificationMs) || business.qualificationMs <= 0 || business.qualificationMs > budget.policy.maxRequestMs
+          || !Number.isSafeInteger(business.maxMemberships) || business.maxMemberships <= 0 || business.maxMemberships > budget.policy.maxRetainedOperations)
+        throw new TypeError('Same owner WorkAdmission and explicit trusted business policy required.');
+    }
     if (endpoint.project_identity !== authority.location.project_identity || !equal(endpoint.binding, authority.binding)
         || !/^\\\\\.\\pipe\\[^\\/\x00-\x20\x7f]+$/.test(endpoint.pipe_name)
         || !endpoint.pipe_name.includes(endpoint.endpoint_epoch)) throw new TypeError('Current owner named-pipe endpoint required.');
     if (hosts.has(authority)) throw new TypeError('One transport for this authority lifetime; rebuild cannot reset unsettled capacity.');
     if (diagnostics !== undefined && typeof diagnostics !== 'function') throw new TypeError('Diagnostics observer must be a function.');
+    if (typeof serverFactory !== 'function') throw new TypeError('Trusted server factory required.');
+    this.#serverFactory = serverFactory;
     this.#diagnostics = diagnostics ?? null;
-    this.#policy = checkedPolicy(policy); this.#authority = authority; this.#channel = snapshotChannel; this.#budget = budget;
+    this.#policy = validateSessionHostTransportPolicy(policy); this.#authority = authority; this.#channel = snapshotChannel; this.#budget = budget;
     this.#endpoint = structuredClone(endpoint);
+    this.#workAdmission = workAdmission; this.#business = business === null ? null : Object.freeze({ ...business });
     if (!Array.isArray(credentials) || !credentials.length || credentials.length > policy.maxCredentials) throw new TypeError('Finite owner-issued credentials required.');
     let credentialBytes = 0; const issuedSecrets = new Set();
     for (const entry of credentials) {
@@ -67,9 +84,13 @@ export class SessionHostTransport {
     if (credentialBytes > policy.maxCredentialBytes) throw new TypeError('Credential byte cap exceeded.');
     const slot = budget.reserve({ retainedBytes: credentialBytes }); if (!slot) throw new TypeError('Project ledger credential capacity exhausted.');
     this.#credentialSlot = slot; hosts.set(authority, this);
+    this.#quiesced = new Promise(resolve => { this.#finishQuiescence = resolve; });
   }
   get resources() { return Object.freeze({ connections: this.#connections.size, unauthenticated: this.#unauthenticated,
     controlSessions: this.#sessions, pendingSendBytes: this.#sendBytes, closed: this.#closed }); }
+  // Actual original server close plus all retained socket tasks, not merely a
+  // close request or connections==0. Owner-control uses its separate transport.
+  get quiesced() { return this.#quiesced; }
   #diagnostic(event, state) {
     if (!this.#diagnostics) return;
     try { this.#diagnostics(Object.freeze({ event, endpoint_epoch: this.#endpoint.endpoint_epoch })); } catch { /* diagnostics must not affect transport */ }
@@ -79,7 +100,9 @@ export class SessionHostTransport {
   async listen() {
     if (this.#closed || this.#started || this.#authority.unavailable || process.platform !== 'win32') throw new TypeError('Fresh Windows transport required.');
     this.#started = true;
-    const server = this.#server = net.createServer(socket => this.accept(socket));
+    const server = this.#server = this.#serverFactory(socket => this.accept(socket));
+    this.#serverClosed = false;
+    server.once('close', () => { this.#serverClosed = true; this.#releaseCredentials(); });
     await new Promise((resolve, reject) => {
       const failed = error => { server.off('listening', ready); reject(error); };
       const ready = () => {
@@ -99,7 +122,7 @@ export class SessionHostTransport {
     const authSlot = this.#budget.reserve({ authentications: 1 });
     if (!connectionSlot || !authSlot) { connectionSlot?.release(); authSlot?.release(); socket.destroy(); return null; }
     const state = { socket, closed: false, closeObserved: false, phase: 'Connected', slot: connectionSlot, authSlot,
-      hello: null, challenge: null, credential: null, sessionId: null, viewer: null, sequence: 0,
+      hello: null, challenge: null, credential: null, sessionId: null, viewer: null, business: null, sequence: 0,
       header: Buffer.alloc(4), headerAt: 0, body: null, bodyAt: 0, receiveSlot: null, receiveTimer: null,
       handshakeTimer: null, deadline: performance.now() + this.#policy.maxHandshakeMs, controller: new AbortController(),
       tasks: new Set(), active: new Map(), snapshotWaits: 0, workWaits: 0, subscriptions: new Map(), sends: new Set(), sendBytes: 0,
@@ -185,6 +208,19 @@ export class SessionHostTransport {
       if (bound.status !== 'BOUND' || state.closed || performance.now() >= state.deadline || !this.#same(hello)) { bound.viewer?.close(); return this.#close(state); }
       if (this.#sessions >= this.#policy.maxControlSessions) { bound.viewer.close(); return this.#close(state); }
       state.viewer = bound.viewer; state.sessionId = randomId(); state.sessionCounted = true; this.#sessions++;
+      if (this.#business && credential.capability.role !== 'Viewer') {
+        const workCredential = this.#business.credentialFor(structuredClone(credential.capability));
+        if (workCredential === undefined || workCredential === null || typeof workCredential?.then === 'function') return this.#close(state);
+        const initialSession = credential.capability.role === 'Editor'
+          ? this.#business.takeBootstrapEditor?.(structuredClone(credential.capability)) ?? null : null;
+        try {
+          state.business = createSessionBusinessDispatch({ workAdmission: this.#workAdmission, capability: credential.capability,
+            credential: workCredential, resourceBudget: this.#budget, qualificationMs: this.#business.qualificationMs,
+            maxMemberships: this.#business.maxMemberships, signal: state.controller.signal, initialSession });
+        } catch (error) { initialSession?.detach?.(); throw error; }
+        const opened = await state.business.open(Math.min(timeoutMs, this.#budget.policy.maxRequestMs));
+        if (opened.status !== 'Attached' || state.closed || performance.now() >= state.deadline) return this.#close(state);
+      }
       state.unauthed = false; this.#unauthenticated--; clearTimeout(state.handshakeTimer); state.handshakeTimer = null;
       state.phase = 'Authenticated';
       const cap = credential.capability;
@@ -201,17 +237,22 @@ export class SessionHostTransport {
     if (value.sequence <= state.sequence) return this.#reply(state, value, 'Rejected', { code: 'REPLAY_REJECTED', retry_after_ms: null });
     if (state.active.has(value.request_id)) return this.#close(state);
     if (state.active.size >= this.#policy.maxActiveRequestsPerConnection) return this.#reply(state, value, 'Busy', { code: 'BUSY', retry_after_ms: 1 });
-    const waiting = value.method === 'snapshot.next';
+    const waiting = value.method === 'snapshot.next', workWaiting = value.method === 'work.wait';
     if (waiting && state.snapshotWaits >= this.#policy.maxPendingSnapshotWaitsPerConnection) return this.#reply(state, value, 'Busy', { code: 'BUSY', retry_after_ms: 1 });
+    if (workWaiting && state.workWaits >= this.#policy.maxPendingWorkWaitsPerConnection) return this.#reply(state, value, 'Busy', { code: 'BUSY', retry_after_ms: 1 });
     const slot = this.#budget.reserve({}, { client: state.socket });
     if (!slot) return this.#reply(state, value, 'Busy', { code: 'BUSY', retry_after_ms: 1 });
     // Sequence advances only once the request is admitted. Completion order is
     // independent, so a pending next cannot serialize quick read/unsubscribe.
-    state.sequence = value.sequence; state.active.set(value.request_id, value); if (waiting) state.snapshotWaits++;
+    state.sequence = value.sequence; state.active.set(value.request_id, value); if (waiting) state.snapshotWaits++; if (workWaiting) state.workWaits++;
     try {
       if (!firstMethods.has(value.method)) {
         const forbidden = state.credential.capability.role === 'Viewer' || value.method.startsWith('editor.') && state.credential.capability.role !== 'Editor';
-        return await this.#reply(state, value, 'Rejected', { code: forbidden ? 'ROLE_FORBIDDEN' : 'CAPABILITY_UNAVAILABLE', retry_after_ms: null });
+        if (forbidden || !state.business) return await this.#reply(state, value, 'Rejected', { code: forbidden ? 'ROLE_FORBIDDEN' : 'CAPABILITY_UNAVAILABLE', retry_after_ms: null });
+        if (workWaiting && value.payload.wait_ms > this.#budget.policy.maxRequestMs)
+          return await this.#reply(state, value, 'Rejected', { code: 'HOST_SCHEMA_INVALID', retry_after_ms: null });
+        const result = await state.business.dispatch(value.method, value.payload);
+        return await this.#reply(state, value, result.status, result.payload);
       }
       if (waiting && value.payload.wait_ms > this.#budget.policy.maxRequestMs) return await this.#reply(state, value, 'Rejected', { code: 'HOST_SCHEMA_INVALID', retry_after_ms: null });
       if (value.method === 'snapshot.read') return await this.#channelReply(state, value, await state.viewer.read({ signal: state.controller.signal }));
@@ -233,7 +274,7 @@ export class SessionHostTransport {
         return await this.#reply(state, value, 'Ok', { closed: true });
       }
       return await this.#channelReply(state, value, await subscription.next({ signal: state.controller.signal, timeoutMs: value.payload.wait_ms }));
-    } finally { state.active.delete(value.request_id); if (waiting) state.snapshotWaits--; slot.release(); }
+    } finally { state.active.delete(value.request_id); if (waiting) state.snapshotWaits--; if (workWaiting) state.workWaits--; slot.release(); }
   }
   async #channelReply(state, request, result) {
     if (localStatus[result.status]) return this.#reply(state, request, localStatus[result.status], {});
@@ -297,7 +338,7 @@ export class SessionHostTransport {
     if (!state.closed) {
       this.#diagnostic('server_close_requested', state);
       state.closed = true; state.phase = 'Closed'; clearTimeout(state.receiveTimer); clearTimeout(state.handshakeTimer);
-      state.controller.abort(); state.viewer?.close(); state.viewer = null;
+      state.controller.abort(); state.viewer?.close(); state.viewer = null; state.business?.close(); state.business = null;
       for (const sub of state.subscriptions.values()) sub.close(); state.subscriptions.clear();
       state.receiveSlot?.release(); state.receiveSlot = null; state.body = null;
       state.socket.destroy();
@@ -314,7 +355,12 @@ export class SessionHostTransport {
     if (state.sessionCounted) { this.#sessions--; state.sessionCounted = false; }
     this.#connections.delete(state); this.#releaseCredentials();
   }
-  #releaseCredentials() { if (this.#closed && !this.#connections.size) { this.#credentialSlot?.release(); this.#credentialSlot = null; this.#credentials.clear(); } }
+  #releaseCredentials() {
+    if (this.#closed && !this.#connections.size) {
+      this.#credentialSlot?.release(); this.#credentialSlot = null; this.#credentials.clear();
+      if (this.#serverClosed) this.#finishQuiescence(Object.freeze({ closed: true }));
+    }
+  }
   close() {
     if (this.#closed) return; this.#closed = true;
     for (const state of this.#connections) this.#close(state);

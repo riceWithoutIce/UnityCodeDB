@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { SessionAuthority } from './codedb-session-authority.mjs';
 import { canonical, ContractError } from './codedb-session-contract.mjs';
+import { validateDeadlineProof } from './codedb-session-lifecycle.mjs';
 
 const authorities = new WeakMap(), ports = new WeakMap();
 const exact = (v, keys) => v && typeof v === 'object' && !Array.isArray(v)
@@ -13,8 +14,8 @@ const deferred = () => { let resolve; const promise = new Promise(r => { resolve
 // terminal/exit events for the one provider actually held by this project owner.
 // The caller must prove this terminal semantics before using a real provider.
 export function createProviderPort({ authority, provider, policy }) {
-  if (!(authority instanceof SessionAuthority) || !exact(provider, ['send', 'subscribe'])
-      || typeof provider.send !== 'function' || typeof provider.subscribe !== 'function'
+  if (!(authority instanceof SessionAuthority) || !exact(provider, ['prepare', 'send', 'subscribe'])
+      || typeof provider.prepare !== 'function' || typeof provider.send !== 'function' || typeof provider.subscribe !== 'function'
       || !exact(policy, ['maxPending', 'maxRequestBytes', 'maxResponseBytes', 'maxPendingBytes'])
       || !Object.values(policy).every(n => Number.isSafeInteger(n) && n > 0)
       || policy.maxRequestBytes > policy.maxPendingBytes - policy.maxResponseBytes)
@@ -61,16 +62,42 @@ export function createProviderPort({ authority, provider, policy }) {
   catch (error) { accepting = false; lost = true; throw error; }
   const api = Object.freeze({
     dispatch(input) {
-      if (!exact(input, ['operation_id', 'deadline', 'tool', 'arguments', 'signal'])
+      const remote = ['codedb_read', 'codedb_text_search', 'codedb_search', 'codedb_context'].includes(input?.tool);
+      if (!exact(input, ['operation_id', 'deadline', 'tool', 'arguments', 'signal', ...(remote ? ['deadline_proof'] : [])])
           || typeof input.operation_id !== 'string' || !/^[A-Za-z0-9._:-]{1,128}$/.test(input.operation_id)
-          || input.tool !== 'codedb_find' || !Number.isFinite(input.deadline)
+          || input.tool !== 'codedb_find' && !remote || !Number.isFinite(input.deadline)
           || input.deadline <= performance.now() || input.deadline - performance.now() > 2147483647
           || !(input.signal instanceof AbortSignal)) fail('INCOMPATIBLE_SCHEMA');
       if (!accepting || input.signal.aborted) fail('CAPABILITY_UNAVAILABLE');
+      const remoteDeadline = remote ? Object.freeze({ ...validateDeadlineProof(input.deadline_proof) }) : null;
+      const checkRemote = () => {
+        if (!remoteDeadline) return;
+        const clock = authority.lifecycleClock;
+        if (!clock || !['clock_contract', 'domain_id', 'frequency'].every(k => clock.binding[k] === remoteDeadline[k])) fail('BINDING_CONFLICT');
+        if (!clock.check(remoteDeadline)) fail('STALE_OPERATION');
+      };
+      checkRemote();
       const id = crypto.randomBytes(16).toString('hex');
-      const message = canonical({ request_id: id, tool: input.tool, arguments: input.arguments });
+      const message = canonical({ request_id: id, tool: input.tool, arguments: input.arguments,
+        ...(remoteDeadline ? { deadline_proof: remoteDeadline } : {}) });
       const requestBytes = Buffer.byteLength(message), bytes = requestBytes + policy.maxResponseBytes;
       if (requestBytes > policy.maxRequestBytes) fail('REQUEST_TOO_LARGE');
+      if (pending.size >= policy.maxPending || bytes > policy.maxPendingBytes - retainedBytes) fail('BUSY');
+      // Deterministic local rejection happens before acquiring any reservation.
+      // prepare must be synchronous and must neither dispatch nor retain work.
+      // The semantic adapter may revalidate an external qualification at send.
+      // That synchronous callback can consume the remaining original budget.
+      // Let it check this ORIGINAL admission immediately before actual write;
+      // the find exception still uses its original local dispatch deadline.
+      const beforeSend = () => {
+        if (!accepting || input.signal.aborted) fail('CAPABILITY_UNAVAILABLE');
+        if (performance.now() >= input.deadline) fail('STALE_OPERATION');
+        checkRemote();
+      };
+      const prepared = provider.prepare(message, beforeSend);
+      if (prepared === null || typeof prepared !== 'object' || !Object.isFrozen(prepared)
+          || typeof prepared.then === 'function') fail('INCOMPATIBLE_SCHEMA');
+      beforeSend();
       if (pending.size >= policy.maxPending || bytes > policy.maxPendingBytes - retainedBytes) fail('BUSY');
       const completion = deferred();
       const r = { id, bytes, deadline: input.deadline, signal: input.signal, state: 'NotDispatched', resolve: completion.resolve };
@@ -80,7 +107,7 @@ export function createProviderPort({ authority, provider, policy }) {
       pending.set(id, r); retainedBytes += bytes; r.state = 'InFlight';
       // A synchronous throw/write failure may follow partial dispatch. Keep its
       // reservation until verified response or held-process exit, never guess.
-      try { Promise.resolve(provider.send(message)).catch(() => { if (pending.has(id)) events.communicationLost(); }); }
+      try { Promise.resolve(provider.send(prepared)).catch(() => { if (pending.has(id)) events.communicationLost(); }); }
       catch { events.communicationLost(); }
       return Object.freeze({ completion: completion.promise, description: () => Object.freeze({ state: r.state, request_id: id }) });
     },

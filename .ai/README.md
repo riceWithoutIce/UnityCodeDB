@@ -5,6 +5,146 @@ checkpoint, and decision artifacts for the UnityCodeDB repository. It is
 process metadata only. It is not package runtime state, generated output, or a
 second implementation source of truth.
 
+## Mainline Scope Guard
+
+The active CodeDB line is a Unity plugin with deterministic code indexing and
+code queries. Model files, decoder/embedding runtime, vector caches, and
+semantic qualification are isolated extension work, not mainline prerequisites
+or acceptance gates. See the [D1 scope freeze](tasks/v0.3.0/cdb-v03-slice-d1-real-adapter-preparation/MAINLINE-SCOPE-FREEZE-20261109.md).
+Historical model records remain available for traceability and are not active
+work instructions.
+
+## Current product sync — 2026-11-23
+
+M1–M6 have each passed their bounded acceptance on CodedbTest_10. M6 B round
+24 covered saving C# while the backend was running, completing its normal
+Stop before domain reload, starting explicitly in the new domain, querying
+the edited source, and stopping and removing the fixture. The final domain
+and protected files passed verification. The next product slice is open for
+alignment. See the [M6 closeout](tasks/v0.3.0/cdb-product-m6-scope-20261119/CLOSURE.md).
+
+## Historical product sync — 2026-11-19
+
+M1–M4 are accepted bounded on CodedbTest_10. M3 adds structured Find hits,
+exact-path selection into Read, and copying. Its final offline fixtures are
+13/13 PASS, exact Unity reference compile has zero warnings/errors, and the
+one real operation completed in 47.456s with two tenures, three reads, complete
+settlement, and no first failure. See [M3 closeout](tasks/v0.3.0/cdb-product-structured-find-20261118/CLOSURE.md)
+for candidate identity and acceptance limits. The selected next slice is M4:
+bounded literal text search → select a file → Read, with offline implementation
+first. Its [offline integration](tasks/v0.3.0/cdb-product-text-search-20261119/INTEGRATION-RESULT.md)
+now passes: UI 17 checks, Runtime focused/regression checks, reviewed
+assembly-m4-01, exact 31-source Unity reference compile with 0 warnings/errors.
+M4's [one real operation and closeout](tasks/v0.3.0/cdb-product-text-search-20261119/CLOSURE.md)
+now pass: 40.624s, two text searches/selections, one Find regression, three
+exact reads, 10.059s update, both normal Stops/full settlement and same-Entry
+Restart. First failure null, owner0, claim Released, Node/Provider exits0,
+Console errors0. Test10 retains assembly-m4-01 with backend stopped. Unknown
+and empty source_refs remain unchanged; Presenter/API evidence does not imply
+mouse/visual acceptance or publication. The single authorization is complete.
+No new Unity operation is authorized by this navigation.
+
+Next-slice [M5 scope proposal](tasks/v0.3.0/cdb-product-m5-scope-20261119/PROPOSAL.md)
+recommends a bounded source-change/index-update loop before C# compilation
+recovery and formal external-client delivery. It is read-only planning only;
+scope is not yet agreed and no M5 implementation/live work has started.
+
+### Prior M1/M2 records
+
+M1 ordinary product entry and normal cold start are **ACCEPTED_BOUNDED** on
+CodedbTest_10 / cold-start-01 / assembly-02. See the
+[M1 closure02](tasks/v0.3.0/cdb-product-entry-20261118/M1-CLOSURE-02.md) for the
+original A/B RESULT.json SHA256 values and candidate/release identities.
+The formal Backend Control flow passed Configure with zero startup, Start,
+precise-path Find, update, normal Stop and full settlement, same-Entry Restart,
+and a new Entry after the user closed/reopened Unity. Frozen observed durations
+were 47.672s (A, two tenures) and 24.517s (B, one tenure); these are not performance
+benchmarks. Unknown completeness and empty source_refs retain their bounded
+file-discovery meaning.
+
+The user chose [file read loop](tasks/v0.3.0/cdb-product-file-read-20261118/TASK.md)
+as the next vertical slice. Its Runtime and UI offline deliveries, fresh
+assembly-01/reference compilation, and targeted review are now
+`ACCEPTED_BOUNDED / PASS`; see [M2 status](tasks/v0.3.0/cdb-product-file-read-20261118/STATUS.md)
+and [M2 review](tasks/v0.3.0/cdb-product-file-read-20261118/REVIEW-RESULT.md).
+The candidate is accepted for this bounded file-read loop; this does not authorize a new Unity run or broader query expansion. [M1 status](tasks/v0.3.0/cdb-product-entry-20261118/STATUS.md)
+and [session ownership](tasks/v0.3.0/cdb-product-entry-20261118/SESSION-ROUTING.md)
+retain the completed milestone's record. Proposal01 failure and assembly-04's
+original integration snapshot remain historical evidence. Proposal02's bounded
+ real run is complete; this navigation does not authorize another Unity/Provider
+run, package switch, Resolve, desktop control or publication. Non-blocking nonce,
+final timing sample and import-meta follow-ups are recorded in closure02.
+
+## Historical product sync — 2026-11-17
+
+The following records preserve the earlier framework stage and single-developer
+organization. They do not override the current M1 dispatch or accepted loop.
+
+The user-approved coordination is one planning chat plus one durable framework
+integration developer, with targeted verification after a stable snapshot.
+The [completed handoff](tasks/v0.3.0/cdb-mainline-framework-handoff-20261117/RESULT.md)
+and [session routing](tasks/v0.3.0/cdb-mainline-framework-handoff-20261117/SESSION-ROUTING.md)
+keep product entry, runtime assembly and backend integration under one owner.
+The [active offline candidate implementation](tasks/v0.3.0/cdb-mainline-unity-candidate-20261117/TASK.md)
+turns formal sources and qualification templates into one reproducible candidate
+with pinned backend inputs and bounded query evidence. It includes local
+compilation and focused checks, but does not switch Test9 or start a real runtime.
+
+F01-F03 are closed. The authorized Test9 operation subsequently reached actual
+29-source compilation/domain admission and Install zero Start, then its single
+Start failed at control_begin before spawn. See the
+[real result](tasks/v0.3.0/cdb-mainline-unity-candidate-20261117/REAL-OPERATION-01-RESULT.md).
+That failed scene used successor-04/attempt-03; no query/update/normal release/Restart
+has passed. The unactivated REPAIR-04 candidate was rejected by its
+[focused review](tasks/v0.3.0/cdb-mainline-unity-candidate-20261117/REPAIR-04-VERIFICATION.md)
+for F04 native IO cancellation/close races. REPAIR-05 and its minimal correction
+now close F04; see the
+[final focused verification](tasks/v0.3.0/cdb-mainline-unity-candidate-20261117/REPAIR-05-CORRECTION-VERIFICATION.md).
+Developer and reviewer have stopped. The user then authorized the concrete
+[proposal07](tasks/v0.3.0/cdb-mainline-unity-candidate-20261117/REAL-OPERATION-PROPOSAL-07.md).
+Test9's reference is now switched to successor-07/attempt-06; new compilation/domain
+admission awaits the user's refresh. No new Install/Start has occurred. Follow
+[operation02](tasks/v0.3.0/cdb-mainline-unity-candidate-20261117/REAL-OPERATION-02.md)
+for the already authorized single scene; no repeated grant is needed.
+
+The active direction is now the end-to-end framework baseline:
+[MAINLINE-FRAMEWORK-BASELINE-20261117.md](tasks/v0.3.0/cdb-v03-slice-d1-real-adapter-preparation/MAINLINE-FRAMEWORK-BASELINE-20261117.md).
+It maps the actual Unity entry, fixed backend bundle, Provider and query return
+path, separates qualification assembly from normal product installation, and
+defines one Unity Start/find/update/Stop closure before same-Entry Restart.
+Startup diagnostics support that outcome; they are not a separate product mainline.
+This alignment authorizes no consumer switch or real runtime execution.
+
+The current product baseline and task sequence are recorded in
+[MAINLINE-PRODUCT-STATUS-20261117.md](tasks/v0.3.0/cdb-v03-slice-d1-real-adapter-preparation/MAINLINE-PRODUCT-STATUS-20261117.md)
+and [MAINLINE-TASK-SUMMARY-20261117.md](tasks/v0.3.0/cdb-v03-slice-d1-real-adapter-preparation/MAINLINE-TASK-SUMMARY-20261117.md).
+Qualification zero-start installation is verified; ordinary product installation
+is not yet accepted. The real Unity Entry is blocked by
+`BACKEND_UNAVAILABLE` during startup. The next work package aligns the actual
+assembly and completes the Unity loop, using startup stage/code evidence only
+to resolve its confirmed startup blocker. Historical
+backend navigation below is retained for traceability and does not override
+this current route.
+
+## D1 Navigation and retained history
+
+The current route is the mainline Unity candidate task linked above. Historical
+[backend39 activation](tasks/v0.3.0/cdb-v03-slice-d1-real-adapter-preparation/m2-product-backend-39/activation-01/RESULT.md),
+[backend38 offline repair](tasks/v0.3.0/cdb-v03-slice-d1-real-adapter-preparation/m2-product-backend-38/RESULT.md),
+and [backend37 failure/recovery](tasks/v0.3.0/cdb-v03-slice-d1-real-adapter-preparation/m2-product-backend-37/RECOVERY-RESULT.md)
+retain their original evidence boundaries. Their old pending grants and scene
+descriptions do not authorize or describe the current operation.
+
+The current M2 mainline status and successor work are in the
+[current mainline plan](tasks/v0.3.0/cdb-v03-slice-d1-real-adapter-preparation/MAINLINE-CURRENT-PLAN-20261109.md).
+The limited M1 service evidence is complete; model-free search/context and
+unified integration remain open. Historical service-stop/build work is indexed in
+[D1 preparation index](tasks/v0.3.0/cdb-v03-slice-d1-real-adapter-preparation/README.md).
+Its [directory agreement](tasks/v0.3.0/cdb-v03-slice-d1-real-adapter-preparation/DIRECTORY-LAYOUT.md)
+records the confirmed source/build locations and current-machine route.
+These are navigation and decision records; historical task results retain
+their original evidence scope and paths.
+
 ## Authority
 
 The authority order for an active task is:
@@ -18,8 +158,14 @@ The workflow document remains the CodeDB execution authority. The task
 structure below records task-specific scope and evidence without copying or
 replacing the workflow rules.
 
-The current rules revision is `2.5`; the stable workflow identifier remains
+The current rules revision is `2.8`; the stable workflow identifier remains
 `codedb-workflow-v2` so existing frozen tasks do not require migration.
+The [outcome-based authorization module](../com.rice.ai-codedb/Documentation~/workflow/outcome-authorization.md)
+governs approval and continuation conflicts in the earlier summaries below:
+one work-package grant covers its necessary development stages; formal
+acceptance and ungranted external effects retain their boundaries. Current
+D1 migration is recorded in
+[the 2026-11-06 adoption record](tasks/v0.3.0/cdb-v03-slice-d1-real-adapter-preparation/WORKFLOW-AUTHORIZATION-ADOPTION-20261106.md).
 
 ## AIServer Context
 
@@ -212,12 +358,18 @@ the task documents.
 Use the versioned recording templates instead of copying a historical task:
 
 - `.ai/workflows/codedb-workflow-v2/TASK.template.md`
+- `.ai/workflows/codedb-workflow-v2/OPERATION-CARD.template.md` (optional annex)
 - `.ai/workflows/codedb-workflow-v2/RESULT.template.md`
 - `.ai/workflows/codedb-workflow-v2/VERIFICATION.template.md`
 
 The templates do not define authority. Their field meanings, default budgets,
 continuation rules, and stop conditions come only from
 `com.rice.ai-codedb/Documentation~/development-workflow.md`.
+
+For operation cards, follow [Operation Card Generation](../com.rice.ai-codedb/Documentation~/workflow/operation-cards.md).
+Generate from the current outcome and grant, not a historical attempt. Separate
+user/contract boundaries from AI controls, and attempt-stop conditions from
+actual user-decision triggers; a fresh development RunId adds no approval gate.
 
 When the route-reassessment gate triggers, Coder stops the affected repair and
 records the frozen identity and evidence. Planner creates
@@ -253,3 +405,6 @@ and role boundaries are defined in the project workflow.
 The default budget profile and validation boundaries come from the project
 workflow. A task records only its profile and any explicitly authorized
 override.
+
+
+

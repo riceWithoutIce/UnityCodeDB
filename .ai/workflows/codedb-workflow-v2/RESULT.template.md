@@ -4,7 +4,7 @@
 
 - Status: COMPLETE | PARTIAL | BLOCKED | DEFERRED | ROUTE_REASSESSMENT_REQUIRED
 - Workflow: codedb-workflow-v2
-- Workflow revision: 2.6
+- Workflow revision: 2.8
 - Actual execution mode/profile/model/reasoning:
 - Delegation authorization used: NOT_APPLICABLE | TASK_SPECIFIC | STANDING_WORKFLOW
 - Frozen identity:
@@ -18,6 +18,9 @@
 - Path provenance gate: NOT_APPLICABLE | PASS | FAIL, with path sources and command:
 - Correction summary: none | <one consolidated summary>
 - Budget use:
+- Failed run retention and bounded reruns:
+- Blocking effect: NONE | EVIDENCE_CLAIM_ONLY | DEPENDENT_PATH | SAFETY;
+  <specific blocked claim/action and independent work that may continue>
 - Identity/diff check:
 - Package closure evidence: source count, mismatches, extracted file/byte counts,
   artifact hash, and frozen commit source:

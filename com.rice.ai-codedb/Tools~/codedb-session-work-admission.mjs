@@ -1,9 +1,10 @@
 import crypto from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { SessionAuthority } from './codedb-session-authority.mjs';
+import { captureExecution } from './codedb-session-execution-settlement.mjs';
 import { SnapshotChannel } from './codedb-session-snapshot-channel.mjs';
 import { projectBudget, exact } from './codedb-session-resource-budget.mjs';
-import { SessionLifecycle } from './codedb-session-lifecycle.mjs';
+import { SessionLifecycle, validateDeadlineProof } from './codedb-session-lifecycle.mjs';
 import { gateIdentity, validateDefinition, canonical, equal, parseStrictBytes, hashBytes } from './codedb-session-contract.mjs';
 
 export const ROUTES = Object.freeze(['query.find', 'query.search', 'query.text_search', 'query.read', 'query.context',
@@ -36,10 +37,12 @@ export class WorkAdmission {
       policy: { maxAuthentications: policy.maxAuthentications, maxViewers: policy.maxViewers, maxReads: policy.maxReads,
         maxSubscriptions: policy.maxSubscriptions, maxWaits: policy.maxSnapshotWaits, maxRequestMs: policy.maxRequestMs } });
     this.#lifecycle = new SessionLifecycle({ authority, policy: this.#policy, evidence: adapters.controlEvidence,
-      stop: adapters.stop, onDrain: d => this.#drain(d), unsettled: () => [...this.#flights].map(f => f.id) });
+      stop: adapters.stop, onDrain: d => this.#drain(d), onUnavailable: reason => this.#unavailable(reason),
+      unsettled: () => [...this.#flights].map(f => f.id) });
     void this.#watchBudget();
   }
   get snapshotChannel() { return this.#channel; }
+  ownsAuthority(authority) { return this.#authority === authority; }
   get resources() { return this.#budget.usage; }
   get lifecycle() { return this.#lifecycle.description; }
   #control(options = {}, session = null, deadline = null) {
@@ -160,7 +163,17 @@ export class WorkAdmission {
   attach(request, credential, options) { return this.#authenticate(request, credential, options); }
   #handle(s) {
     return Object.freeze({ heartbeat: (request, credential, options) => this.#authenticate(request, credential, options, s),
-      submit: (request, options) => this.#submit(s, request, options), detach: () => this.#detach(s) });
+      submit: (request, options) => this.#submit(s, request, options),
+      submitWire: (request, options) => this.#submitWire(s, request, options),
+      // Only this authenticated original Editor handle may request retirement.
+      // Acceptance is not the lifecycle's asynchronous stop/exit proof.
+      retire: (...args) => {
+        if (args.length) return rejected('INCOMPATIBLE_SCHEMA');
+        if (s.role !== 'Editor') return rejected('PERMISSION_DENIED');
+        if (s.closed || !s.verified || s.deadline <= performance.now() || this.#closed || this.#authority.unavailable)
+          return rejected('EDITOR_OFFLINE');
+        return this.retire();
+      }, detach: () => this.#detach(s) });
   }
   #bestEditor(includePending = false) { return [...this.#sessions].filter(s => !s.closed && s.role === 'Editor' && (includePending || s.verified) && s.deadline > performance.now()).sort((a, b) => b.deadline - a.deadline)[0] ?? null; }
   #eligible() {
@@ -183,7 +196,7 @@ export class WorkAdmission {
   #detach(s) {
     if (s.closed) return; s.closed = true;
     for (const close of s.closers) close();
-    for (const member of s.members) { this.#cancel(member, 'Closed'); member.record.members.delete(s); }
+    for (const member of s.members) { this.#cancel(member, 'Closed'); member.record.members.delete(member.mapKey); }
     this.#sessions.delete(s); this.#releaseSession(s);
     if (s.role === 'Editor') { if (!this.#bestEditor() && this.#everEditor) this.#lifecycle.editorLost(); this.#armLeases(); }
   }
@@ -199,17 +212,45 @@ export class WorkAdmission {
     if (!Number.isFinite(request.deadline)) throw new Error();
     return Object.freeze({ ...request });
   }
-  #submit(s, input, options) {
+  // Wire duration becomes an absolute deadline exactly once in this owner.
+  // Replays use the same retained operation record; there is no transport ticket
+  // or second deadline/history map that could renew work after reconnect.
+  #submitWire(s, input, options) {
+    const keys = requestKeys.filter(k => k !== 'deadline').concat('request_ms');
+    if (!exact(input, keys) || !Number.isSafeInteger(input.request_ms) || input.request_ms <= 0
+        || input.request_ms > this.#policy.maxRequestMs) return rejected('INCOMPATIBLE_SCHEMA');
+    const prior = this.#records.get(input.operation_key);
+    if (prior && prior.wireRequestMs !== input.request_ms) return rejected('OPERATION_CONFLICT');
+    const { request_ms, ...payload } = input;
+    let remoteDeadline = prior?.remoteDeadline ?? null;
+    if (!prior && input.kind === 'query' && input.route !== 'query.find') {
+      const local = this.#local(this.#control(options, s)); if (local) return local;
+      try {
+        // Capture the original shared-clock budget BEFORE the local deadline.
+        // No later adapter converts a remaining/performance budget or creates a
+        // second remote cutoff. Replays retain the original record/flight proof.
+        remoteDeadline = this.#authority.lifecycleClock.deadline(request_ms);
+        validateDeadlineProof(remoteDeadline);
+        if (!this.#authority.lifecycleClock.check(remoteDeadline)) return rejected('STALE_OPERATION');
+        remoteDeadline = Object.freeze({ ...remoteDeadline });
+      } catch { return rejected('BACKEND_UNAVAILABLE'); }
+    }
+    return this.#submit(s, { ...payload, deadline: prior?.request.deadline ?? performance.now() + request_ms }, options, request_ms, remoteDeadline);
+  }
+  #submit(s, input, options, wireRequestMs = null, remoteDeadline = null) {
     const control = this.#control(options, s), local = this.#local(control); if (local) return local;
     let request;
     try { request = this.#workRequest(input); } catch (e) { return rejected(e instanceof RangeError ? e.message : 'INCOMPATIBLE_SCHEMA'); }
     if (!s.scopes.includes(request.route)) return rejected('PERMISSION_DENIED');
+    // The raw local-only API cannot invent a shared-clock proof from an old
+    // performance deadline. Non-find queries enter through original wire intake.
+    if (request.kind === 'query' && request.route !== 'query.find' && remoteDeadline === null) return rejected('CAPABILITY_UNAVAILABLE');
     this.#expireLeases();
     const fingerprint = canonical(request), prior = this.#records.get(request.operation_key);
     if (prior) {
-      if (prior.fingerprint !== fingerprint) return rejected('OPERATION_CONFLICT');
+      if (prior.fingerprint !== fingerprint || prior.wireRequestMs !== wireRequestMs) return rejected('OPERATION_CONFLICT');
       if (!this.#eligible()) return rejected('EDITOR_OFFLINE');
-      return this.#membership(s, prior, 'Joined');
+      return this.#membership(s, prior, 'Joined', wireRequestMs !== null);
     }
     if (!this.#eligible()) return rejected('EDITOR_OFFLINE');
     if (this.#authority.snapshotRevision !== request.expected_snapshot_revision) return rejected('STALE_OPERATION');
@@ -218,7 +259,7 @@ export class WorkAdmission {
     const shareKey = canonical({ kind: request.kind, payload_json: request.payload_json, expected_snapshot_revision: request.expected_snapshot_revision,
       route: request.route, scope: request.scope });
     let flight = request.kind === 'mutation' ? null : [...this.#flights].find(f => f.shareKey === shareKey && !terminal(f.state));
-    const reservedBytes = Buffer.byteLength(fingerprint) + this.#policy.maxResultBytes;
+    const reservedBytes = Buffer.byteLength(fingerprint) + (remoteDeadline ? Buffer.byteLength(canonical(remoteDeadline)) : 0) + this.#policy.maxResultBytes;
     const retention = this.#budget.reserve({ retainedOperations: 1, retainedBytes: reservedBytes });
     if (!retention) return rejected('BUSY');
     let project, classSlot, clientSlot;
@@ -229,15 +270,15 @@ export class WorkAdmission {
       const activeNow = Boolean(classSlot);
       if (!classSlot) classSlot = this.#budget.reserve({ [queued]: 1 });
       if (!project || !classSlot) { retention.release(); project?.release(); classSlot?.release(); return rejected('BUSY'); }
-      flight = { id: id(), request, shareKey, deadline: request.deadline, originalDeadline: request.deadline,
+      flight = { id: id(), request, shareKey, deadline: request.deadline, originalDeadline: request.deadline, lifecycleConstraint: null, remoteDeadline,
         state: activeNow ? 'Admitted' : 'Queued', project, classSlot, records: new Set(), clients: new Set(),
         timer: null, stage: null, drained: false, finished: false, result: null, reason: null, activeNow, sharingKey: null };
     }
     clientSlot = this.#budget.reserve({}, { client: s });
     if (!clientSlot) { retention.release(); if (!this.#flights.has(flight)) { project?.release(); classSlot?.release(); } return rejected('BUSY'); }
-    const record = { key: request.operation_key, request, fingerprint, flight, retention, members: new Map() };
+    const record = { key: request.operation_key, request, fingerprint, wireRequestMs, remoteDeadline, flight, retention, members: new Map() };
     this.#records.set(record.key, record); flight.records.add(record);
-    const member = this.#member(s, record, clientSlot);
+    const member = this.#member(s, record, clientSlot, wireRequestMs !== null);
     if (!this.#flights.has(flight)) {
       this.#flights.add(flight); if (!flight.activeNow) this.#queues[request.kind].push(flight);
       this.#armFlight(flight);
@@ -245,21 +286,23 @@ export class WorkAdmission {
     this.#schedule();
     return { status: flight.records.size > 1 ? 'Joined' : 'Accepted', operation: member.handle };
   }
-  #membership(s, record, status) {
-    const old = record.members.get(s); if (old) return old.cancelled ? { status: 'Cancelled' } : { status, operation: old.handle };
+  #membership(s, record, status, independent = false) {
+    const old = independent ? null : record.members.get(s); if (old) return old.cancelled ? { status: 'Cancelled' } : { status, operation: old.handle };
     if (terminal(record.flight.state)) return { status, operation: this.#terminalHandle(s, record) };
     const slot = terminal(record.flight.state) ? null : this.#budget.reserve({}, { client: s });
     if (!terminal(record.flight.state) && !slot) return rejected('BUSY');
-    return { status, operation: this.#member(s, record, slot).handle };
+    return { status, operation: this.#member(s, record, slot, independent).handle };
   }
-  #terminalHandle(s, record, deliveryAllowed = () => this.#eligible(), deadline = null) {
+  #terminalHandle(s, record, deliveryAllowed = null, deadline = null) {
     const f = record.flight;
+    const canDeliver = () => (deliveryAllowed ? deliveryAllowed() : this.#eligible())
+      && (f.state !== 'Completed' || !this.#constraintFailure(f));
     let cancelled = false, pending = null;
     return Object.freeze({ wait: async options => {
       const control = this.#control(options, s, deadline), local = this.#local(control); if (local) return local;
       if (cancelled) return { status: 'Cancelled' };
       if (pending) return rejected('BUSY');
-      if (!deliveryAllowed() || !s.scopes.includes(f.request.route)) return rejected('EDITOR_OFFLINE');
+      if (!canDeliver() || !s.scopes.includes(f.request.route)) return rejected('EDITOR_OFFLINE');
       const slot = this.#budget.reserve({ authentications: 1 }, { client: s }); if (!slot) return rejected('BUSY');
       const challenge = Object.freeze({}); s.pendingCredentials = (s.pendingCredentials ?? 0) + 1; pending = control;
       const work = Promise.resolve().then(() => this.#authorization(record.request, s.principal, challenge))
@@ -267,13 +310,14 @@ export class WorkAdmission {
         .finally(() => { slot.release(); s.pendingCredentials--; pending = null; this.#releaseSession(s); });
       const result = await this.#await(work, control); if (result.status) return result;
       if (!result.allowed) return rejected('PERMISSION_DENIED');
-      return deliveryAllowed() && !s.closed && !cancelled ? this.#result(f) : rejected('EDITOR_OFFLINE');
+      return canDeliver() && !s.closed && !cancelled ? this.#result(f) : rejected('EDITOR_OFFLINE');
     }, cancel: () => { if (s.closed) return { status: 'Closed' };
       if (!s.scopes.includes(record.request.route)) return rejected('PERMISSION_DENIED');
       cancelled = true; pending?.cancel?.('Cancelled'); return { status: 'Cancelled' }; },
-    description: () => Object.freeze({ operation_id: f.id, state: f.state, original_deadline: f.originalDeadline, effective_deadline: f.deadline, reason: f.reason }) });
+    description: () => Object.freeze({ operation_id: f.id, state: f.state, original_deadline: f.originalDeadline,
+      lifecycle_constraint: f.lifecycleConstraint, reason: f.reason }) });
   }
-  #member(s, record, slot) {
+  #member(s, record, slot, independent = false) {
     let authorizedResolve;
     const member = { session: s, record, slot, cancelled: false, pending: null, handle: null,
       authState: 'Pending', authPending: false, authorizedResolve: null,
@@ -283,8 +327,9 @@ export class WorkAdmission {
       cancel: () => member.session.closed ? { status: 'Closed' }
         : !member.session.scopes.includes(record.request.route) ? rejected('PERMISSION_DENIED') : this.#cancel(member, 'Cancelled'),
       description: () => Object.freeze({ operation_id: record.flight.id, state: record.flight.state,
-        original_deadline: record.flight.originalDeadline, effective_deadline: record.flight.deadline, reason: record.flight.reason }) });
-    record.members.set(s, member); s.members.add(member); record.flight.clients.add(member); return member;
+        original_deadline: record.flight.originalDeadline, lifecycle_constraint: record.flight.lifecycleConstraint, reason: record.flight.reason }) });
+    member.mapKey = independent ? member : s;
+    record.members.set(member.mapKey, member); s.members.add(member); record.flight.clients.add(member); return member;
   }
   #cancel(member, status) {
     member.cancelled = true; member.pending?.({ status });
@@ -323,15 +368,44 @@ export class WorkAdmission {
   #deliveryAllowed(member) {
     const f = member.record.flight;
     if (member.session.closed || !member.session.scopes.includes(f.request.route)) return false;
+    if (f.state === 'Completed' && this.#constraintFailure(f)) return false;
     return this.#eligible() || f.drained && f.request.kind !== 'mutation' && performance.now() < f.deadline
       && ['EditorDrainRecoverable', 'Finalizing'].includes(this.#lifecycle.state);
   }
+  #constraintFailure(f) {
+    if (!f.lifecycleConstraint && !f.remoteDeadline) return null;
+    try {
+      const clock = this.#authority.lifecycleClock;
+      if (!clock) return 'CLOCK_UNAVAILABLE';
+      if (f.remoteDeadline && !clock.check(f.remoteDeadline)) return 'DEADLINE_EXCEEDED';
+      return !f.lifecycleConstraint || clock.check(f.lifecycleConstraint.proof) ? null : 'DRAIN_TIMEOUT';
+    } catch (e) { return ['CLOCK_PROOF_INVALID', 'CLOCK_BINDING_MISMATCH', 'CLOCK_UNAVAILABLE'].includes(e.internal_reason)
+      ? e.internal_reason : 'CLOCK_UNAVAILABLE'; }
+  }
+  #flightFailure(f) {
+    // Clock domains are checked separately. Only local business/stage values
+    // are compared with performance.now; ticks never enter their Math.min.
+    return this.#constraintFailure(f) ?? (performance.now() >= f.deadline ? 'DEADLINE_EXCEEDED'
+      : f.drained && f.stage && performance.now() >= f.stage.deadline ? 'DRAIN_TIMEOUT' : null);
+  }
   #armFlight(f) {
     clearTimeout(f.timer);
+    let remaining = Math.max(0, f.deadline - performance.now());
+    if (f.drained && f.stage) remaining = Math.min(remaining, Math.max(0, f.stage.deadline - performance.now()));
+    if (f.lifecycleConstraint) {
+      try { remaining = Math.min(remaining, this.#authority.lifecycleClock.remainingMs(f.lifecycleConstraint.proof)); }
+      catch { remaining = 0; }
+    }
+    if (f.remoteDeadline) {
+      try { remaining = Math.min(remaining, this.#authority.lifecycleClock.remainingMs(f.remoteDeadline)); }
+      catch { remaining = 0; }
+    }
     f.timer = setTimeout(() => {
-      this.#terminal(f, 'Failed', f.drained ? 'DRAIN_TIMEOUT' : 'DEADLINE_EXCEEDED');
+      const reason = this.#flightFailure(f);
+      if (!reason) { this.#armFlight(f); return; }
+      this.#terminal(f, 'Failed', reason);
       if (['Queued', 'Admitted'].includes(f.executionState ?? f.state) && !f.running) this.#settled(f);
-    }, Math.max(1, Math.ceil(f.deadline - performance.now())));
+    }, Math.max(1, Math.ceil(remaining)));
   }
   #terminal(f, state, reason, result = null) {
     if (terminal(f.state)) return;
@@ -346,7 +420,7 @@ export class WorkAdmission {
     this.#lifecycle.notifyWorkSettled();
     const q = this.#queues[f.request.kind], index = q.indexOf(f); if (index >= 0) q.splice(index, 1);
     for (const member of f.clients) {
-      member.slot?.release(); member.record.members.delete(member.session); member.session.members.delete(member); this.#releaseSession(member.session);
+      member.slot?.release(); member.record.members.delete(member.mapKey); member.session.members.delete(member); this.#releaseSession(member.session);
     }
     f.clients.clear();
     this.#schedule();
@@ -354,9 +428,16 @@ export class WorkAdmission {
   #schedule() {
     if (this.#scheduling) return; this.#scheduling = true;
     try {
+      for (const f of this.#flights) if (!terminal(f.state)) {
+        const failure = this.#flightFailure(f);
+        if (failure) {
+          this.#terminal(f, 'Failed', failure);
+          if (!f.running) this.#settled(f);
+        }
+      }
       for (const [kind, queue] of Object.entries(this.#queues)) {
         while (queue.length && this.#budget.usage[classKeys[kind][0]] < this.#policy[classKeys[kind][2]]) {
-          const f = queue.shift(); if (f.finished) continue;
+          const f = queue.shift(); if (f.finished || terminal(f.state)) continue;
           f.classSlot.release(); f.classSlot = this.#budget.reserve({ [classKeys[kind][0]]: 1 });
           f.activeNow = true; f.state = 'Admitted';
         }
@@ -386,6 +467,7 @@ export class WorkAdmission {
       const r = await this.#authorization(member.record.request, member.session.principal, challenge);
       if (!this.#validAuthorization(r, member.record.request, member.session.principal, challenge, f.sharingKey)
           || member.session.closed || member.cancelled
+          || this.#constraintFailure(f)
           || performance.now() >= Math.min(f.deadline, member.record.request.deadline)) throw new Error();
       if (f.sharingKey === null) f.sharingKey = r.sharing_key;
       member.authState = 'Allowed';
@@ -396,16 +478,26 @@ export class WorkAdmission {
     }
   }
   async #run(f) {
+    let execution;
     try {
       const proof = Object.freeze({});
-      const work = Promise.resolve().then(() => this.#adapters.execute({ project_identity: this.#authority.location.project_identity,
+      execution = captureExecution(() => {
+        const failure = this.#flightFailure(f);
+        if (failure) { this.#terminal(f, 'Failed', failure); return null; }
+        return this.#adapters.execute({ project_identity: this.#authority.location.project_identity,
         binding: this.#authority.binding, operation_id: f.id, request: f.request, deadline: f.deadline, challenge: proof,
         principal: Object.freeze({ sharing_key: f.sharingKey }), scope: f.request.scope,
-        stages: Object.freeze({ begin: request => this.#stage(f, request) }) }))
-        .then(receipt => ({ receipt }), () => ({ failed: true }));
+        stages: Object.freeze({ begin: request => this.#stage(f, request) }),
+        ...(f.remoteDeadline ? { deadline_proof: f.remoteDeadline } : {}) });
+      });
+      const work = execution.result.then(async receipt => {
+        const settlement = await execution.settled;
+        return settlement.status === 'Settled' ? { receipt } : { failed: true };
+      }, () => ({ failed: true }));
       const response = await this.#await(work, { deadline: f.deadline, signal: null, session: null, ended: null });
-      if (response.status || terminal(f.state) || performance.now() >= f.deadline) {
-        this.#terminal(f, 'Failed', f.drained ? 'DRAIN_TIMEOUT' : 'DEADLINE_EXCEEDED'); await work; return;
+      const failure = this.#flightFailure(f);
+      if (response.status || terminal(f.state) || failure) {
+        this.#terminal(f, 'Failed', failure ?? 'DEADLINE_EXCEEDED'); await work; return;
       }
       const result = response.receipt;
       if (!exact(result, ['project_identity', 'binding', 'operation_id', 'challenge', 'outcome', 'result_json', 'journal_ref'])
@@ -416,9 +508,17 @@ export class WorkAdmission {
         validateDefinition(result.journal_ref, 'publication-state', 'record_ref');
         if (!f.stage || !f.stage.completed) throw new Error();
       } else if (result.journal_ref !== null) throw new Error();
-      this.#terminal(f, result.outcome, result.outcome === 'Failed' ? 'OWNER_FAILED' : null, result.result_json);
+      const finalFailure = this.#flightFailure(f);
+      if (finalFailure) this.#terminal(f, 'Failed', finalFailure);
+      else this.#terminal(f, result.outcome, result.outcome === 'Failed' ? 'OWNER_FAILED' : null, result.result_json);
     } catch { this.#terminal(f, 'Failed', 'INVALID_EXECUTION_RECEIPT'); }
-    finally { this.#settled(f); }
+    finally {
+      // Public failure/timeout does not release original execution capacity.
+      // Unknown transport loss retains this existing bounded flight, without a
+      // retry, new queue or a fabricated never-resolving completion promise.
+      if (!execution || (await execution.settled).status === 'Settled') this.#settled(f);
+      else { f.executionUnconfirmed = true; clearTimeout(f.timer); }
+    }
   }
   #stage(f, request) {
     if (!exact(request, ['stage_id', 'remaining_ms', 'journal_ref']) || typeof request.stage_id !== 'string'
@@ -429,20 +529,35 @@ export class WorkAdmission {
       return rejected('AUTHORITY_RETIRING');
     const stage = { id: request.stage_id, deadline: Math.min(f.deadline, performance.now() + request.remaining_ms), completed: false };
     f.stage = stage;
-    const valid = () => !stage.completed && !f.finished && performance.now() < Math.min(stage.deadline, f.deadline);
+    const valid = () => !stage.completed && !f.finished && !this.#constraintFailure(f)
+      && performance.now() < Math.min(stage.deadline, f.deadline);
     return { status: 'StageGranted', permit: Object.freeze({ deadline: stage.deadline, valid,
       complete: () => { if (!valid()) return rejected('STALE_OPERATION'); stage.completed = true; return { status: 'Completed' }; } }) };
   }
   #drain(d) {
     for (const f of this.#flights) {
-      f.drained = true; f.deadline = Math.min(f.deadline, d.deadline);
-      if (f.stage) f.deadline = Math.min(f.deadline, f.stage.deadline);
+      try {
+        validateDeadlineProof(d.deadline);
+        const old = f.lifecycleConstraint?.proof;
+        if (old && !['clock_contract', 'domain_id', 'frequency'].every(k => old[k] === d.deadline[k])) {
+          this.#terminal(f, 'Failed', 'CLOCK_BINDING_MISMATCH'); continue;
+        }
+        if (!old || BigInt(d.deadline.deadline_ticks) < BigInt(old.deadline_ticks))
+          f.lifecycleConstraint = Object.freeze({ source_drain_id: d.id, proof: Object.freeze({ ...d.deadline }) });
+      } catch { this.#terminal(f, 'Failed', 'CLOCK_PROOF_INVALID'); continue; }
+      f.drained = true;
       if (!f.running) { this.#terminal(f, 'Failed', 'EDITOR_OFFLINE'); this.#settled(f); }
       else if (f.request.kind === 'mutation' && !f.stage) { this.#terminal(f, 'Failed', 'EDITOR_OFFLINE'); this.#armFlight(f); }
       else this.#armFlight(f);
     }
   }
-  retire() { this.#lifecycle.retire(); return { status: 'Accepted' }; }
+  #unavailable(reason) {
+    for (const f of this.#flights) {
+      this.#terminal(f, 'Failed', reason);
+      if (!f.running) this.#settled(f);
+    }
+  }
+  retire(...args) { this.#lifecycle.retire(...args); return { status: 'Accepted' }; }
   close() {
     if (this.#closed) return { status: 'Closed' };
     this.#closed = true; this.#lifecycle.retire(); clearTimeout(this.#leaseTimer);
