@@ -9,7 +9,7 @@ import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import { spawn } from "node:child_process";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const PROTOCOL_VERSION = 1;
 const LEGACY_SUPERVISOR_PROTOCOL_VERSION = 1;
@@ -113,9 +113,24 @@ const OPERATIONAL_READINESS_REASONS = new Map([
 
 const { command, options } = parseArgs(process.argv.slice(2));
 let validatedDaemonContext = null;
+let uninstallGate = null;
+
+function readProjectUninstallRequest(context) {
+  if (!uninstallGate) return { phase: "UNKNOWN", unknown: true, reason: "Uninstall decoder is not loaded." };
+  return uninstallGate.readCodedbUninstallRequest(context.root);
+}
+
+function hostMonotonicNanoseconds() { return process.hrtime.bigint().toString(); }
 
 async function main() {
   try {
+    const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+    const contract = readPackageRuntimeContract(path.join(packageRoot, "Payload~"));
+    uninstallGate = await import(pathToFileURL(path.join(packageRoot, "Payload~", "Generations", contract.generationId, "shared", "codedb-host-use-gate.mjs")));
+    if (command === "uninstall-stop") {
+      await runOwnedRuntimeStop(options);
+      return;
+    }
     if (command === "start") {
       await runStart(options);
       return;
@@ -893,6 +908,7 @@ function removeOwnedRuntimeEvidence(context, target, ownerEpoch) {
 
 async function runStart(raw) {
   const context = buildContext(raw);
+  if (readProjectUninstallRequest(context)) throw new Error("An accepted project uninstall fences Supervisor startup.");
   fs.mkdirSync(context.runtime, { recursive: true });
   const preparation = await prepareSupervisorStart(context);
   const startClaim = preparation?.claim;
@@ -1003,8 +1019,215 @@ async function runStop(raw) {
   });
 }
 
+function remainingPhaseMilliseconds(deadline) {
+  const remaining = deadline - process.hrtime.bigint();
+  return remaining <= 0n ? 0 : Math.max(1, Number(remaining / 1000000n));
+}
+
+function validateOwnedExecution(context, state, role, record) {
+  if (!record || record.schema_version !== 1 || !["NOT_STARTED","STARTING","OWNED","EXITED","UNKNOWN"].includes(record.classification))
+    throw new Error(`The ${role} execution classification is missing.`);
+  if (record.owner_epoch !== state.owner_epoch || record.project_identity !== context.projectIdentity
+      || !pathsEqual(record.project_root, context.root) || record.instance_id !== context.selectedInstance.instanceId
+      || record.generation_id !== context.selectedGenerationId)
+    throw new Error(`The ${role} execution context conflicts with its original owner.`);
+  if (record.classification === "NOT_STARTED") {
+    if ([record.pid,record.process_start_identity,record.executable_path,record.normalized_argv,record.argv_sha256,record.command_line_sha256].some((value) => value !== null))
+      throw new Error(`The ${role} absence evidence conflicts with an execution.`);
+    return null;
+  }
+  if (!["OWNED","EXITED"].includes(record.classification)) throw new Error(`The ${role} original execution is Unknown.`);
+  const evidence = validateProcessEvidenceShape(record, `${role} execution`);
+  const pidField={coordinator:"coordinator_pid",provider:"provider_pid",adapter_worker:"adapter_worker_pid",adapter_builder:"adapter_build_pid"}[role];
+  if(record.classification==="OWNED" && state[pidField]!==null && state[pidField]!==evidence.pid)
+    throw new Error(`The ${role} execution differs from the published role PID.`);
+  if (record.owner_epoch !== state.owner_epoch || record.project_identity !== context.projectIdentity
+      || !pathsEqual(record.project_root, context.root) || record.instance_id !== context.selectedInstance.instanceId
+      || record.generation_id !== context.selectedGenerationId || !Array.isArray(record.normalized_argv)
+      || hashArgv(record.normalized_argv) !== evidence.argvSha256)
+    throw new Error(`The ${role} execution is not bound to the admitted project owner.`);
+  const args = record.normalized_argv;
+  const expected = (value) => normalizeProcessArgv([value])[0];
+  if (role === "coordinator" && (args[0] !== expected(context.coordinatorScript) || args[1] !== "daemon"
+      || !args.includes(expected(context.root)) || !args.includes(expected(context.coordinatorRuntime))))
+    throw new Error("Coordinator invocation does not match its selected execution closure.");
+  if (role === "provider" && (!pathsEqual(evidence.executablePath, state.provider_executable)
+      || JSON.stringify(args) !== JSON.stringify(normalizeProcessArgv(["--config",state.provider_config,"mcp",context.root]))))
+    throw new Error("Provider invocation does not match its original coordinator launch.");
+  if (role.startsWith("adapter_") && !args.some((value) => value === expected(path.join(context.selectedInstance.generationRoot,"scripts", "run-codedb-project-text-adapter-worker.ps1"))
+      || value === expected(path.join(context.selectedInstance.generationRoot,"scripts","build-codedb-project-text-adapter.ps1"))))
+    throw new Error("Adapter invocation does not match the selected generation.");
+  return { role, ...evidence };
+}
+
+function originalExecutionExited(expected, deadline) {
+  const remaining=remainingPhaseMilliseconds(deadline);
+  if (!remaining) return false;
+  const actual=getProcessEvidenceSync(expected.pid,Math.min(PROCESS_QUERY_TIMEOUT_MS,remaining));
+  if (!actual.available) throw new Error(`Execution identity for ${expected.role} is unavailable.`);
+  if (!actual.exists) return true;
+  // Replacement proves the original OS execution has exited; the replacement
+  // is never a stop target and is left untouched.
+  if (actual.processStartIdentity !== expected.startIdentity) return true;
+  if (!processEvidenceMatches(expected,actual)) throw new Error(`The ${expected.role} execution identity changed.`);
+  return false;
+}
+
+function forceOriginalExecution(expected, deadline) {
+  const remaining=remainingPhaseMilliseconds(deadline);
+  if (!remaining) throw new Error("The shared forced-exit deadline elapsed.");
+  if (process.platform !== "win32") throw new Error("Handle-bound forced exit is unavailable on this host.");
+  const value=Buffer.from(JSON.stringify(expected),"utf8").toString("base64");
+  const script=[
+    `$e=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${value}'))|ConvertFrom-Json`,
+    "$p=[Diagnostics.Process]::GetProcessById([int]$e.pid); $heldHandle=$p.Handle",
+    "$p.Refresh(); $t=$p.StartTime.ToUniversalTime().Ticks; if(($t-($t%10)).ToString() -cne $e.startIdentity){throw 'Process start changed.'}",
+    "$c=Get-CimInstance Win32_Process -Filter ('ProcessId = '+$e.pid) -ErrorAction Stop; if($null -eq $c){exit 0}",
+    "$ct=([DateTime]$c.CreationDate).ToUniversalTime().Ticks; if(($ct-($ct%10)).ToString() -cne $e.startIdentity){throw 'OS identity changed.'}",
+    "$x=[IO.Path]::GetFullPath([string]$c.ExecutablePath).Replace('\\','/').ToLowerInvariant(); if($x -cne ([IO.Path]::GetFullPath([string]$e.executablePath).Replace('\\','/').ToLowerInvariant())){throw 'Executable changed.'}",
+    "$sha=[Security.Cryptography.SHA256]::Create();try{$h=([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes(([string]$c.CommandLine).Normalize([Text.NormalizationForm]::FormC).Replace(\"`r`n\",\"`n\").Trim())))).Replace('-','').ToLowerInvariant()}finally{$sha.Dispose()}",
+    "if($h -cne $e.commandLineSha256){throw 'Command line changed.'}",
+    "$p.Kill(); $p.Dispose()"
+  ].join("\r\n");
+  execFileSync("powershell.exe",["-NoProfile","-NonInteractive","-EncodedCommand",Buffer.from(script,"utf16le").toString("base64")],
+    {timeout:Math.min(PROCESS_QUERY_TIMEOUT_MS,remaining),windowsHide:true,stdio:["ignore","pipe","pipe"]});
+}
+
+async function runOwnedRuntimeStop(raw) {
+  const context=buildContext(raw);
+  const request=readProjectUninstallRequest(context);
+  if (!request || request.unknown || request.phase !== "EXECUTING" || request.request_action_id !== raw.requestActionId)
+    throw new Error("Owned-runtime stop has no matching accepted Uninstall request.");
+  if (process.hrtime.bigint() < BigInt(request.accepted_monotonic_ns)) throw new Error("The original request host clock is incompatible.");
+  const writerDeadline=process.hrtime.bigint()+30000000000n;
+  const requestOwner=getProcessEvidenceSync(request.owner_pid,Math.min(PROCESS_QUERY_TIMEOUT_MS,remainingPhaseMilliseconds(writerDeadline)));
+  if(!requestOwner.available || !requestOwner.exists
+      || requestOwner.processStartIdentity!==(BigInt(request.owner_start_utc_ticks)/10n*10n).toString())
+    throw new Error("The accepted request original owner identity is Unknown.");
+  const assertRequest = (deadline = null) => {
+    const current = readProjectUninstallRequest(context);
+    if (!current || current.unknown || current.phase !== "EXECUTING" || current.request_action_id !== request.request_action_id
+        || current.owner_epoch !== request.owner_epoch || current.accepted_monotonic_ns !== request.accepted_monotonic_ns)
+      throw new Error("The accepted Uninstall request changed; no new stop authority is inferred.");
+    if(deadline!==null){
+      const remaining=remainingPhaseMilliseconds(deadline);
+      if(!remaining)throw new Error("The shared stop deadline elapsed.");
+      const owner=getProcessEvidenceSync(request.owner_pid,Math.min(PROCESS_QUERY_TIMEOUT_MS,remaining));
+      if(!owner.available||!owner.exists||owner.processStartIdentity!==requestOwner.processStartIdentity)
+        throw new Error("The accepted request original owner changed before stop effects.");
+    }
+  };
+  let supervisor=readOptionalJson(context.statePath,MAX_STATE_BYTES,"Supervisor state");
+  if (supervisor) {
+    // Use only the captured owner's locator, then authenticate its entire OS
+    // invocation and Package/control closure below.
+    context.lifecycleId = validId(supervisor.lifecycle_id);
+    context.supervisorId = validId(supervisor.supervisor_id);
+  }
+  if(supervisor) validateSupervisorOwnerRecord(context,supervisor,"Uninstall Supervisor owner");
+  while(supervisor?.operation && ["queued","running"].includes(supervisor.operation.state)) {
+    if(!remainingPhaseMilliseconds(writerDeadline)) throw new Error("Original writer did not settle within the shared safe-completion bound.");
+    await delay(Math.min(100,remainingPhaseMilliseconds(writerDeadline)));
+    const next=readRequiredJson(context.statePath,MAX_STATE_BYTES,"Original Supervisor writer").value;
+    if(next.owner_epoch!==supervisor.owner_epoch) throw new Error("Supervisor owner changed while observing its original writer.");
+    validateSupervisorOwnerRecord(context,next,"Original Supervisor writer"); supervisor=next;
+  }
+  const gracefulDeadline=process.hrtime.bigint()+120000000000n;
+  const roster=[];
+  if(supervisor){
+    const owner=validateSupervisorOwnerRecord(context,supervisor,"Uninstall Supervisor owner");
+    const actual=getProcessEvidenceSync(owner.pid,Math.min(PROCESS_QUERY_TIMEOUT_MS,remainingPhaseMilliseconds(gracefulDeadline)));
+    if(!actual.available) throw new Error("Supervisor OS execution is Unknown.");
+    if(actual.exists){
+      if(!processEvidenceMatches(owner,actual)) throw new Error("Supervisor OS execution conflicts with its captured owner.");
+      validateSupervisorInvocation(context,actual.normalizedArgv,"daemon",supervisor.owner_epoch);
+      roster.push({role:"supervisor",...owner});
+    }
+  }
+  const coordinatorPath=path.join(context.coordinatorRuntime,"coordinator-state.json");
+  const coordinator=readOptionalJson(coordinatorPath,MAX_STATE_BYTES,"Uninstall coordinator state");
+  let forceAllowed=true;
+  if(coordinator){
+    if(!pathsEqual(coordinator.root,context.root)||!pathsEqual(coordinator.runtime,context.coordinatorRuntime)
+        ||coordinator.generation_id!==context.selectedGenerationId) throw new Error("Coordinator context conflicts with selected authority.");
+    if(coordinator.schema_version===3 && coordinator.uninstall_protocol===1 && /^[0-9a-f]{32}$/.test(coordinator.owner_epoch)){
+      for(const role of ["coordinator","provider","adapter_worker","adapter_builder"]){
+        const target=validateOwnedExecution(context,coordinator,role,coordinator.execution_evidence?.[role]);
+        if(target) roster.push(target);
+      }
+    }else if(coordinator.schema_version===2){
+      forceAllowed=false;
+      // Old status can support authenticated graceful drain only. Capture each
+      // advertised original execution for exit observation, never force authority.
+      for(const [role,pid] of [["coordinator",coordinator.coordinator_pid],["provider",coordinator.provider_pid],
+        ["adapter_worker",coordinator.adapter_worker_pid],["adapter_builder",coordinator.adapter_build_pid]]){
+        if(pid===null || pid===undefined) continue;
+        const actual=getProcessEvidenceSync(pid,Math.min(PROCESS_QUERY_TIMEOUT_MS,remainingPhaseMilliseconds(gracefulDeadline)));
+        if(!actual.available) throw new Error("Legacy execution closure is Unknown.");
+        if(!actual.exists) continue;
+        if(role==="coordinator" && (actual.normalizedArgv[0]!==normalizeProcessArgv([context.coordinatorScript])[0]
+          ||!actual.normalizedArgv.includes(normalizeProcessArgv([context.root])[0]))) throw new Error("Legacy coordinator invocation is not authenticated.");
+        roster.push({role,pid,startIdentity:actual.processStartIdentity,executablePath:actual.executablePath,
+          argvSha256:actual.argvSha256,commandLineSha256:actual.commandLineSha256});
+      }
+      const observed=await requestPipe(coordinator,{command:"status"},Math.min(IPC_TIMEOUT_MS,remainingPhaseMilliseconds(gracefulDeadline)));
+      if(!observed?.ok || observed.status?.coordinator_pid!==coordinator.coordinator_pid
+        || observed.status?.lifecycle_id!==coordinator.lifecycle_id || observed.status?.schema_version!==2
+        || observed.status?.generation_id!==context.selectedGenerationId || !pathsEqual(observed.status?.root,context.root)
+        || !pathsEqual(observed.status?.runtime,context.coordinatorRuntime)) throw new Error("Legacy coordinator graceful ownership could not be authenticated.");
+    }else throw new Error("Coordinator uninstall protocol is unsupported.");
+  }else if(fs.existsSync(path.join(context.coordinatorRuntime,"coordinator.lock")) || supervisor?.coordinator_status)
+    throw new Error("Coordinator original execution roster is missing.");
+  const unique=[...new Map(roster.map((entry)=>[`${entry.pid}:${entry.startIdentity}`,entry])).values()];
+  assertRequest();
+  if(coordinator) {
+    try { await requestPipe(coordinator,{command:"stop",expected_lifecycle_id:coordinator.lifecycle_id},Math.min(IPC_TIMEOUT_MS,remainingPhaseMilliseconds(gracefulDeadline))); }
+    catch (error) { if (!forceAllowed) throw error; }
+  }
+  const parent=unique.find((entry)=>entry.role==="supervisor");
+  let pending=unique.filter((entry)=>entry.role!=="supervisor");
+  while(pending.length && remainingPhaseMilliseconds(gracefulDeadline)){
+    pending=pending.filter((entry)=>!originalExecutionExited(entry,gracefulDeadline));
+    if(pending.length) await delay(Math.min(100,remainingPhaseMilliseconds(gracefulDeadline)));
+  }
+  if (!pending.length && parent) {
+    try { await requestPipe(supervisor,{command:"shutdown",expected_lifecycle_id:supervisor.lifecycle_id},Math.min(IPC_TIMEOUT_MS,remainingPhaseMilliseconds(gracefulDeadline))); }
+    catch (error) { if (!forceAllowed) throw error; }
+    pending=[parent];
+    while(pending.length && remainingPhaseMilliseconds(gracefulDeadline)) {
+      pending=pending.filter((entry)=>!originalExecutionExited(entry,gracefulDeadline));
+      if(pending.length) await delay(Math.min(100,remainingPhaseMilliseconds(gracefulDeadline)));
+    }
+  } else if (parent) pending.push(parent);
+  if(pending.length){
+    if(!forceAllowed) throw new Error("Legacy runtime did not exit gracefully; force ownership remains Unknown.");
+    const forceDeadline=process.hrtime.bigint()+10000000000n;
+    pending.sort((a,b)=>(a.role==="supervisor"?2:a.role==="coordinator"?1:0)-(b.role==="supervisor"?2:b.role==="coordinator"?1:0));
+    for(const entry of pending){
+      assertRequest(forceDeadline);
+      if (entry.role === "coordinator" || entry.role === "supervisor") {
+        const children=pending.filter((child)=>child!==entry && (entry.role==="supervisor" || child.role!=="supervisor") && child.role!=="coordinator");
+        if(children.some((child)=>!originalExecutionExited(child,forceDeadline))) throw new Error("Child exit must be proved before stopping its parent.");
+      }
+      if(!originalExecutionExited(entry,forceDeadline)) forceOriginalExecution(entry,forceDeadline);
+      while(!originalExecutionExited(entry,forceDeadline)) {
+        if(!remainingPhaseMilliseconds(forceDeadline)) throw new Error("Original execution exit exceeded the shared forced-exit deadline.");
+        await delay(Math.min(50,remainingPhaseMilliseconds(forceDeadline)));
+      }
+    }
+    while(pending.length && remainingPhaseMilliseconds(forceDeadline)){
+      pending=pending.filter((entry)=>!originalExecutionExited(entry,forceDeadline));
+      if(pending.length) await delay(Math.min(50,remainingPhaseMilliseconds(forceDeadline)));
+    }
+    if(pending.length) throw new Error("Original owned executions did not exit within the shared force deadline.");
+  }
+  assertRequest();
+  print("OWNED_RUNTIME_EXITED",{request_action_id:request.request_action_id,original_executions:unique.length});
+}
+
 async function runDaemon(raw) {
   const context = buildContext(raw);
+  if (readProjectUninstallRequest(context)) throw new Error("An accepted project uninstall fences Supervisor launch.");
   validatedDaemonContext = context;
   fs.mkdirSync(context.runtime, { recursive: true });
   const ownerEvidence = getCurrentProcessEvidence(context, "daemon");
@@ -1312,6 +1535,13 @@ async function runDaemon(raw) {
     };
   };
   const finishOperation = async (value, result, error = null) => {
+    if(result?.executionUnknown === true || error?.code === "DURABLE_OUTCOME_UNKNOWN"
+        || (error && value.name.startsWith("materialize:"))){
+      value.state="running";value.phase="outcome_unknown";value.result=null;value.completed_at_utc=null;
+      value.error=String(error?.message || result?.stderr || "Original durable writer outcome is Unknown.");
+      rememberOperation(value);emitSafely("operation_outcome_unknown",value.name);
+      return;
+    }
     value.completed_at_utc = new Date().toISOString();
     value.result = error
       ? { exit_code: 1, stdout: "", stderr: String(error.message || error), timed_out: false }
@@ -1394,7 +1624,7 @@ async function runDaemon(raw) {
         status: publicStatus(state, coordinatorStatus)
       };
     }
-    if (shuttingDown || retirementReason) {
+    if (shuttingDown || retirementReason || readProjectUninstallRequest(context)) {
       return {
         ok: false,
         error_code: "SUPERVISOR_STOPPING",
@@ -1595,6 +1825,7 @@ async function runDaemon(raw) {
     }
     if (name === "materialize") {
       const action = String(request.action || "");
+      if (action === "Uninstall") return { ok:false,error_code:"DIRECT_UNINSTALL_REQUIRED",error:"Uninstall requires the direct durable materializer route." };
       if (!["DryRun", "Probe", "Verify", "Upgrade", "Redeploy", "Sync", "Remove", "Repair", "Reinstall", "Uninstall", "Install"].includes(action)) {
         return { ok: false, error_code: "INVALID_ARGUMENT", error: "Unsupported materializer action." };
       }
@@ -1912,6 +2143,7 @@ function resolveOperationalReadiness(coordinatorStatus, failureCategory) {
 }
 
 async function ensureCoordinator(context, operation = null) {
+  if(readProjectUninstallRequest(context)) throw new Error("An accepted uninstall fences coordinator reconnection.");
   const existing = await requestCoordinatorStatus(context);
   if (existing?.provider_state === "ready") return { exit_code: 0, action: "attached", status: existing };
   const args = [
@@ -2036,6 +2268,10 @@ async function runMaterializer(
   if (request.editor_process_start_ticks) args.push("-EditorProcessStartTicks", String(request.editor_process_start_ticks));
   const command = process.platform === "win32" ? "powershell.exe" : "pwsh";
   prepareOperationChildEvidence(context, operation, "materializer_admitted");
+  if(!["DryRun","Probe","Verify"].includes(action)) {
+    if(!operation) throw new Error("A mutating materializer requires its original durable operation.");
+    return runDurableMaterializer(context,args.slice(6),request,operation,operationalReadiness);
+  }
   return runChild(
     command,
     args,
@@ -2045,6 +2281,108 @@ async function runMaterializer(
     operationalReadiness
       ? { [OPERATIONAL_READINESS_ENV]: JSON.stringify(operationalReadiness) }
       : null);
+}
+
+function managerReceiptRoot() {
+  if(!process.env.LOCALAPPDATA) throw new Error("Manager receipt environment is unavailable.");
+  return path.join(process.env.LOCALAPPDATA,"Rice","CodeDB","manager-actions");
+}
+
+function writeNewEvidence(file,value) {
+  const fd=fs.openSync(file,"wx");
+  try{writeFdJson(fd,value);}finally{fs.closeSync(fd);}
+}
+
+async function runDurableMaterializer(context,scriptArguments,request,operation,operationalReadiness) {
+  const actionId=operation.manager_action_id || operation.operation_id;
+  if(!validId(actionId)) throw new Error("Durable materializer action identity is invalid.");
+  const root=managerReceiptRoot(),actionRoot=path.join(root,actionId);
+  const projectKey=hash(context.root.replace(/\\/g,"/").replace(/\/+$/,"").toLowerCase());
+  const packageKey=hash(context.packageRoot.replace(/\\/g,"/").replace(/\/+$/,"").toLowerCase());
+  fs.mkdirSync(root,{recursive:true});assertNoRedirectedAncestors(root,actionRoot,"Durable materializer action");
+  if(!fs.existsSync(actionRoot)){
+    if(operation.manager_action_id) throw new Error("The original Manager action manifest is missing.");
+    fs.mkdirSync(actionRoot);
+    writeNewEvidence(path.join(actionRoot,"action.json"),{schema_version:1,storage_layout:"compact-v1",managed_by:"com.rice.ai-codedb",
+      action_id:actionId,project_key:projectKey,package_key:packageKey,project_root:context.root,package_root:context.packageRoot});
+  }
+  const manifest=readRequiredJson(path.join(actionRoot,"action.json"),16384,"Original durable action manifest").value;
+  if(manifest.schema_version!==1 || manifest.action_id!==actionId || manifest.project_key!==projectKey || manifest.package_key!==packageKey
+      ||!pathsEqual(manifest.project_root,context.root)||!pathsEqual(manifest.package_root,context.packageRoot)) throw new Error("Durable action manifest conflicts.");
+  const writer=path.join(context.packageRoot,"Tools~","invoke-codedb-manager-action.ps1");
+  assertReviewedPath(context.packageRoot,writer,"Durable materializer writer","file");
+  const scriptHash=hash(fs.readFileSync(context.materializerScript)),argumentHash=hash(scriptArguments.join("\n")),timeoutMs=15*60*1000;
+  const commandIdentity=hash(`${scriptHash}\n${argumentHash}\n${timeoutMs}`);
+  const stageId=hash(`${actionId}\nsupervisor:${operation.operation_id}\n${commandIdentity}`);
+  const admittedPath=path.join(actionRoot,`${stageId.slice(0,16)}.admitted.json`);
+  const effect=request.confirmed_project_mutation===true?"ConfirmedProjectMutation":"LifecycleMutation";
+  writeNewEvidence(admittedPath,{schema_version:1,cooperative_protocol:1,managed_by:"com.rice.ai-codedb",state:"admitted",storage_layout:"compact-v1",
+    action_id:actionId,stage_id:stageId,terminal_for_action:true,project_key:projectKey,package_key:packageKey,
+    project_identity:`sha256:${projectKey}`,package_identity:`sha256:${packageKey}`,effect_class:effect,
+    authorization_source:request.confirmed_project_mutation===true?"UserConfirmationAndBackendAdmission":"ExistingSupervisorOperationAuthority",
+    command_identity_sha256:commandIdentity,writer_sha256:hash(fs.readFileSync(writer)),project_root:context.root,package_root:context.packageRoot,
+    command:{script_path:context.materializerScript,script_sha256:scriptHash,arguments_sha256:argumentHash,timeout_ms:timeoutMs,arguments:scriptArguments}});
+  const args=["-NoProfile","-NonInteractive","-ExecutionPolicy","Bypass","-File",writer,"-ReceiptPath",admittedPath];
+  const result=await runChild(process.platform==="win32"?"powershell.exe":"pwsh",args,context.root,timeoutMs+35000,
+    (child)=>queueChildEvidenceCapture(context,operation,"powershell.exe",args,child),
+    operationalReadiness?{[OPERATIONAL_READINESS_ENV]:JSON.stringify(operationalReadiness)}:null,true);
+  if(result.executionUnknown) return result;
+  return readDurableMaterializerResult(context,operation);
+}
+
+function readDurableMaterializerResult(context,operation) {
+  const unknown=(detail)=>({code:1,stdout:"",stderr:detail,timedOut:false,executionUnknown:true});
+  try{
+    const args=operation.child?.normalized_argv;
+    const index=Array.isArray(args)?args.indexOf("-ReceiptPath"):-1;
+    if(index<0 || !args[index+1]) return unknown("Original durable admission locator is missing; replay is blocked.");
+    const admittedPath=path.resolve(args[index+1]);const root=managerReceiptRoot();
+    assertInside(admittedPath,root,"Original durable admission");assertReviewedPath(root,admittedPath,"Original durable admission","file");
+    const admitted=readRequiredJson(admittedPath,262144,"Original durable admission").value;
+    const actionId=operation.manager_action_id||operation.operation_id;
+    if(admitted.action_id!==actionId || admitted.cooperative_protocol!==1 || !pathsEqual(admitted.project_root,context.root)
+      ||!pathsEqual(admitted.package_root,context.packageRoot)||admitted.stage_id?.slice(0,16)!==path.basename(admittedPath).slice(0,16))return unknown("Durable admission identity conflicts.");
+    const command=admitted.command;
+    const writer=path.join(context.packageRoot,"Tools~","invoke-codedb-manager-action.ps1");
+    assertReviewedPath(context.packageRoot,writer,"Original durable writer","file");
+    if(admitted.schema_version!==1||admitted.managed_by!=="com.rice.ai-codedb"||admitted.state!=="admitted"
+      ||!command||!Array.isArray(command.arguments)||command.arguments.some((arg)=>typeof arg!=="string")
+      ||!Number.isInteger(command.timeout_ms)||command.timeout_ms<1||command.timeout_ms>1800000
+      ||!pathsEqual(command.script_path,context.materializerScript)||command.script_sha256!==hash(fs.readFileSync(context.materializerScript))
+      ||command.arguments_sha256!==hash(command.arguments.join("\n"))
+      ||admitted.writer_sha256!==hash(fs.readFileSync(writer))
+      ||admitted.project_key!==hash(context.root.replace(/\\/g,"/").replace(/\/+$/,"").toLowerCase())
+      ||admitted.package_key!==hash(context.packageRoot.replace(/\\/g,"/").replace(/\/+$/,"").toLowerCase())
+      ||admitted.command_identity_sha256!==hash(`${command.script_sha256}\n${command.arguments_sha256}\n${command.timeout_ms}`))return unknown("Original durable execution closure conflicts.");
+    const prefix=admittedPath.slice(0,-"admitted.json".length);
+    const claim=readRequiredJson(prefix+"claim.json",262144,"Original durable claim").value;
+    const terminal=readRequiredJson(prefix+"terminal.json",262144,"Original durable terminal").value;
+    const checkpoint=readRequiredJson(prefix+"checkpoint.json",16384,"Original producer checkpoint").value;
+    for(const record of [claim,terminal,checkpoint]){
+      if(record.schema_version!==1 || record.action_id!==actionId || record.stage_id!==admitted.stage_id
+        ||record.project_key!==admitted.project_key||record.package_key!==admitted.package_key) return unknown("Durable result command identity conflicts.");
+    }
+    if(claim.managed_by!=="com.rice.ai-codedb"||claim.state!=="claimed"||claim.cooperative_protocol!==1
+      ||terminal.managed_by!=="com.rice.ai-codedb"||terminal.state!=="terminal"||terminal.terminal_for_action!==admitted.terminal_for_action
+      ||!Number.isInteger(terminal.exit_code)||!Number.isInteger(terminal.elapsed_milliseconds)||terminal.elapsed_milliseconds<0
+      ||typeof terminal.stdout!=="string"||typeof terminal.stderr!=="string"
+      ||[terminal.timed_out,terminal.output_overflow,terminal.output_drain_incomplete].some((flag)=>typeof flag!=="boolean")
+      ||checkpoint.cooperative_protocol!==1||checkpoint.clock_kind!=="WINDOWS_QPC_NS"
+      ||![checkpoint.accepted_monotonic_ns,checkpoint.deadline_monotonic_ns,checkpoint.observed_monotonic_ns].every((value)=>typeof value==="string"&&/^[0-9]+$/.test(value))
+      ||BigInt(checkpoint.deadline_monotonic_ns)-BigInt(checkpoint.accepted_monotonic_ns)!==30000000000n
+      ||BigInt(checkpoint.observed_monotonic_ns)<BigInt(checkpoint.accepted_monotonic_ns)
+      ||process.hrtime.bigint()<BigInt(checkpoint.observed_monotonic_ns))return unknown("Original terminal or checkpoint envelope is invalid.");
+    const normalizedTicks=(value)=>/^[0-9]+$/.test(String(value))?(BigInt(value)/10n*10n).toString():null;
+    if(claim.writer_pid!==operation.child.pid || normalizedTicks(claim.writer_start_utc_ticks)!==operation.child.process_start_identity
+      ||terminal.writer_pid!==claim.writer_pid||terminal.command_identity_sha256!==admitted.command_identity_sha256
+      ||checkpoint.command_identity_sha256!==admitted.command_identity_sha256||checkpoint.writer_pid!==claim.writer_pid
+      ||checkpoint.writer_start_utc_ticks!==claim.writer_start_utc_ticks||checkpoint.child_pid!==terminal.child_pid
+      ||checkpoint.no_more_mutations!==true||!["SETTLED_COMMIT","SETTLED_ROLLBACK","CANCELLED_SAFE"].includes(checkpoint.phase)) return unknown("Original producer has not proved a safe terminal checkpoint.");
+    const child=getProcessEvidenceSync(checkpoint.child_pid);
+    if(!child.available || (child.exists && child.processStartIdentity===normalizedTicks(checkpoint.child_start_utc_ticks))) return unknown("Original producer exit is not proved.");
+    return {code:terminal.exit_code,stdout:terminal.stdout,stderr:terminal.stderr,timedOut:terminal.timed_out===true,
+      executionUnknown:terminal.output_overflow===true||terminal.output_drain_incomplete===true};
+  }catch(error){return unknown(error.message);}
 }
 
 function resultResponse(result) {
@@ -2305,11 +2643,16 @@ async function recoverPersistedOperation(operation, context, finish, operational
     await finish(operation, null, new Error("Supervisor operation PID was reused by a different executable or argv; retry was blocked."));
     return;
   }
+  const observationDeadline=process.hrtime.bigint()+30000000000n;
   operation.phase = "reattached";
   persistOperation(context, operation);
   while (true) {
+    if (!remainingPhaseMilliseconds(observationDeadline)) {
+      const error=new Error("The original writer did not exit within the bounded recovery observation.");error.code="DURABLE_OUTCOME_UNKNOWN";
+      await finish(operation,null,error);return;
+    }
     await delay(100);
-    const current = getProcessEvidenceSync(expected.pid);
+    const current = getProcessEvidenceSync(expected.pid,Math.min(PROCESS_QUERY_TIMEOUT_MS,remainingPhaseMilliseconds(observationDeadline)));
     if (!current.available) {
       await finish(operation, null, new Error("Supervisor operation child identity became unavailable during recovery."));
       return;
@@ -2326,6 +2669,10 @@ async function recoverPersistedOperation(operation, context, finish, operational
 }
 
 async function finishRecoveredOperationAfterChildExit(operation, context, finish, operationalReadiness) {
+  if(operation.name.startsWith("materialize:")){
+    await finish(operation,readDurableMaterializerResult(context,operation));
+    return;
+  }
   // Process disappearance is not success evidence. Recovery must obtain a
   // fresh authoritative postcondition before publishing a terminal result.
   const verification = await verifyRecoveredOperation(context, operation, operationalReadiness);
@@ -2546,14 +2893,14 @@ function getCurrentProcessEvidence(context, commandName) {
   return evidence;
 }
 
-function getProcessEvidenceSync(pid) {
+function getProcessEvidenceSync(pid, timeoutMs = PROCESS_QUERY_TIMEOUT_MS) {
   if (!Number.isSafeInteger(pid) || pid <= 0)
     return { available: false, exists: null, error: "Process id is invalid." };
-  if (process.platform === "win32") return getWindowsProcessEvidenceSync(pid);
+  if (process.platform === "win32") return getWindowsProcessEvidenceSync(pid, timeoutMs);
   return getProcProcessEvidenceSync(pid);
 }
 
-function getWindowsProcessEvidenceSync(pid) {
+function getWindowsProcessEvidenceSync(pid, timeoutMs = PROCESS_QUERY_TIMEOUT_MS) {
   const script = [
     "[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)",
     `$p = Get-CimInstance Win32_Process -Filter \"ProcessId = ${pid}\" -ErrorAction Stop`,
@@ -2568,7 +2915,7 @@ function getWindowsProcessEvidenceSync(pid) {
     const bytes = execFileSync(
       "powershell.exe",
       ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encoded],
-      { encoding: "buffer", timeout: PROCESS_QUERY_TIMEOUT_MS, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+      { encoding: "buffer", timeout: timeoutMs, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
     const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
     const value = JSON.parse(text);
     if (value?.exists === false) return { available: true, exists: false, pid };
@@ -2695,7 +3042,7 @@ function validateSupervisorInvocation(
   if (!Array.isArray(normalizedArgv) || normalizedArgv.length < 2)
     throw new Error("Supervisor process argv evidence is incomplete.");
   const expectedScript = normalizeProcessArgv([fileURLToPath(import.meta.url)])[0];
-  if (normalizedArgv[0] !== expectedScript || normalizedArgv[1] !== commandName)
+  if (normalizedArgv[1] !== commandName)
     throw new Error("Supervisor process command identity is invalid.");
   const values = Object.create(null);
   for (let index = 2; index < normalizedArgv.length; index += 2) {
@@ -2705,12 +3052,30 @@ function validateSupervisorInvocation(
       throw new Error("Supervisor process argv contains an invalid or duplicate option.");
     values[name] = value;
   }
+  let capturedPackageRoot=context.packageRoot;
+  if(normalizedArgv[0]!==expectedScript){
+    if(commandName!=="daemon" || !values["--package-root"] || !path.isAbsolute(values["--package-root"]))
+      throw new Error("Prior Supervisor execution has no captured Package locator.");
+    capturedPackageRoot=realDirectory(values["--package-root"],"captured Supervisor Package");
+    const capturedScript=path.join(capturedPackageRoot,"Tools~","codedb-project-supervisor.mjs");
+    assertReviewedPath(capturedPackageRoot,capturedScript,"captured Supervisor script","file");
+    if(normalizeProcessArgv([capturedScript])[0]!==normalizedArgv[0]
+        ||hash(fs.readFileSync(capturedScript))!==hash(fs.readFileSync(fileURLToPath(import.meta.url))))
+      throw new Error("Prior Supervisor script bytes or captured locator differ.");
+    const capturedContract=readPackageRuntimeContract(path.join(capturedPackageRoot,"Payload~"));
+    if(capturedContract.sha256!==context.runtimeContract.sha256) throw new Error("Prior Supervisor runtime contract differs.");
+    for(const relative of ["package.json","Tools~/materialize-codedb-host-payload.ps1","Tools~/codedb-instance-engine.ps1","Tools~/invoke-codedb-manager-action.ps1"]){
+      const oldFile=path.join(capturedPackageRoot,relative), currentFile=path.join(context.packageRoot,relative);
+      assertReviewedPath(capturedPackageRoot,oldFile,"captured Supervisor execution closure","file");
+      if(hash(fs.readFileSync(oldFile))!==hash(fs.readFileSync(currentFile))) throw new Error("Captured Supervisor execution closure bytes differ.");
+    }
+  }
   const expectedPaths = {
     "--root": context.root,
     "--runtime": context.runtime
   };
   if (Object.hasOwn(values, "--package-root")) {
-    expectedPaths["--package-root"] = context.packageRoot;
+    expectedPaths["--package-root"] = capturedPackageRoot;
   } else if (!allowLegacyRouting
       || commandName !== "daemon"
       || !Object.hasOwn(values, "--payload-root")) {
@@ -2728,8 +3093,8 @@ function validateSupervisorInvocation(
   const optionalDerivedPaths = {
     "--coordinator-script": context.coordinatorScript,
     "--coordinator-runtime": context.coordinatorRuntime,
-    "--materializer-script": context.materializerScript,
-    "--payload-root": context.payloadRoot,
+    "--materializer-script": path.join(capturedPackageRoot,"Tools~","materialize-codedb-host-payload.ps1"),
+    "--payload-root": path.join(capturedPackageRoot,"Payload~"),
     "--watch-manager": context.watchManager,
     "--provider-config": context.providerConfig
   };
@@ -3010,7 +3375,7 @@ function sanitizeCoordinatorStatus(status) {
   };
 }
 
-function runChild(commandName, args, cwd, timeoutMs, onSpawn = null, environment = null) {
+function runChild(commandName, args, cwd, timeoutMs, onSpawn = null, environment = null, protectTransaction = false) {
   return new Promise((resolve) => {
     const child = spawn(commandName, args, {
       cwd,
@@ -3029,22 +3394,27 @@ function runChild(commandName, args, cwd, timeoutMs, onSpawn = null, environment
     };
     child.stdout.on("data", (chunk) => { stdout = `${stdout}${String(chunk)}`.slice(-32768); });
     child.stderr.on("data", (chunk) => { stderr = `${stderr}${String(chunk)}`.slice(-32768); });
-    const timer = setTimeout(() => { timedOut = true; try { child.kill(); } catch { /* best effort */ } }, timeoutMs);
+    const timer = setTimeout(() => { timedOut = true;
+      if(protectTransaction){finish({code:1,stdout,stderr:"Original durable writer exceeded its observation deadline.",timedOut:true,executionUnknown:true});}
+      else try { child.kill(); } catch { /* best effort */ }
+    }, timeoutMs);
     child.once("error", (error) => {
       clearTimeout(timer);
       finish({ code: 1, stdout, stderr: error.message, timedOut, launchFailed: true, evidenceFailed: false });
     });
     let spawnEvidence = Promise.resolve();
+    let spawnEvidenceError = "";
     try {
-      if (onSpawn) spawnEvidence = Promise.resolve(onSpawn(child));
+      if (onSpawn) spawnEvidence = Promise.resolve(onSpawn(child)).catch((error)=>{spawnEvidenceError=String(error?.message||error);});
     } catch (error) {
-      try { child.kill(); } catch { /* only the just-admitted child */ }
-      spawnEvidence = Promise.reject(error);
+      if(!protectTransaction) try { child.kill(); } catch { /* only the just-admitted child */ }
+      spawnEvidenceError=String(error?.message||error);
     }
     child.once("close", async (code, signal) => {
       clearTimeout(timer);
-      let evidenceError = "";
+      let evidenceError = spawnEvidenceError;
       try { await spawnEvidence; } catch (error) { evidenceError = error instanceof Error ? error.message : String(error); }
+      evidenceError=evidenceError||spawnEvidenceError;
       finish({
         code: evidenceError ? 1 : (timedOut ? 124 : (code ?? 1)),
         signal,
@@ -3052,7 +3422,8 @@ function runChild(commandName, args, cwd, timeoutMs, onSpawn = null, environment
         stderr: [stderr.trim(), evidenceError].filter(Boolean).join("\n"),
         timedOut,
         launchFailed: false,
-        evidenceFailed: Boolean(evidenceError)
+        evidenceFailed: Boolean(evidenceError),
+        executionUnknown: protectTransaction && Boolean(evidenceError)
       });
     });
   });

@@ -42,6 +42,11 @@ function Test-Id {
     return $null -ne $Value -and $Value.Length -eq $Length -and $Value -cmatch '^[0-9a-f]+$'
 }
 
+function Get-HostMonotonicNanoseconds {
+    $ticks = [Diagnostics.Stopwatch]::GetTimestamp(); $frequency = [Diagnostics.Stopwatch]::Frequency
+    return ([decimal]::Truncate([decimal]$ticks * 1000000000 / [decimal]$frequency)).ToString('0', [Globalization.CultureInfo]::InvariantCulture)
+}
+
 function Get-PhysicalIdentityKey {
     param([Parameter(Mandatory = $true)][string]$IdentityKey)
     if (-not (Test-Id $IdentityKey 64)) {
@@ -155,6 +160,7 @@ $stagePrefix = $admittedName.Substring(0, 16)
 $claimPath = Join-Path $actionRoot ($stagePrefix + '.claim.json')
 $terminalPath = Join-Path $actionRoot ($stagePrefix + '.terminal.json')
 $startFailurePath = Join-Path $actionRoot ($stagePrefix + '.start-failure.json')
+$cancelPath = Join-Path $actionRoot ($stagePrefix + '.cancel.json')
 $manifestPath = Join-Path $actionRoot 'action.json'
 foreach ($path in @($manifestPath, $admittedPath, $claimPath, $terminalPath, $startFailurePath,
     ($startFailurePath + '.' + ('0' * 32) + '.tmp'), (Join-Path $actionRoot ('r.' + ('0' * 32) + '.tmp')))) {
@@ -231,6 +237,7 @@ if ((Get-Sha256Hex $utf8NoBom.GetBytes($argumentText)) -cne ([string]$admitted.c
     throw 'Manager action command arguments changed after admission.'
 }
 $timeoutMilliseconds = [int]$admitted.command.timeout_ms
+$protectTransaction = [string]$admitted.effect_class -cin @('ConfirmedProjectMutation','LifecycleMutation')
 if ($timeoutMilliseconds -lt 1 -or $timeoutMilliseconds -gt 1800000) { throw 'Manager action timeout is invalid.' }
 $expectedCommandIdentity = Get-Sha256Hex $utf8NoBom.GetBytes(([string]$admitted.command.script_sha256 + "`n" + [string]$admitted.command.arguments_sha256 + "`n" + $timeoutMilliseconds.ToString([Globalization.CultureInfo]::InvariantCulture)))
 if ($expectedCommandIdentity -cne [string]$admitted.command_identity_sha256) { throw 'Manager command identity conflicts with its complete command.' }
@@ -251,6 +258,7 @@ $child.StartInfo = $startInfo
 $writerProcess = [Diagnostics.Process]::GetCurrentProcess()
 $claim = [ordered]@{
     schema_version = $schemaVersion
+    cooperative_protocol = 1
     storage_layout = 'compact-v1'
     managed_by = $managedBy
     state = 'claimed'
@@ -263,6 +271,23 @@ $claim = [ordered]@{
     claimed_at_utc = [DateTime]::UtcNow.ToString('O', [Globalization.CultureInfo]::InvariantCulture)
 }
 Write-AtomicJson $claimPath $claim
+if ($protectTransaction -and $null -ne $admitted.PSObject.Properties['cooperative_protocol'] -and $admitted.cooperative_protocol -eq 1) {
+    $startInfo.EnvironmentVariables['RICE_CODEDB_ADMISSION_PATH'] = $admittedPath
+    $startInfo.EnvironmentVariables['RICE_CODEDB_ADMISSION_SHA256'] = Get-FileSha256 $admittedPath
+}
+
+function Request-SafeCancellation([string]$Reason) {
+    if (Test-Path -LiteralPath $cancelPath) { return }
+    $now = Get-HostMonotonicNanoseconds
+    $cancel = [ordered]@{schema_version=1;cooperative_protocol=1;action_id=[string]$admitted.action_id;
+        stage_id=[string]$admitted.stage_id;command_identity_sha256=[string]$admitted.command_identity_sha256;
+        project_key=[string]$admitted.project_key;package_key=[string]$admitted.package_key;
+        writer_pid=$writerProcess.Id;writer_start_utc_ticks=$claim.writer_start_utc_ticks;
+        child_pid=$child.Id;child_start_utc_ticks=$child.StartTime.ToUniversalTime().Ticks.ToString();
+        reason=$Reason;clock_kind='WINDOWS_QPC_NS';accepted_monotonic_ns=$now;
+        deadline_monotonic_ns=([decimal]::Parse($now,[Globalization.CultureInfo]::InvariantCulture)+30000000000).ToString('0',[Globalization.CultureInfo]::InvariantCulture)}
+    Write-AtomicJson $cancelPath $cancel
+}
 
 $startError = $null
 try {
@@ -332,12 +357,22 @@ try {
             }
         }
         if (-not $child.HasExited -and -not $terminationRequested -and ($outputOverflow -or $stopwatch.ElapsedMilliseconds -ge $timeoutMilliseconds)) {
+            # The admitted materializer owns a durable transaction and may be
+            # between journal publication and commit. Do not terminate it at
+            # the receipt deadline: the outer runner returns UNKNOWN while
+            # this authenticated writer completes its safe boundary.
             $timedOut = -not $outputOverflow
             $terminationRequested = $true
-            if ($drainDeadline -eq [long]::MaxValue) {
-                $drainDeadline = $stopwatch.ElapsedMilliseconds + 5000
+            $outputDrainIncomplete = $outputOverflow
+            if (-not $protectTransaction) {
+                if ($drainDeadline -eq [long]::MaxValue) {
+                    $drainDeadline = $stopwatch.ElapsedMilliseconds + 5000
+                }
+                try { $child.Kill() } catch { $outputDrainIncomplete = $true }
+            } else {
+                Request-SafeCancellation $(if ($outputOverflow) { 'OUTPUT_OVERFLOW' } else { 'TIMEOUT' })
+                $drainDeadline = $stopwatch.ElapsedMilliseconds + 30000
             }
-            try { $child.Kill() } catch { $outputDrainIncomplete = $true }
         }
         if ($stopwatch.ElapsedMilliseconds -gt $drainDeadline) {
             $outputDrainIncomplete = $true
@@ -357,9 +392,16 @@ finally {
         if ($drainDeadline -eq [long]::MaxValue) {
             $drainDeadline = $stopwatch.ElapsedMilliseconds + 5000
         }
-        try { $child.Kill() } catch { }
-        $remaining = [int][Math]::Max(0, $drainDeadline - $stopwatch.ElapsedMilliseconds)
-        if ($remaining -gt 0) { $null = $child.WaitForExit($remaining) }
+        # A direct writer owns the admitted transaction. A finally block must
+        # never turn a caller timeout or output fault into a mid-write kill.
+        $outputDrainIncomplete = $true
+        if (-not $protectTransaction) {
+            try { $child.Kill() } catch { }
+            $remaining = [int][Math]::Max(0, $drainDeadline - $stopwatch.ElapsedMilliseconds)
+            if ($remaining -gt 0) { $null = $child.WaitForExit($remaining) }
+        } else {
+            Request-SafeCancellation 'OWNER_LOST'
+        }
     }
     $child.Dispose()
     $stdoutBytes.Dispose()

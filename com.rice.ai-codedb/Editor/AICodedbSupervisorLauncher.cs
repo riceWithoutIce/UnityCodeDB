@@ -89,6 +89,8 @@ namespace Rice.AI.Codedb.Editor
             try
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                if (AICodedbManagerActionJournal.IsUninstallFenced(context))
+                    return new AICodedbCommandResult(4, string.Empty, "An accepted project uninstall fences Supervisor startup.", false);
                 var packageRoot = AICodedbPaths.NormalizePath(context.PackageRoot);
                 var supervisorScript = AICodedbPaths.NormalizePath(Path.Combine(
                     packageRoot,

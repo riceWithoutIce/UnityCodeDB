@@ -185,10 +185,10 @@ namespace Rice.AI.Codedb.Editor
 
         internal static async Task<AICodedbCommandResult> RunUninstallCodeDBAsync()
         {
-            var result = await RunSupervisorCommandWithFallbackAsync(
-                "Uninstall",
-                true,
-                () => AICodedbHostPayloadMaterializer.RunUninstallAsync());
+            // The direct durable materializer owns uninstall. A Supervisor may
+            // supply stop evidence, but cannot await its own retirement inside
+            // a maintenance operation.
+            var result = await AICodedbHostPayloadMaterializer.RunUninstallAsync();
             AICodedbEditorLifecycle.RequestReconcile();
             return result;
         }

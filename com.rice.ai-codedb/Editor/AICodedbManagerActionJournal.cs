@@ -8,6 +8,15 @@ using System.Text;
 
 namespace Rice.AI.Codedb.Editor
 {
+    internal sealed class AICodedbUninstallRequest
+    {
+        internal string ActionId, ConfirmationId, PackageRoot, OwnerActionId, Phase, Outcome, Reason;
+        internal string AcceptedMonotonicNs, DeadlineMonotonicNs, OwnerStartTicks, OwnerEpoch;
+        internal int OwnerPid;
+        internal bool Unknown;
+        internal bool Fences => Unknown || Phase != "SUPERSEDED";
+    }
+
     internal sealed class AICodedbManagerActionIndex
     {
         internal string ActionId { get; }
@@ -76,6 +85,171 @@ namespace Rice.AI.Codedb.Editor
         private const string HistoricalActionId = "3049af7cfc9f4260928e3f89d18672c0";
         private const string HistoricalStageId = "b571e3a38c0f134306d1df4d412804de66048b32de371c95112d363e6b664b56";
         private static readonly UTF8Encoding Utf8 = new UTF8Encoding(false);
+
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+        [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+        private static extern bool QueryPerformanceCounter(out long value);
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+        [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+        private static extern bool QueryPerformanceFrequency(out long value);
+
+        internal static string HostMonotonicNanoseconds()
+        {
+            // Unity's Windows Mono Stopwatch may use a process-relative origin.
+            // The protocol requires the host QPC origin shared by PS and Node.
+            if (!QueryPerformanceCounter(out var ticks) || !QueryPerformanceFrequency(out var frequency)
+                || ticks < 0 || frequency <= 0) throw new InvalidOperationException("The original Windows host monotonic clock is unavailable.");
+            return decimal.Truncate(((decimal)(ticks / frequency) * 1000000000m)
+                + ((decimal)(ticks % frequency) * 1000000000m / frequency)).ToString("0", CultureInfo.InvariantCulture);
+        }
+
+        // A missing index is absent; an unreadable or conflicting one is fenced.
+        // Resolved markers are immutable; later supersession is carried by the
+        // admitted successor, never by rewriting an earlier receipt.
+        internal static AICodedbUninstallRequest ReadUninstallRequest(AICodedbEditorExecutionContext context)
+        {
+            try
+            {
+                var directory = AICodedbPaths.GetManagerActionIndexDirectory(context);
+                AssertPath(directory);
+                if (!Directory.Exists(directory)) return null;
+                var files = Directory.GetFiles(directory);
+                if (files.Length > 4096) throw new InvalidOperationException("Uninstall request record count exceeded.");
+                var requests = new Dictionary<string, AICodedbUninstallRequest>(StringComparer.Ordinal);
+                foreach (var path in files)
+                {
+                    AssertPath(path);
+                    var name = Path.GetFileName(path);
+                    if (name == "index.lock" || System.Text.RegularExpressions.Regex.IsMatch(name, "^resolved-action-[0-9a-f]{32}\\.pending\\.json$")) continue;
+                    if (!System.Text.RegularExpressions.Regex.IsMatch(name, "^(current|resolved)-action-[0-9a-f]{32}\\.json$"))
+                        throw new InvalidOperationException("Unexpected Manager index entry.");
+                    var value = AICodedbStrictJson.ReadObject(path, MaximumBytes, "Uninstall request index");
+                    if (!value.TryGetValue("uninstall_request", out var raw)) continue;
+                    var request = raw as Dictionary<string, object>;
+                    const string label = "Uninstall request";
+                    if (request == null || request.Count != 19
+                        || AICodedbStrictJson.GetRequiredInt32(value, "cooperative_protocol", label) != 1
+                        || AICodedbStrictJson.GetRequiredInt32(request, "schema_version", label) != 1
+                        || AICodedbStrictJson.GetRequiredInt32(request, "protocol", label) != 1
+                        || AICodedbStrictJson.GetRequiredString(request, "request_kind", label) != "PROJECT_UNINSTALL"
+                        || AICodedbStrictJson.GetRequiredString(request, "deadline_policy", label) != "NO_EXPIRY_RELEASE"
+                        || AICodedbStrictJson.GetRequiredString(request, "project_key", label) != AICodedbPaths.GetManagerActionProjectKey(context)
+                        || !string.Equals(AICodedbStrictJson.GetRequiredString(request, "project_root", label), context.ProjectRoot, StringComparison.OrdinalIgnoreCase)
+                        || AICodedbStrictJson.GetRequiredString(request, "clock_kind", label) != "WINDOWS_QPC_NS")
+                        throw new InvalidOperationException("Uninstall request envelope is invalid.");
+                    var next = new AICodedbUninstallRequest {
+                        ActionId = AICodedbStrictJson.GetRequiredString(request, "request_action_id", label),
+                        ConfirmationId = AICodedbStrictJson.GetRequiredString(request, "confirmation_id", label),
+                        PackageRoot = AICodedbStrictJson.GetRequiredString(request, "request_package_root", label),
+                        OwnerActionId = AICodedbStrictJson.GetRequiredString(request, "owner_action_id", label),
+                        Phase = AICodedbStrictJson.GetRequiredString(request, "phase", label),
+                        AcceptedMonotonicNs = AICodedbStrictJson.GetRequiredString(request, "accepted_monotonic_ns", label),
+                        DeadlineMonotonicNs = AICodedbStrictJson.GetRequiredString(request, "deadline_monotonic_ns", label),
+                        OwnerPid = AICodedbStrictJson.GetRequiredInt32(request, "owner_pid", label),
+                        OwnerStartTicks = AICodedbStrictJson.GetRequiredString(request, "owner_start_utc_ticks", label),
+                        OwnerEpoch = AICodedbStrictJson.GetRequiredString(request, "owner_epoch", label),
+                        Outcome = AICodedbStrictJson.GetRequiredNullableString(request, "outcome", label),
+                        Reason = AICodedbStrictJson.GetRequiredNullableString(request, "reason", label)
+                    };
+                    if (!AICodedbSupervisorProtocol.IsManagerActionId(next.ActionId)
+                        || !AICodedbSupervisorProtocol.IsManagerActionId(next.ConfirmationId)
+                        || !AICodedbSupervisorProtocol.IsManagerActionId(next.OwnerActionId)
+                        || !AICodedbSupervisorProtocol.IsManagerActionId(next.OwnerEpoch)
+                        || next.OwnerPid <= 0 || !long.TryParse(next.OwnerStartTicks, out var start) || start <= 0
+                        || !decimal.TryParse(next.AcceptedMonotonicNs, NumberStyles.None, CultureInfo.InvariantCulture, out var accepted)
+                        || !decimal.TryParse(next.DeadlineMonotonicNs, NumberStyles.None, CultureInfo.InvariantCulture, out var deadline)
+                        || deadline < accepted || accepted <= 0
+                        || (next.Phase != "REQUESTED" && next.Phase != "EXECUTING" && next.Phase != "TERMINAL" && next.Phase != "UNKNOWN" && next.Phase != "SUPERSEDED"))
+                        throw new InvalidOperationException("Uninstall request identity is invalid.");
+                    requests.TryGetValue(next.ActionId, out var result);
+                    if (result != null && (result.ConfirmationId != next.ConfirmationId || result.PackageRoot != next.PackageRoot
+                        || result.OwnerActionId != next.OwnerActionId || result.AcceptedMonotonicNs != next.AcceptedMonotonicNs
+                        || result.DeadlineMonotonicNs != next.DeadlineMonotonicNs || result.OwnerPid != next.OwnerPid
+                        || result.OwnerStartTicks != next.OwnerStartTicks || result.OwnerEpoch != next.OwnerEpoch))
+                        throw new InvalidOperationException("The original Uninstall request identity conflicts across records.");
+                    if (result == null || UninstallPhaseRank(next.Phase) > UninstallPhaseRank(result.Phase)) requests[next.ActionId] = next;
+                }
+                AICodedbUninstallRequest active = null;
+                AICodedbUninstallRequest superseded = null;
+                foreach (var request in requests.Values) {
+                    if (request.Phase == "SUPERSEDED") { superseded = request; continue; }
+                    if (active != null) throw new InvalidOperationException("Conflicting uninstall requests.");
+                    active = request;
+                }
+                return active ?? superseded;
+            }
+            catch (Exception exception) { return new AICodedbUninstallRequest { Unknown = true, Phase = "UNKNOWN", Reason = exception.Message }; }
+        }
+
+        private static int UninstallPhaseRank(string phase)
+        {
+            return phase == "SUPERSEDED" ? 5 : phase == "TERMINAL" ? 4 : phase == "UNKNOWN" ? 3 : phase == "EXECUTING" ? 2 : 1;
+        }
+
+        internal static bool IsUninstallFenced(AICodedbEditorExecutionContext context)
+        {
+            return ReadUninstallRequest(context)?.Fences == true;
+        }
+
+        private static string RequestJson(AICodedbEditorExecutionContext context, AICodedbUninstallRequest request)
+        {
+            return "{\"schema_version\":1,\"project_key\":\"" + AICodedbPaths.GetManagerActionProjectKey(context)
+                + "\",\"project_root\":\"" + Escape(context.ProjectRoot) + "\",\"request_action_id\":\"" + request.ActionId
+                + "\",\"confirmation_id\":\"" + request.ConfirmationId + "\",\"request_package_root\":\"" + Escape(request.PackageRoot)
+                + "\",\"owner_action_id\":\"" + request.OwnerActionId + "\",\"phase\":\"" + request.Phase
+                + "\",\"outcome\":" + (request.Outcome == null ? "null" : "\"" + Escape(request.Outcome) + "\"")
+                + ",\"reason\":" + (request.Reason == null ? "null" : "\"" + Escape(request.Reason) + "\"")
+                + ",\"clock_kind\":\"WINDOWS_QPC_NS\",\"accepted_monotonic_ns\":\"" + request.AcceptedMonotonicNs
+                + "\",\"deadline_monotonic_ns\":\"" + request.DeadlineMonotonicNs + "\",\"owner_pid\":" + request.OwnerPid
+                + ",\"owner_start_utc_ticks\":\"" + request.OwnerStartTicks + "\",\"owner_epoch\":\"" + request.OwnerEpoch
+                + "\",\"request_kind\":\"PROJECT_UNINSTALL\",\"deadline_policy\":\"NO_EXPIRY_RELEASE\",\"protocol\":1}";
+        }
+
+        private static void ReplaceIndexRequest(string path, AICodedbEditorExecutionContext context, AICodedbUninstallRequest request)
+        {
+            var original = File.ReadAllText(path, Utf8).TrimEnd();
+            if (!original.EndsWith("}", StringComparison.Ordinal) || original.Contains("\"uninstall_request\""))
+                throw new InvalidOperationException("Cannot append a conflicting request envelope.");
+            var json = original.Substring(0, original.Length - 1)
+                + (original.Contains("\"cooperative_protocol\"") ? string.Empty : ",\n\"cooperative_protocol\":1")
+                + ",\n\"uninstall_request\":" + RequestJson(context, request) + "\n}\n";
+            var temp = Path.Combine(AICodedbPaths.GetManagerActionsRoot(), "index-" + Guid.NewGuid().ToString("N") + ".tmp");
+            try { using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
+                    var bytes = Utf8.GetBytes(json); stream.Write(bytes, 0, bytes.Length); stream.Flush(true); }
+                File.Replace(temp, path, null);
+            } finally { if (File.Exists(temp)) File.Delete(temp); }
+        }
+
+        internal static bool TryAttachUninstall(AICodedbEditorExecutionContext context, string confirmationId,
+            out AICodedbUninstallRequest request, out string detail)
+        {
+            request = null; detail = string.Empty;
+            try {
+                var directory = AICodedbPaths.GetManagerActionIndexDirectory(context);
+                AssertPath(directory); Directory.CreateDirectory(directory);
+                using (new FileStream(Path.Combine(directory, "index.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None)) {
+                    request = ReadUninstallRequest(context);
+                    if (request?.Fences == true) return !request.Unknown;
+                    var current = ReadCore(context, null, false);
+                    if (current.State != AICodedbManagerActionIndexState.Pending || current.Index == null) return false;
+                    var path = AICodedbPaths.GetManagerActionIndexPath(current.Index.Context, current.Index.ActionId);
+                    var value = AICodedbStrictJson.ReadObject(path, MaximumBytes, "Active writer admission");
+                    if (!value.TryGetValue("cooperative_protocol", out var protocol) || Convert.ToInt32(protocol, CultureInfo.InvariantCulture) != 1)
+                        throw new InvalidOperationException("The active writer does not support cooperative uninstall admission.");
+                    if (current.Index.EffectClass != "ConfirmedProjectMutation" && current.Index.EffectClass != "LifecycleMutation")
+                        throw new InvalidOperationException("The active writer is not a compatible project transaction.");
+                    var process = Process.GetCurrentProcess();
+                    var now = HostMonotonicNanoseconds();
+                    request = new AICodedbUninstallRequest { ActionId = Guid.NewGuid().ToString("N"), ConfirmationId = confirmationId,
+                        PackageRoot = context.PackageRoot, OwnerActionId = current.Index.ActionId, Phase = "REQUESTED",
+                        OwnerPid = process.Id, OwnerStartTicks = process.StartTime.ToUniversalTime().Ticks.ToString(CultureInfo.InvariantCulture),
+                        OwnerEpoch = Guid.NewGuid().ToString("N"), AcceptedMonotonicNs = now,
+                        DeadlineMonotonicNs = (decimal.Parse(now, CultureInfo.InvariantCulture) + 30000000000m).ToString("0", CultureInfo.InvariantCulture) };
+                    ReplaceIndexRequest(path, context, request);
+                    return true;
+                }
+            } catch (Exception exception) { detail = exception.Message; return false; }
+        }
 
         private sealed class ResolvedMarker
         {
@@ -1478,6 +1652,16 @@ namespace Rice.AI.Codedb.Editor
                 using (new FileStream(lockPath,
                            FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
                 {
+                    var uninstall = ReadUninstallRequest(index.Context);
+                    if (uninstall?.Fences == true && (uninstall.Unknown || uninstall.Phase != "TERMINAL" || index.Title != "Install CodeDB"))
+                    {
+                        detail = "An accepted uninstall fences new project mutations; observe its original result first.";
+                        return false;
+                    }
+                    if (uninstall?.Fences == true && uninstall.Outcome != "UNINSTALLED") {
+                        detail = "The original Uninstall has no proved logical removal result; Install remains fenced.";
+                        return false;
+                    }
                     var existing = Read(index.Context, effectsObservation);
                     if (existing.State != AICodedbManagerActionIndexState.Empty)
                     {
@@ -1498,6 +1682,7 @@ namespace Rice.AI.Codedb.Editor
                         return false;
                     }
                 var json = "{\n  \"schema_version\": 1,\n  \"managed_by\": \"com.rice.ai-codedb\","
+                    + "\n  \"cooperative_protocol\": 1,"
                     + "\n  \"storage_layout\": \"compact-v1\","
                     + "\n  \"state\": \"pending\","
                     + "\n  \"action_id\": \"" + Escape(index.ActionId) + "\","
@@ -1508,6 +1693,21 @@ namespace Rice.AI.Codedb.Editor
                     + "\n  \"package_key\": \"" + AICodedbPaths.GetManagerActionPackageKey(index.Context) + "\","
                     + "\n  \"project_root\": \"" + Escape(index.Context.ProjectRoot) + "\","
                     + "\n  \"package_root\": \"" + Escape(index.Context.PackageRoot) + "\"\n}\n";
+                if (index.Title == "Uninstall CodeDB from Project")
+                {
+                    using (var process = Process.GetCurrentProcess()) {
+                        var now = HostMonotonicNanoseconds();
+                        var accepted = new AICodedbUninstallRequest {
+                            ActionId = index.ActionId, ConfirmationId = index.ActionId, PackageRoot = index.Context.PackageRoot,
+                            OwnerActionId = index.ActionId, Phase = "EXECUTING", OwnerPid = process.Id,
+                            OwnerStartTicks = process.StartTime.ToUniversalTime().Ticks.ToString(CultureInfo.InvariantCulture),
+                            OwnerEpoch = Guid.NewGuid().ToString("N"), AcceptedMonotonicNs = now,
+                            DeadlineMonotonicNs = (decimal.Parse(now, CultureInfo.InvariantCulture) + 30000000000m).ToString("0", CultureInfo.InvariantCulture)
+                        };
+                        json = json.TrimEnd().Substring(0, json.TrimEnd().Length - 1)
+                            + ",\n\"uninstall_request\":" + RequestJson(index.Context, accepted) + "\n}\n";
+                    }
+                }
                 var temp = Path.Combine(AICodedbPaths.GetManagerActionsRoot(),
                     "index-" + Guid.NewGuid().ToString("N") + ".tmp");
                 AssertPath(temp);
@@ -1524,6 +1724,11 @@ namespace Rice.AI.Codedb.Editor
                 finally
                 {
                     if (File.Exists(temp)) File.Delete(temp);
+                }
+                if (uninstall != null && index.Title == "Install CodeDB")
+                {
+                    uninstall.Phase = "SUPERSEDED";
+                    ReplaceIndexRequest(path, index.Context, uninstall);
                 }
                 var read = Read(index.Context, effectsObservation);
                 if (read.State != AICodedbManagerActionIndexState.Pending
@@ -1617,6 +1822,25 @@ namespace Rice.AI.Codedb.Editor
                         + "\n  \"project_root\": \"" + Escape(index.Context.ProjectRoot) + "\","
                         + "\n  \"package_root\": \"" + Escape(index.Context.PackageRoot) + "\","
                         + "\n  \"disposition\": \"" + disposition + "\"\n}\n";
+                    var request = ReadUninstallRequest(index.Context);
+                    if (request != null && !request.Unknown && request.ActionId == index.ActionId && request.Phase != "SUPERSEDED") {
+                        var original = AICodedbProcessRunner.RecoverManagerAction(index.Context, index.ActionId, index.StorageLayout);
+                        if (original.Result == null || !original.Result.HasAuthoritativeTerminalEvidence || original.Result.ExitCode != 0
+                            || original.Result.OutputOverflow || original.Result.OutputDrainIncomplete
+                            || AICodedbMaterializerCommandStatusParser.Parse(original.Result.StandardOutput).Outcome != "UNINSTALLED") {
+                            detail = "The original Uninstall has no authenticated UNINSTALLED postcondition; its durable ownership remains fenced.";
+                            return false;
+                        }
+                        request.Outcome = "UNINSTALLED";
+                    }
+                    if (request != null && !request.Unknown)
+                    {
+                        if (request.ActionId == index.ActionId && request.Phase != "SUPERSEDED") {
+                            request.Phase = "TERMINAL";
+                        }
+                        resolvedJson = resolvedJson.TrimEnd().Substring(0, resolvedJson.TrimEnd().Length - 1)
+                            + ",\n\"cooperative_protocol\":1,\n\"uninstall_request\":" + RequestJson(index.Context, request) + "\n}\n";
+                    }
                     if (File.Exists(resolvedPath))
                     {
                         if (!string.Equals(File.ReadAllText(resolvedPath, Utf8),
@@ -1642,6 +1866,28 @@ namespace Rice.AI.Codedb.Editor
                         finally
                         {
                             if (File.Exists(temp)) File.Delete(temp);
+                        }
+                    }
+                    if (request != null && !request.Unknown && request.Phase == "REQUESTED" && request.OwnerActionId == index.ActionId)
+                    {
+                        var nextContext = new AICodedbEditorExecutionContext(index.Context.Platform, index.Context.ProjectRoot,
+                            request.PackageRoot, index.Context.ProjectDisplayName);
+                        var next = new AICodedbManagerActionIndex(request.ActionId, "Uninstall CodeDB from Project",
+                            "ConfirmedProjectMutation", AICodedbManagerActionSession.ClassifyAuthority("Uninstall CodeDB from Project"), nextContext);
+                        // Publish the successor before removing the original current
+                        // index. Lock-free readers see either the fence or Conflict.
+                        request.Phase = "EXECUTING";
+                        var nextJson = "{\"schema_version\":1,\"managed_by\":\"com.rice.ai-codedb\",\"storage_layout\":\"compact-v1\",\"state\":\"pending\","
+                            + "\"cooperative_protocol\":1,\"action_id\":\"" + next.ActionId + "\",\"title\":\"" + next.Title
+                            + "\",\"effect_class\":\"" + next.EffectClass + "\",\"authorization_source\":\"" + next.AuthorizationSource
+                            + "\",\"project_key\":\"" + AICodedbPaths.GetManagerActionProjectKey(nextContext)
+                            + "\",\"package_key\":\"" + AICodedbPaths.GetManagerActionPackageKey(nextContext)
+                            + "\",\"project_root\":\"" + Escape(nextContext.ProjectRoot) + "\",\"package_root\":\"" + Escape(nextContext.PackageRoot)
+                            + "\",\"uninstall_request\":" + RequestJson(nextContext, request) + "}\n";
+                        AICodedbProcessRunner.PublishActionManifest(next);
+                        var nextPath = AICodedbPaths.GetManagerActionIndexPath(nextContext, next.ActionId);
+                        using (var stream = new FileStream(nextPath, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
+                            var bytes = Utf8.GetBytes(nextJson); stream.Write(bytes, 0, bytes.Length); stream.Flush(true);
                         }
                     }
                     File.Delete(path);

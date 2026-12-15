@@ -3152,7 +3152,11 @@ function Publish-InstanceOperation {
     )
 
     $journalOperationId = if ([string]::IsNullOrWhiteSpace($OperationId)) { [guid]::NewGuid().ToString("N") } else { $OperationId }
+    Assert-CooperativeSafeBoundary
     if ($journalOperationId -cnotmatch '^[0-9a-f]{32}$') { throw "Instance operation identity is invalid." }
+    if($null -ne $script:CooperativeStage){$script:CooperativeStage.OperationId=$journalOperationId}
+    $script:CooperativeInTransaction=$true
+    Write-CooperativeCheckpoint -Phase 'TRANSACTION'
     Write-InstanceOperationJournal -ProjectRoot $ProjectRoot -OperationId $journalOperationId -State "PREPARED" -ActionName $ActionName -CandidateInstanceId $CandidateInstanceId -OperationRoot $OperationRoot -Entries $Entries -StageRoot $StageRoot
     Write-InstanceOperationJournal -ProjectRoot $ProjectRoot -OperationId $journalOperationId -State "ACTIVATING" -ActionName $ActionName -CandidateInstanceId $CandidateInstanceId -OperationRoot $OperationRoot -Entries $Entries -StageRoot $StageRoot
     $publishedEntries = New-Object System.Collections.Generic.List[object]
@@ -3197,6 +3201,9 @@ function Publish-InstanceOperation {
         $journalPath = Get-InstanceProjectPath -ProjectRoot $ProjectRoot -RelativePath $script:InstanceOperationRelativePath -Label "instance operation journal"
         Remove-Item -LiteralPath $journalPath -Force -ErrorAction SilentlyContinue
         Remove-Item -LiteralPath $OperationRoot -Recurse -Force -ErrorAction SilentlyContinue
+        $script:CooperativeInTransaction=$false
+        $script:CooperativeSettledPhase='SETTLED_COMMIT'
+        Write-CooperativeCheckpoint -Phase 'SETTLED_COMMIT'
     } catch {
         $originalError = $_.Exception.Message
         $rollbackError = $null
@@ -3205,6 +3212,9 @@ function Publish-InstanceOperation {
             catch { $rollbackError = $_.Exception.Message; break }
         }
         if ($null -eq $rollbackError) {
+            $script:CooperativeInTransaction=$false
+            $script:CooperativeSettledPhase='SETTLED_ROLLBACK'
+            Write-CooperativeCheckpoint -Phase 'SETTLED_ROLLBACK'
             $journalPath = Get-InstanceProjectPath -ProjectRoot $ProjectRoot -RelativePath $script:InstanceOperationRelativePath -Label "instance operation journal"
             Remove-Item -LiteralPath $journalPath -Force -ErrorAction SilentlyContinue
             Remove-Item -LiteralPath $OperationRoot -Recurse -Force -ErrorAction SilentlyContinue
@@ -4019,11 +4029,12 @@ function Get-InstanceCoordinatorEvidence {
     try {
         Assert-NoReparsePoint -Path $Evidence.CoordinatorStatePath -Root $Evidence.InstanceRoot -Label "instance coordinator state"
         $state = (Read-BoundedJsonDocument -Path $Evidence.CoordinatorStatePath -Label "instance coordinator state" -MaximumBytes (512 * 1024)).Document
+        Assert-CoordinatorExecutionEnvelope -State $state -ProjectRoot $ProjectRoot
         $runtimePath = [System.IO.Path]::GetFullPath((Get-RequiredJsonString -Object $state -Name "runtime" -Label "instance coordinator state"))
         $expectedRuntime = [System.IO.Path]::GetFullPath((Join-Path $Evidence.InstanceRoot "watch\coordinator"))
         $startedText = Get-RequiredJsonString -Object $state -Name "started_at_utc" -Label "instance coordinator state"
         [DateTimeOffset]$started = [DateTimeOffset]::MinValue
-        if ((Get-RequiredJsonInt32 -Object $state -Name "schema_version" -Label "instance coordinator state") -ne 2 -or
+        if ((Get-RequiredJsonInt32 -Object $state -Name "schema_version" -Label "instance coordinator state") -notin @(2,3) -or
             -not [string]::Equals((Get-RequiredJsonString -Object $state -Name "generation_id" -Label "instance coordinator state"), [string]$Evidence.Generation.GenerationId, [StringComparison]::Ordinal) -or
             -not [string]::Equals([System.IO.Path]::GetFullPath((Get-RequiredJsonString -Object $state -Name "root" -Label "instance coordinator state")), [System.IO.Path]::GetFullPath($ProjectRoot), [StringComparison]::OrdinalIgnoreCase) -or
             -not [string]::Equals($runtimePath, $expectedRuntime, [StringComparison]::OrdinalIgnoreCase) -or
@@ -5222,6 +5233,22 @@ function Get-CurrentProjectRemovalAuthority {
     return [pscustomobject]@{ Kind = 'INSTALLED'; Selection = $selected; ActivationState = $activation }
 }
 
+function Invoke-ProjectUninstallOwnedRuntimeStop {
+    param($Manifest,[string]$ProjectRoot)
+    $request = Read-ProjectUninstallRequest -ProjectRoot $ProjectRoot
+    if ($null -eq $request -or $request.phase -cne 'EXECUTING') { throw 'Uninstall runtime stop requires its accepted durable request.' }
+    $paths = Get-InstanceActivationContractPaths -ProjectRoot $ProjectRoot -ControlContract $Manifest.ControlContract -OperationId $request.request_action_id
+    $packageRoot = Split-Path -Parent $PSScriptRoot
+    $stopScript = Join-Path $PSScriptRoot 'codedb-project-supervisor.mjs'
+    Assert-NoReparsePoint -Path $stopScript -Root $packageRoot -Label 'Package-owned runtime stop'
+    $output = @(& node $stopScript uninstall-stop --root $ProjectRoot --runtime $paths.SupervisorRoot --package-root $packageRoot --request-action-id $request.request_action_id 2>&1)
+    $exitCode = $LASTEXITCODE
+    if ($exitCode -ne 0 -or -not ($output -match '^\[OWNED_RUNTIME_EXITED\]')) {
+        throw "Owned runtime exit was not proved; logical Uninstall remains blocked. $($output -join [Environment]::NewLine)"
+    }
+    return $request.request_action_id
+}
+
 function Invoke-InstanceUninstall {
     param(
         [Parameter(Mandatory = $true)]$Manifest,
@@ -5245,9 +5272,35 @@ function Invoke-InstanceUninstall {
             $automaticStateId = $automaticState.StateId
             Invoke-TestAutomaticCleanupStateCapturedSignal
         }
-        $lock = Enter-MaterializerLock -ProjectRoot $ProjectRoot -WaitForExisting -WaitTimeoutMilliseconds 120000
+        $lock = Enter-MaterializerLock -ProjectRoot $ProjectRoot -WaitForExisting -WaitTimeoutMilliseconds 30000
         $initialDesired = Get-InstanceDesiredState -ProjectRoot $ProjectRoot
-        $initialAuthority = if ($initialDesired.DesiredState -eq 'INSTALLED' -or -not $AutomaticCleanup) { Get-CurrentProjectRemovalAuthority -Manifest $Manifest -ProjectRoot $ProjectRoot -AllowNoNewCandidate:($initialDesired.DesiredState -eq 'UNINSTALLED') } else { $null }
+        $initialAuthority = if ($initialDesired.DesiredState -eq 'INSTALLED' -or -not $AutomaticCleanup) { Get-CurrentProjectRemovalAuthority -Manifest $Manifest -ProjectRoot $ProjectRoot -AllowNoNewCandidate:($initialDesired.DesiredState -eq 'UNINSTALLED' -or -not $initialDesired.Present) } else { $null }
+        $originalJournal = Read-InstanceOperationJournal -ProjectRoot $ProjectRoot
+        $pendingHost = @(Get-PendingMaterializerTransactionRecords -Lock $lock -ProjectRoot $ProjectRoot)
+        $pendingEffects = $pendingHost.Count -ne 0 -or ($null -ne $originalJournal -and $originalJournal.State -cne 'COMMITTED')
+        if (-not $AutomaticCleanup -and $null -eq $initialAuthority -and -not $pendingEffects) {
+            $legacy = Get-ProjectIntegrationState -ProjectRoot $ProjectRoot
+            if ($legacy.Present) { throw 'Legacy integration authority requires an explicit supported removal disposition.' }
+            if (-not $initialDesired.Present -or $initialDesired.DesiredState -ceq 'UNINSTALLED') {
+                Set-MaterializerCommandPhase -Phase 'COMPLETE'
+                Set-MaterializerCommandOutcome -Outcome 'UNINSTALLED' -ReasonCode $(if($initialDesired.Present){'LOGICAL_UNINSTALL_CURRENT'}else{'NO_PROJECT_INTEGRATION'}) -CleanupState $(if($initialDesired.Present){$initialDesired.CleanupState}else{'COMPLETE'}) -NextAction 'Use separately confirmed Install CodeDB to integrate this project.'
+                return
+            }
+        }
+        $runtimeExitRequest = $null
+        if ($null -ne $initialAuthority -and $initialAuthority.Kind -ceq 'INSTALLED') {
+            $originalSelectionHash = Get-TextSha256 -Text $initialAuthority.Selection.SelectionText
+            # The active writer and runtime must be able to take the same lock
+            # while settling. Never wait for either while holding it.
+            Exit-MaterializerLock -Lock $lock
+            $lock = $null
+            $runtimeExitRequest = Invoke-ProjectUninstallOwnedRuntimeStop -Manifest $Manifest -ProjectRoot $ProjectRoot
+            $lock = Enter-MaterializerLock -ProjectRoot $ProjectRoot -WaitForExisting -WaitTimeoutMilliseconds 30000
+            $requestAfterStop = Read-ProjectUninstallRequest -ProjectRoot $ProjectRoot
+            $authorityAfterStop = Get-CurrentProjectRemovalAuthority -Manifest $Manifest -ProjectRoot $ProjectRoot
+            if ($requestAfterStop.phase -cne 'EXECUTING' -or $requestAfterStop.request_action_id -cne $runtimeExitRequest -or
+                (Get-TextSha256 -Text $authorityAfterStop.Selection.SelectionText) -cne $originalSelectionHash) { throw 'Uninstall request or selection changed during owned-runtime stop.' }
+        }
         $failedAuthority = if ($null -ne $initialAuthority -and $initialAuthority.Kind -ceq 'FAILED_PREPARATION') { $initialAuthority } else { $null }
         $null = Assert-InstanceNextChangeAdmission -Manifest $Manifest -ProjectRoot $ProjectRoot -FailedPreparationAuthority $failedAuthority
         $null = Invoke-InstanceOperationRecovery -ProjectRoot $ProjectRoot -StageRoot $lock.Root -Manifest $Manifest
@@ -5292,15 +5345,21 @@ function Invoke-InstanceUninstall {
             return
         }
         if ($desiredBefore.DesiredState -eq "UNINSTALLED" -and $null -eq $previous -and $null -eq $failedAuthority) {
-            Invoke-TestUninstallAfterMcpHandshake
-            $cleanupState = Get-InstanceUninstallCleanupState `
-                -ProjectRoot $ProjectRoot `
-                -Manifest $Manifest `
-                -Lock $lock `
-                -MarkerPath $MarkerPath `
-                -PerformCleanup
-            if ($desiredBefore.CleanupState -ne $cleanupState) {
-                Update-InstanceDesiredCleanupState -ProjectRoot $ProjectRoot -Lock $lock -DesiredState "UNINSTALLED" -StateId $desiredBefore.StateId -CleanupState $cleanupState
+            # A repeated logical uninstall is observationally idempotent. The
+            # first accepted operation owns cleanup disposition; a later click
+            # must not retrigger physical cleanup or touch retained content.
+            $cleanupState = [string]$desiredBefore.CleanupState
+            if ($AutomaticCleanup) {
+                Invoke-TestUninstallAfterMcpHandshake
+                $cleanupState = Get-InstanceUninstallCleanupState `
+                    -ProjectRoot $ProjectRoot `
+                    -Manifest $Manifest `
+                    -Lock $lock `
+                    -MarkerPath $MarkerPath `
+                    -PerformCleanup
+                if ($desiredBefore.CleanupState -ne $cleanupState) {
+                    Update-InstanceDesiredCleanupState -ProjectRoot $ProjectRoot -Lock $lock -DesiredState "UNINSTALLED" -StateId $desiredBefore.StateId -CleanupState $cleanupState
+                }
             }
             $nextAction = if ($cleanupState -eq "PENDING") {
                 "The prior instance remains inert and pending; use Install CodeDB to create a fresh integration."
@@ -5350,6 +5409,11 @@ function Invoke-InstanceUninstall {
         Set-MaterializerCommandPhase -Phase "ACTIVATION"
         $currentSelectionPath = ConvertTo-AbsoluteChildPath -Root $ProjectRoot -RelativePath $script:InstanceCurrentRelativePath -Label "current instance selection"
         $verification = {
+            if ($null -ne $previous -and [string]::IsNullOrEmpty($runtimeExitRequest)) { throw 'Owned runtime exit evidence is missing.' }
+            if ($null -ne $runtimeExitRequest) {
+                $finalRequest = Read-ProjectUninstallRequest -ProjectRoot $ProjectRoot
+                if ($finalRequest.phase -cne 'EXECUTING' -or $finalRequest.request_action_id -cne $runtimeExitRequest) { throw 'Accepted Uninstall request changed before commit.' }
+            }
             if (Test-Path -LiteralPath $currentSelectionPath) { throw "Logical Uninstall did not remove current instance selection." }
             $mcpVerification = Get-RepairMcpConfigPlan `
                 -ProjectRoot $ProjectRoot `

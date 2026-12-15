@@ -65,7 +65,7 @@ namespace Rice.AI.Codedb.Editor
         internal const string UninstallCodeDBConfirmationTitle = "Uninstall CodeDB from Project";
         internal const string UninstallCodeDBConfirmationMessage =
             "Uninstall CodeDB integration from this Unity project?\n\n"
-            + "The Unity Package remains installed. CodeDB will first publish the logical UNINSTALLED state, remove only its owned MCP registration keys and current instance selection, "
+            + "The Unity Package remains installed. CodeDB will settle an active writer, stop authenticated project-owned runtime processes (gracefully first, then identity-bound force only when proved), remove only its owned MCP registration keys and current instance selection, "
             + "then retain the prior instance as inert pending cleanup unless exact file ownership permits removal.\n\n"
             + "Provider binaries, indexes, adapters, custom runtime configuration, user policy, business files, unrelated MCP content, and external processes are preserved. "
             + "A live external MCP keeps its exact execution closure until it exits naturally. Unproved index and instance content will not be deleted automatically.";
@@ -1377,20 +1377,10 @@ namespace Rice.AI.Codedb.Editor
             {
                 menu.AddDisabledItem(new GUIContent("Provider Guidance"));
             }
-            if (IsRemovalActionVisible(removalStatus))
-            {
-                menu.AddSeparator(string.Empty);
-                var busy = IsRemovalActionBusy();
-                var enabled = IsRemovalActionEnabled(removalStatus, _statusSnapshot.IsProjectUninstalled, busy);
-                var content = new GUIContent(GetRemovalActionLabel(removalStatus),
-                    enabled ? string.Empty : GetRemovalActionDisabledReason(removalStatus, busy));
-                if (!enabled)
-                    menu.AddDisabledItem(content);
-                else if (removalStatus.RequiresReinstall)
-                    menu.AddItem(content, false, RunRemoveIntegrationWithConfirmation);
-                else
-                    menu.AddItem(content, false, RunUninstallCodeDBWithConfirmation);
-            }
+            menu.AddSeparator(string.Empty);
+            menu.AddItem(new GUIContent("Uninstall CodeDB from Project"), false, RunUninstallCodeDBWithConfirmation);
+            if (IsRemoveIntegrationMenuAvailable(removalStatus))
+                menu.AddItem(new GUIContent("Remove CodeDB Integration"), false, RunRemoveIntegrationWithConfirmation);
             menu.ShowAsContext();
         }
 
@@ -2294,9 +2284,15 @@ namespace Rice.AI.Codedb.Editor
 
         private void RunUninstallCodeDBWithConfirmation()
         {
-            if (IsRemovalActionBusy() || _statusSnapshot == null ||
-                !IsUninstallAvailable(GetRemovalPresentationStatus(), _statusSnapshot.IsProjectUninstalled))
+            var request = AICodedbManagerActionJournal.ReadUninstallRequest(_executionContext);
+            if (request?.Fences == true)
+            {
+                // Repeated requests observe the durable owner; they do not
+                // repeat confirmation or create a second command writer.
+                AttachCurrentActionSession();
+                Repaint();
                 return;
+            }
             ConfirmAndRunUninstallCodeDB(
                 () => EditorUtility.DisplayDialog(
                     UninstallCodeDBConfirmationTitle,
@@ -2305,8 +2301,17 @@ namespace Rice.AI.Codedb.Editor
                     "Cancel"),
                 () =>
                 {
+                    if (IsRemovalActionBusy())
+                    {
+                        if (!AICodedbManagerActionJournal.TryAttachUninstall(_executionContext, Guid.NewGuid().ToString("N"), out var accepted, out var detail))
+                            Debug.LogWarning("CodeDB uninstall request remains blocked: " + detail);
+                        AttachCurrentActionSession();
+                        Repaint();
+                        return;
+                    }
                     var retained = AICodedbManagerActionSession.CurrentFor(_executionContext);
-                    if (retained != null && retained.IsRecovering && retained.HasOriginalContext)
+                    if (retained != null && retained.IsRecovering && retained.HasOriginalContext
+                        && retained.Title == "Install CodeDB")
                         RunFailedCandidateUninstallRecoveryAsync(retained);
                     else
                         RunUserActionAsync("Uninstall CodeDB from Project", AICodedbActions.RunUninstallCodeDBAsync);
@@ -2316,8 +2321,7 @@ namespace Rice.AI.Codedb.Editor
         private async void RunFailedCandidateUninstallRecoveryAsync(AICodedbManagerActionSession original)
         {
             if (_actionRecoveryInspectionInFlight || original == null || !original.IsRecovering
-                || !original.HasOriginalContext || _statusSnapshot == null
-                || !GetRemovalPresentationStatus().RemovalPreflightPassed) return;
+                || !original.HasOriginalContext) return;
             _actionRecoveryInspectionInFlight = true;
             try
             {
@@ -2353,7 +2357,8 @@ namespace Rice.AI.Codedb.Editor
         {
             var session = AICodedbManagerActionSession.CurrentFor(_executionContext);
             return IsRemovalActionBusy(_userActionInFlight, _actionRecoveryInspectionInFlight,
-                session != null && session.IsRecovering && session.HasOriginalContext);
+                session != null && session.IsRecovering && session.HasOriginalContext
+                && session.Title == "Install CodeDB");
         }
 
         internal static bool IsRemovalActionBusy(bool actionInFlight, bool inspectionInFlight, bool retainedRecovery)
@@ -2364,10 +2369,10 @@ namespace Rice.AI.Codedb.Editor
 
         internal static bool IsRemovalActionVisible(AICodedbProductStatus status)
         {
-            // Cached product evidence only; no directory-based installation inference.
-            return status.RequiresReinstall || status.State == AICodedbProductState.Ready
-                   || status.Installed == AICodedbProductLayerState.Current
-                   || (status.State == AICodedbProductState.Uninstalled && status.RemovalPreflightPassed);
+            // The uninstall entry is a durable project command, not a cached
+            // readiness affordance. Unknown/malformed authority is classified
+            // by the backend after confirmation and must remain callable.
+            return true;
         }
 
         internal static string GetRemovalActionLabel(AICodedbProductStatus status)
@@ -2377,8 +2382,7 @@ namespace Rice.AI.Codedb.Editor
 
         internal static bool IsRemovalActionEnabled(AICodedbProductStatus status, bool isProjectUninstalled, bool actionInFlight)
         {
-            return !actionInFlight && IsRemovalActionVisible(status)
-                   && (IsRemoveIntegrationMenuAvailable(status) || IsUninstallAvailable(status, isProjectUninstalled));
+            return true;
         }
 
         internal static string GetRemovalActionDisabledReason(AICodedbProductStatus status, bool actionInFlight)
@@ -2403,12 +2407,10 @@ namespace Rice.AI.Codedb.Editor
             AICodedbProductStatus status,
             bool isProjectUninstalled)
         {
-            return !status.RequiresReinstall
-                   && (status.State == AICodedbProductState.Ready
-                       || (isProjectUninstalled && status.State == AICodedbProductState.Uninstalled)
-                       || (status.State == AICodedbProductState.NeedsAttention
-                           && status.AttentionReason == AICodedbProductAttentionReason.None))
-                   && status.RemovalPreflightPassed;
+            // Availability answers whether the confirmed request can be
+            // submitted. Effect classification, ownership and no-op handling
+            // belong to the durable backend admission, not the cached status.
+            return true;
         }
 
         internal static bool IsRemoveIntegrationMenuAvailable(AICodedbProductStatus status)
@@ -3022,6 +3024,9 @@ namespace Rice.AI.Codedb.Editor
                 && string.Equals(result.ActionId, session.ActionId, StringComparison.Ordinal))
             {
                 await Task.Run(() => session.TryReleaseDurableIndex(result, out var _));
+                var accepted = AICodedbManagerActionJournal.ReadUninstallRequest(session.Context);
+                if (accepted != null && !accepted.Unknown && accepted.Phase == "EXECUTING" && accepted.ActionId != session.ActionId)
+                    await ContinueAcceptedUninstallAsync(session.Context, accepted);
             }
             if (this == null)
             {
@@ -3083,6 +3088,19 @@ namespace Rice.AI.Codedb.Editor
             return title.StartsWith("Install CodeDB", StringComparison.Ordinal)
                 ? AICodedbActions.CanRequestInstallReconcile(result)
                 : AICodedbManagerActionSession.CanRequestPostCommandReconcile(result);
+        }
+
+        private static async Task ContinueAcceptedUninstallAsync(AICodedbEditorExecutionContext original, AICodedbUninstallRequest request)
+        {
+            var context = new AICodedbEditorExecutionContext(original.Platform, original.ProjectRoot, request.PackageRoot, original.ProjectDisplayName);
+            var index = new AICodedbManagerActionIndex(request.ActionId, "Uninstall CodeDB from Project", "ConfirmedProjectMutation",
+                AICodedbManagerActionSession.ClassifyAuthority("Uninstall CodeDB from Project"), context);
+            using (AICodedbPaths.UseActionContext(context, request.ActionId, index.EffectClass, index.AuthorizationSource))
+            {
+                var result = await AICodedbHostPayloadMaterializer.RunUninstallAsync();
+                if (result != null && result.HasAuthoritativeTerminalEvidence && result.TerminalForManagerAction)
+                    await Task.Run(() => AICodedbManagerActionJournal.TryRelease(index, AICodedbManagerActionEvidenceKind.CommandTerminal, out var _));
+            }
         }
 
         private void DrawActivityPanel(AICodedbManagerLayoutMetrics layout)

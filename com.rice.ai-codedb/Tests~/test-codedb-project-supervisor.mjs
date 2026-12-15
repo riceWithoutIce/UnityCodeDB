@@ -8,7 +8,7 @@ import fs from "node:fs";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
-import { spawn } from "node:child_process";
+import { spawn, execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
@@ -2358,7 +2358,161 @@ async function verifyOwnerIdentityV2CsharpFixture() {
   }
 }
 
+async function verifyS31UninstallProtocol() {
+  const { pathToFileURL } = await import("node:url");
+  const gate = await import(pathToFileURL(path.join(reviewedPayloadRoot,"Generations",TARGET.generationId,"shared","codedb-host-use-gate.mjs")));
+  const fixtureRoot=process.env.RICE_CODEDB_S31_FIXTURE_ROOT;
+  assert.ok(fixtureRoot && fs.existsSync(path.join(fixtureRoot,".s31-owner")),"An explicit C#-owned protocol fixture is required.");
+  const savedLocal=process.env.LOCALAPPDATA;
+  try {
+    process.env.LOCALAPPDATA=path.join(fixtureRoot,"local");
+    const original=gate.readCodedbUninstallRequest(path.join(fixtureRoot,"project"));
+    assert.equal(original?.unknown,undefined,original?.reason);
+    assert.equal(original.request_action_id,fs.readFileSync(path.join(fixtureRoot,"request-action-id.txt"),"utf8"));
+    assert.equal(original.phase,"EXECUTING");
+    assert.equal(gate.isCodedbUninstallFenced(path.join(fixtureRoot,"project")),true);
+    assert.ok(BigInt(gate.codedbHostMonotonicNanoseconds())>=BigInt(fs.readFileSync(path.join(fixtureRoot,"csharp-clock-ns.txt"),"utf8")));
+    const captured=gate.captureCodedbExecution(path.join(fixtureRoot,"project"),TARGET.generationId,"a".repeat(32),"b".repeat(32),process.pid,process.execPath,process.argv.slice(1));
+    assert.equal(captured.classification,"OWNED","Original production capture of this task-created Node process failed.");
+    json(path.join(fixtureRoot,"node-original-execution.json"),captured);
+    console.log("[PASS] Original C# request -> original successor Node reader; original Windows OS capture of task-owned Node execution.");
+  } finally { if(savedLocal===undefined)delete process.env.LOCALAPPDATA;else process.env.LOCALAPPDATA=savedLocal; }
+
+  const lines=fs.readFileSync(supervisorScript,"utf8").split(/\r?\n/);
+  const source=(name)=>{
+    const start=lines.findIndex(line=>new RegExp(`^(?:async )?function ${name}\\(`).test(line));
+    const end=lines.findIndex((line,i)=>i>start && /^(?:async )?function |^await main\(/.test(line));
+    assert.ok(start>=0 && end>start,name);return lines.slice(start,end).join("\n");
+  };
+  // Load the original module declarations without its CLI admission or main.
+  // import.meta is bound to the exact source URL; the functions remain whole.
+  const wholeSource=fs.readFileSync(supervisorScript,"utf8").replace(/^#!.*\r?\n/,"")
+    .replace(/^import .*;\r?\n/gm,"")
+    .replace(/^const \{ command, options \} = parseArgs\(process.argv.slice\(2\)\);\r?\n/m,"")
+    .replace(/^await main\(\);\s*$/m,"").replaceAll("import.meta.url","SOURCE_URL");
+  const originalModule=vm.runInNewContext(wholeSource+"\n({runDurableMaterializer,readDurableMaterializerResult,validateSupervisorInvocation,normalizeProcessArgv,readPackageRuntimeContract});",
+    {crypto,fs,net,path,spawn,execFileSync,process,Buffer,TextDecoder,setTimeout,clearTimeout,setInterval,clearInterval,
+      fileURLToPath,pathToFileURL,SOURCE_URL:pathToFileURL(supervisorScript).href});
+  const nativeRoots=fs.readdirSync(fixtureRoot).filter(name=>/^native-writer(?:-[0-9a-f]{8})?$/.test(name))
+    .map(name=>path.join(fixtureRoot,name)).sort((a,b)=>fs.statSync(b).mtimeMs-fs.statSync(a).mtimeMs);
+  assert.ok(nativeRoots.length,"Run the original PS producer fixture first.");
+  const nativeRoot=nativeRoots[0];
+  const durableRoot=path.join(fixtureRoot,`supervisor-durable-${crypto.randomBytes(4).toString("hex")}`);
+  fs.mkdirSync(durableRoot);
+  const localBefore=process.env.LOCALAPPDATA;
+  try {
+    process.env.LOCALAPPDATA=path.join(durableRoot,"local");
+    const context={root:path.join(nativeRoot,"project"),packageRoot:path.join(nativeRoot,"package"),
+      materializerScript:path.join(nativeRoot,"project","cooperative-fixture.ps1"),runtime:path.join(durableRoot,"runtime")};
+    context.operationPath=path.join(context.runtime,"operation.json");context.operationHistoryPath=path.join(context.runtime,"history");
+    fs.mkdirSync(context.runtime,{recursive:true});
+    const operation={operation_id:crypto.randomBytes(16).toString("hex"),state:"running",name:"materialize:Repair",child:null};
+    const result=await originalModule.runDurableMaterializer(context,["-ProjectRoot",context.root,"-Scenario","normal","-ResultPath",path.join(durableRoot,"settled.txt")],{},operation,null);
+    assert.equal(result.executionUnknown,false,result.stderr);
+    assert.equal(result.code,0,result.stderr);
+    assert.ok(operation.child?.pid,"The original Supervisor must capture its actual durable writer execution.");
+    assert.ok(fs.existsSync(path.join(durableRoot,"settled.txt")));
+    const args=operation.child.normalized_argv;const admitted=args[args.indexOf("-ReceiptPath")+1];
+    const checkpoint=admitted.slice(0,-"admitted.json".length)+"checkpoint.json";
+    const saved=fs.readFileSync(checkpoint);fs.renameSync(checkpoint,checkpoint+".withheld");
+    assert.equal(originalModule.readDurableMaterializerResult(context,operation).executionUnknown,true);
+    fs.renameSync(checkpoint+".withheld",checkpoint);
+    const altered=JSON.parse(saved);altered.command_identity_sha256="0".repeat(64);json(checkpoint,altered);
+    assert.equal(originalModule.readDurableMaterializerResult(context,operation).executionUnknown,true);
+    fs.writeFileSync(checkpoint,saved);
+    json(path.join(durableRoot,"result.json"),{result,original_child:operation.child,project_root:context.root,package_root:context.packageRoot,
+      local_app_data:process.env.LOCALAPPDATA,action_id:operation.operation_id});
+    fs.writeFileSync(path.join(fixtureRoot,"native-supervisor-context.txt"),path.join(durableRoot,"result.json"));
+    console.log("[PASS] Native original Supervisor durable dispatch -> original PS writer -> original producer cooperation -> original receipt reader; missing/conflicting checkpoint remains Unknown.");
+  } finally {if(localBefore===undefined)delete process.env.LOCALAPPDATA;else process.env.LOCALAPPDATA=localBefore;}
+  const priorRoot=path.join(fixtureRoot,`prior-package-${crypto.randomBytes(4).toString("hex")}`);
+  const priorFiles=["package.json","Tools~/codedb-project-supervisor.mjs","Tools~/materialize-codedb-host-payload.ps1","Tools~/codedb-instance-engine.ps1","Tools~/invoke-codedb-manager-action.ps1","Payload~/payload-manifest.json","Payload~/AIWork/codedb/wrapper/codedb-project-wrapper.mjs"];
+  for(const relative of priorFiles){const target=path.join(priorRoot,relative);fs.mkdirSync(path.dirname(target),{recursive:true});fs.copyFileSync(path.join(reviewedPackageRoot,relative),target);}
+  const invocationContext={root:path.join(fixtureRoot,"project"),runtime:path.join(fixtureRoot,"prior-supervisor"),packageRoot:reviewedPackageRoot,
+    lifecycleId:"fixture-lifecycle",supervisorId:"fixture-supervisor",startupTimeoutMs:30000,
+    runtimeContract:originalModule.readPackageRuntimeContract(reviewedPayloadRoot)};
+  const invocation=[path.join(priorRoot,"Tools~","codedb-project-supervisor.mjs"),"daemon","--root",invocationContext.root,"--runtime",invocationContext.runtime,
+    "--package-root",priorRoot,"--lifecycle-id",invocationContext.lifecycleId,"--supervisor-id",invocationContext.supervisorId,"--owner-epoch","a".repeat(32)];
+  originalModule.validateSupervisorInvocation(invocationContext,originalModule.normalizeProcessArgv(invocation),"daemon","a".repeat(32));
+  assert.throws(()=>originalModule.validateSupervisorInvocation(invocationContext,originalModule.normalizeProcessArgv(invocation),"daemon","b".repeat(32)));
+  const oldEngine=path.join(priorRoot,"Tools~","codedb-instance-engine.ps1");fs.appendFileSync(oldEngine,"\n# conflicting closure\n");
+  assert.throws(()=>originalModule.validateSupervisorInvocation(invocationContext,originalModule.normalizeProcessArgv(invocation),"daemon","a".repeat(32)));
+  console.log("[PASS] Original Supervisor invocation validator: captured same-byte prior Package directory accepted; changed epoch or execution-closure bytes refused (synthetic captured invocation, no live daemon).");
+  // One newly created process, with the original capture and held-handle force
+  // implementation. No project runtime or process enumeration is involved.
+  const nativeArgs=["-e","setInterval(()=>{},1000)"];
+  const native=spawn(process.execPath,nativeArgs,{windowsHide:true,stdio:"ignore"});
+  const nativeExit=new Promise(resolve=>native.once("exit",resolve));
+  try {
+    await new Promise(resolve=>native.once("spawn",resolve));
+    const captured=gate.captureCodedbExecution(path.join(fixtureRoot,"project"),TARGET.generationId,"a".repeat(32),"b".repeat(32),native.pid,process.execPath,nativeArgs);
+    assert.equal(captured.classification,"OWNED");
+    const expected={role:"task_fixture",pid:captured.pid,startIdentity:captured.process_start_identity,executablePath:captured.executable_path,
+      argvSha256:captured.argv_sha256,commandLineSha256:captured.command_line_sha256};
+    const force=vm.runInNewContext(source("remainingPhaseMilliseconds")+"\n"+source("forceOriginalExecution")+"\nforceOriginalExecution",
+      {process,Buffer,execFileSync,PROCESS_QUERY_TIMEOUT_MS:5000});
+    assert.throws(()=>force({...expected,startIdentity:"1"},process.hrtime.bigint()+10000000000n));
+    assert.equal(native.exitCode,null,"A mismatching original start identity must survive.");
+    force(expected,process.hrtime.bigint()+10000000000n);
+    await Promise.race([nativeExit,new Promise((_,reject)=>setTimeout(()=>reject(new Error("Task fixture held-handle force did not exit.")),5000))]);
+    console.log("[PASS] Native task-owned process: original OS capture, replaced-start refusal and original held-handle force exit.");
+  } finally { if(native.exitCode===null && native.signalCode===null){native.kill();await nativeExit;} }
+  const cases=["graceful","force","pid-reuse","unknown-role","unknown-os","legacy-timeout","owner-replaced","writer-timeout"];
+  for(const scenario of cases){
+    let now=1000000000000n;const events=[];const killed=[];
+    const root=path.resolve(fixtureRoot,"synthetic-stop");
+    const context={root,runtime:path.join(root,"supervisor"),statePath:path.join(root,"supervisor","supervisor-state.json"),
+      coordinatorRuntime:path.join(root,"coordinator"),coordinatorScript:path.join(root,"generation","coordinator.mjs"),
+      selectedGenerationId:TARGET.generationId,selectedInstance:{instanceId:"a".repeat(32),generationRoot:path.join(root,"generation")},projectIdentity:projectIdentity(root)};
+    const request={phase:"EXECUTING",request_action_id:"c".repeat(32),owner_pid:999,owner_start_utc_ticks:"1000",owner_epoch:"d".repeat(32),accepted_monotonic_ns:"1000000"};
+    const normalize=values=>values.map(value=>/^[A-Za-z]:[\\/]/.test(value)?path.win32.normalize(value).replace(/\\/g,"/").toLowerCase():value);
+    const record=(pid,argv)=>({schema_version:1,classification:"OWNED",pid,process_start_identity:String(pid*10),executable_path:process.execPath,
+      normalized_argv:normalize(argv),argv_sha256:hashBytes(JSON.stringify(normalize(argv))),command_line_sha256:"e".repeat(64),
+      project_identity:context.projectIdentity,project_root:root,instance_id:"a".repeat(32),generation_id:TARGET.generationId,owner_epoch:"b".repeat(32)});
+    const absent=()=>({...record(0,[]),classification:"NOT_STARTED",pid:null,process_start_identity:null,executable_path:null,normalized_argv:null,argv_sha256:null,command_line_sha256:null});
+    const coordinator={schema_version:3,uninstall_protocol:1,owner_epoch:"b".repeat(32),generation_id:TARGET.generationId,
+      root,runtime:context.coordinatorRuntime,coordinator_pid:101,provider_pid:102,adapter_worker_pid:null,adapter_build_pid:null,
+      provider_executable:process.execPath,provider_config:path.join(root,"provider.toml"),lifecycle_id:"fixture"};
+    coordinator.execution_evidence={coordinator:record(101,[context.coordinatorScript,"daemon","--root",root,"--runtime",context.coordinatorRuntime]),
+      provider:record(102,["--config",coordinator.provider_config,"mcp",root]),adapter_worker:absent(),adapter_builder:absent()};
+    const parentEvidence={pid:103,startIdentity:"1030",executablePath:process.execPath,argvSha256:"f".repeat(64),commandLineSha256:"e".repeat(64)};
+    const supervisor={owner_epoch:"b".repeat(32),lifecycle_id:"fixture",supervisor_id:"fixture"};
+    if(scenario==="writer-timeout")supervisor.operation={state:"running"};
+    if(scenario==="unknown-role")coordinator.execution_evidence.provider.classification="UNKNOWN";
+    if(scenario==="legacy-timeout")coordinator.schema_version=2;
+    const alive=new Map(Object.values(coordinator.execution_evidence).filter(x=>x.pid).map(x=>[x.pid,{available:true,exists:true,pid:x.pid,
+      processStartIdentity:x.process_start_identity,executablePath:x.executable_path,normalizedArgv:x.normalized_argv,argvSha256:x.argv_sha256,commandLineSha256:x.command_line_sha256}]));
+    alive.set(103,{available:true,exists:true,pid:103,processStartIdentity:"1030",executablePath:process.execPath,normalizedArgv:[],argvSha256:"f".repeat(64),commandLineSha256:"e".repeat(64)});
+    alive.set(999,{available:true,exists:true,pid:999,processStartIdentity:scenario==="owner-replaced"?"2000":"1000"});
+    if(scenario==="pid-reuse")alive.get(102).processStartIdentity="9990";
+    const sandbox={path,fs:{existsSync:()=>false},process:{platform:"win32",hrtime:{bigint:()=>now}},
+      PROTOCOL_VERSION:1,EVIDENCE_SCHEMA_VERSION:1,PROCESS_QUERY_TIMEOUT_MS:5000,IPC_TIMEOUT_MS:1500,MAX_STATE_BYTES:262144,
+      buildContext:()=>context,readProjectUninstallRequest:()=>request,
+      readOptionalJson:file=>file===context.statePath?supervisor:coordinator,readRequiredJson:()=>({value:supervisor}),
+      validateSupervisorOwnerRecord:()=>parentEvidence,validateSupervisorInvocation:()=>{},
+      getProcessEvidenceSync:(pid,timeout)=>{assert.ok(timeout===undefined||timeout<=5000);now+=1000000n;if(scenario==="unknown-os"&&pid===102)return {available:false};return alive.get(pid)??{available:true,exists:false};},
+      forceOriginalExecution:(entry)=>{killed.push(entry.role);alive.delete(entry.pid);},
+      requestPipe:async(state,message)=>{events.push(message.command);if(message.command==="status")return{ok:true,status:coordinator};
+        if(scenario==="graceful"||scenario==="pid-reuse"){if(message.command==="stop"){alive.delete(101);if(scenario!=="pid-reuse")alive.delete(102);}else alive.delete(103);}return{ok:true};},
+      delay:async()=>{now+=10000000000n;},print:(marker)=>events.push(marker),hash:hashBytes};
+    const production=["remainingPhaseMilliseconds","validateOwnedExecution","originalExecutionExited","runOwnedRuntimeStop", "validateProcessEvidenceShape","processEvidenceMatches","normalizeProcessArgv","hashArgv","pathsEqual","validId","requireObject","requiredInteger","requiredString","requiredHash"].map(source).join("\n");
+    const run=vm.runInNewContext(production+"\nrunOwnedRuntimeStop",sandbox);
+    if(["graceful","force","pid-reuse"].includes(scenario)){
+      await run({requestActionId:request.request_action_id});
+      assert.ok(events.includes("OWNED_RUNTIME_EXITED"));
+      if(scenario==="force")assert.deepEqual(killed,["provider","coordinator","supervisor"]);
+      else {assert.deepEqual(killed,[]);assert.ok(events.indexOf("stop")<events.indexOf("shutdown"));}
+      if(scenario==="pid-reuse")assert.equal(alive.get(102)?.processStartIdentity,"9990","Replacement execution must survive.");
+    }else {await assert.rejects(()=>run({requestActionId:request.request_action_id}));assert.deepEqual(killed,[]);}
+    assert.ok(now-1000000000000n<=161000000000n,"Shared synthetic phase budget expanded per child.");
+    console.log(`[PASS] Original owned-stop orchestration / synthetic OS, IPC and monotonic clock: ${scenario}.`);
+  }
+}
+
 async function main() {
+  if (process.env.RICE_CODEDB_SUPERVISOR_TEST_FILTER === "s31-uninstall-protocol") {
+    await verifyS31UninstallProtocol();return;
+  }
   assert.equal(
     expectedSupervisorPipe(
       ["G:", "RiceProgram", "Test", "Test"].join("\\"),

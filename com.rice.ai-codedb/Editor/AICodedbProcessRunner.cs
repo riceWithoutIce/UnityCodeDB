@@ -723,7 +723,9 @@ namespace Rice.AI.Codedb.Editor
                         normalizedWriterPath,
                         null,
                         new[] { "-ReceiptPath", admittedPath }),
-                    checked(timeoutMilliseconds + ManagerActionWriterGraceMilliseconds));
+                    checked(timeoutMilliseconds + ManagerActionWriterGraceMilliseconds),
+                    terminateOnTimeout: owner.Index.EffectClass != "ConfirmedProjectMutation"
+                        && owner.Index.EffectClass != "LifecycleMutation");
                 var terminalPath = ReceiptSibling(admittedPath, "terminal");
                 var startFailurePath = ReceiptSibling(admittedPath, "start-failure");
                 if (File.Exists(startFailurePath))
@@ -797,6 +799,8 @@ namespace Rice.AI.Codedb.Editor
                             || (name.Substring(17) != "admitted.json"
                                 && name.Substring(17) != "claim.json"
                                 && name.Substring(17) != "terminal.json"
+                                && name.Substring(17) != "cancel.json"
+                                && name.Substring(17) != "checkpoint.json"
                                 && name.Substring(17) != "start-failure.json"))
                             throw new InvalidOperationException("Unexpected compact action evidence file.");
                         var admissionPath = ReceiptSibling(file, "admitted");
@@ -1239,6 +1243,53 @@ namespace Rice.AI.Codedb.Editor
                 return AICodedbManagerActionRecoveryOutcome.Conflict(
                     "The Manager action terminal receipt identity does not match the current project and Package.");
             }
+            if (admitted.TryGetValue("cooperative_protocol", out var protocol))
+            {
+                if (!(protocol is long || protocol is int) || Convert.ToInt32(protocol) != 1)
+                    return AICodedbManagerActionRecoveryOutcome.Conflict("The cooperative protocol is invalid.");
+                var checkpointPath = ReceiptSibling(terminalPath, "checkpoint");
+                AssertReceiptPath(context, checkpointPath);
+                if (!File.Exists(checkpointPath)) return AICodedbManagerActionRecoveryOutcome.Pending("The original producer checkpoint is missing.");
+                var checkpoint = AICodedbStrictJson.ReadObject(checkpointPath, 16384, "Original producer checkpoint");
+                foreach (var field in new[] { "action_id", "stage_id", "project_key", "package_key", "command_identity_sha256" })
+                    if (AICodedbStrictJson.GetRequiredString(checkpoint, field, "Original producer checkpoint")
+                        != AICodedbStrictJson.GetRequiredString(admitted, field, "Original admission"))
+                        return AICodedbManagerActionRecoveryOutcome.Conflict("The producer checkpoint command binding differs.");
+                var phase = AICodedbStrictJson.GetRequiredString(checkpoint, "phase", "Original producer checkpoint");
+                var acceptedText = AICodedbStrictJson.GetRequiredString(checkpoint, "accepted_monotonic_ns", "Original producer checkpoint");
+                var deadlineText = AICodedbStrictJson.GetRequiredString(checkpoint, "deadline_monotonic_ns", "Original producer checkpoint");
+                var observedText = AICodedbStrictJson.GetRequiredString(checkpoint, "observed_monotonic_ns", "Original producer checkpoint");
+                if (AICodedbStrictJson.GetRequiredString(checkpoint, "clock_kind", "Original producer checkpoint") != "WINDOWS_QPC_NS"
+                    || !decimal.TryParse(acceptedText, NumberStyles.None, CultureInfo.InvariantCulture, out var acceptedNs)
+                    || !decimal.TryParse(deadlineText, NumberStyles.None, CultureInfo.InvariantCulture, out var deadlineNs)
+                    || !decimal.TryParse(observedText, NumberStyles.None, CultureInfo.InvariantCulture, out var observedNs)
+                    || deadlineNs - acceptedNs != 30000000000m || observedNs < acceptedNs
+                    || decimal.Parse(AICodedbManagerActionJournal.HostMonotonicNanoseconds(), CultureInfo.InvariantCulture) < observedNs)
+                    return AICodedbManagerActionRecoveryOutcome.Conflict("The original producer host clock is invalid.");
+                if (AICodedbStrictJson.GetRequiredInt32(checkpoint, "schema_version", "Original producer checkpoint") != 1
+                    || AICodedbStrictJson.GetRequiredInt32(checkpoint, "cooperative_protocol", "Original producer checkpoint") != 1
+                    || !AICodedbStrictJson.GetRequiredBoolean(checkpoint, "no_more_mutations", "Original producer checkpoint")
+                    || (phase != "SETTLED_COMMIT" && phase != "SETTLED_ROLLBACK" && phase != "CANCELLED_SAFE")
+                    || AICodedbStrictJson.GetRequiredInt32(checkpoint, "writer_pid", "Original producer checkpoint")
+                        != AICodedbStrictJson.GetRequiredInt32(claim, "writer_pid", "Original claim")
+                    || AICodedbStrictJson.GetRequiredString(checkpoint, "writer_start_utc_ticks", "Original producer checkpoint")
+                        != AICodedbStrictJson.GetRequiredString(claim, "writer_start_utc_ticks", "Original claim")
+                    || AICodedbStrictJson.GetRequiredInt32(checkpoint, "child_pid", "Original producer checkpoint")
+                        != AICodedbStrictJson.GetRequiredInt32(receipt, "child_pid", "Original receipt"))
+                    return AICodedbManagerActionRecoveryOutcome.Pending("The original producer has not proved a safe settled checkpoint.");
+                var childPid = AICodedbStrictJson.GetRequiredInt32(checkpoint, "child_pid", "Original producer checkpoint");
+                var childTicks = AICodedbStrictJson.GetRequiredString(checkpoint, "child_start_utc_ticks", "Original producer checkpoint");
+                if (!long.TryParse(childTicks, NumberStyles.None, CultureInfo.InvariantCulture, out var startTicks) || startTicks <= 0)
+                    return AICodedbManagerActionRecoveryOutcome.Conflict("The original producer start identity is invalid.");
+                try {
+                    using (var child = Process.GetProcessById(childPid)) {
+                        if (child.StartTime.ToUniversalTime().Ticks == startTicks && !child.HasExited)
+                            return AICodedbManagerActionRecoveryOutcome.Pending("The safe original producer has not exited.");
+                    }
+                } catch (ArgumentException) { }
+                catch (InvalidOperationException) { }
+                catch (Exception) { return AICodedbManagerActionRecoveryOutcome.Pending("The original producer exit is Unknown."); }
+            }
             var result = new AICodedbCommandResult(
                 AICodedbStrictJson.GetRequiredInt32(receipt, "exit_code", "CodeDB Manager action terminal receipt"),
                 AICodedbStrictJson.GetRequiredString(receipt, "stdout", "CodeDB Manager action terminal receipt"),
@@ -1468,7 +1519,9 @@ namespace Rice.AI.Codedb.Editor
                 var timeout = AICodedbStrictJson.GetRequiredInt32(command, "timeout_ms", admissionLabel + " command");
                 return timeout >= 1 && timeout <= 1800000
                     && elapsed >= 0 && (!timedOut || elapsed >= timeout)
-                    && ((!overflow && !timedOut) || exitCode == 4);
+                    && ((!overflow && !timedOut) || exitCode == 4
+                        || (admitted.TryGetValue("cooperative_protocol", out var protocol)
+                            && (protocol is long || protocol is int) && Convert.ToInt32(protocol) == 1));
             }
             catch (InvalidOperationException)
             {
@@ -1519,6 +1572,9 @@ namespace Rice.AI.Codedb.Editor
             var builder = new StringBuilder();
             builder.Append("{\n  \"schema_version\": 1,\n  \"managed_by\": \"com.rice.ai-codedb\",\n  \"state\": \"admitted\",")
                 .Append("\n  \"storage_layout\": \"compact-v1\",")
+                .Append(string.Equals(Path.GetFileName(scriptPath), "materialize-codedb-host-payload.ps1", StringComparison.OrdinalIgnoreCase)
+                    && (AICodedbPaths.CurrentActionEffect == "ConfirmedProjectMutation" || AICodedbPaths.CurrentActionEffect == "LifecycleMutation")
+                    ? "\n  \"cooperative_protocol\": 1," : string.Empty)
                 .Append("\n  \"action_id\": \"").Append(EscapeJson(actionId)).Append("\",")
                 .Append("\n  \"stage_id\": \"").Append(EscapeJson(stageId)).Append("\",")
                 .Append("\n  \"terminal_for_action\": ").Append(AICodedbPaths.CurrentActionStageIsTerminal ? "true" : "false").Append(',')
@@ -2092,7 +2148,8 @@ namespace Rice.AI.Codedb.Editor
             int timeoutMilliseconds,
             Action<string> outputLine = null,
             CancellationToken cancellationToken = default(CancellationToken),
-            bool cancelOnDomainReload = false)
+            bool cancelOnDomainReload = false,
+            bool terminateOnTimeout = true)
         {
             var output = new StringBuilder();
             var error = new StringBuilder();
@@ -2163,8 +2220,12 @@ namespace Rice.AI.Codedb.Editor
                         var remaining = deadline - stopwatch.ElapsedMilliseconds;
                         if (remaining <= 0)
                         {
-                            TryKillProcess(process);
-                            WaitForOutputDrain(outputCompleted.Task, errorCompleted.Task);
+                            if (terminateOnTimeout)
+                                TryKillProcess(process);
+                            else
+                                Debug.LogWarning("Codedb durable writer exceeded its bounded wait; leaving the authenticated writer alive for safe transaction completion.");
+                            if (terminateOnTimeout)
+                                WaitForOutputDrain(outputCompleted.Task, errorCompleted.Task);
                             return new AICodedbCommandResult(-1, GetCapturedText(output, outputLock), GetCapturedText(error, errorLock), true, GetElapsedMilliseconds(stopwatch));
                         }
 

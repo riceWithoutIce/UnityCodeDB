@@ -945,6 +945,19 @@ namespace Rice.AI.Codedb.Editor
                 context.ProjectRoot,
                 context.PackageRoot);
             var integrationStatus = AICodedbProjectIntegrationStateStore.Read(context.ProjectRoot, migrationStatus);
+            var uninstallRequest = AICodedbManagerActionJournal.ReadUninstallRequest(context);
+            if (uninstallRequest?.Fences == true)
+            {
+                Interlocked.Exchange(ref _automaticSupervisorStartAllowed, 0);
+                Interlocked.Exchange(ref _leasePrerequisiteCurrent, 0);
+                if (!uninstallRequest.Unknown && uninstallRequest.Phase == "TERMINAL" && uninstallRequest.Outcome == "UNINSTALLED"
+                    && (integrationStatus.IsUninstalled || integrationStatus.IsNotIntegrated)) {
+                    PublishLifecycleStatusCache(null, AICodedbProductStatusBuilder.Build(integrationStatus, null),
+                        true, default(AICodedbSupervisorSnapshot), default(AICodedbTerminalConvergenceFailure));
+                    return LifecycleReconcileResult.WithState(integrationStatus.IsUninstalled ? AICodedbProductState.Uninstalled : AICodedbProductState.NotIntegrated);
+                }
+                return LifecycleReconcileResult.WithState(AICodedbProductState.NeedsAttention);
+            }
             if (integrationStatus.IsNotIntegrated)
             {
                 Interlocked.Exchange(ref _automaticSupervisorStartAllowed, 0);
@@ -4883,17 +4896,62 @@ namespace Rice.AI.Codedb.Editor
                 };
                 string actualRoot;
                 string expectedRoot;
-                if (document.schema_version != 2
+                if ((document.schema_version != 2 && document.schema_version != 3)
                     || document.coordinator_pid <= 0
                     || !TryNormalizeRoot(document.root, out actualRoot)
                     || !TryNormalizeRoot(expectedProjectRoot, out expectedRoot)
                     || !string.Equals(actualRoot, expectedRoot, StringComparison.OrdinalIgnoreCase))
                     return null;
+                if (document.schema_version == 3)
+                    ValidateCoordinatorExecutionEnvelope(value, actualRoot, document.generation_id);
                 return document;
             }
             catch
             {
                 return null;
+            }
+        }
+
+        private static void ValidateCoordinatorExecutionEnvelope(Dictionary<string, object> value, string projectRoot, string generationId)
+        {
+            const string label = "CodeDB coordinator execution evidence";
+            var epoch = AICodedbStrictJson.GetRequiredString(value, "owner_epoch", label);
+            if (AICodedbStrictJson.GetRequiredInt32(value, "uninstall_protocol", label) != 1
+                || !AICodedbSupervisorProtocol.IsManagerActionId(epoch)) throw new InvalidOperationException(label + " protocol is invalid.");
+            var records = AICodedbStrictJson.RequireObject(value["execution_evidence"], label);
+            if (records.Count != 4) throw new InvalidOperationException(label + " roles are incomplete.");
+            string instanceId = null;
+            foreach (var role in new[] { "coordinator", "provider", "adapter_worker", "adapter_builder" })
+            {
+                var record = AICodedbStrictJson.RequireObject(records[role], label + " " + role);
+                var classification = AICodedbStrictJson.GetRequiredString(record, "classification", label);
+                var root = AICodedbStrictJson.GetRequiredString(record, "project_root", label);
+                var id = AICodedbStrictJson.GetRequiredString(record, "instance_id", label);
+                if (record.Count != 13 || AICodedbStrictJson.GetRequiredInt32(record, "schema_version", label) != 1
+                    || !AICodedbSupervisorProtocol.IsManagerActionId(id)
+                    || (instanceId != null && instanceId != id)
+                    || !TryNormalizeRoot(root, out var actual) || !string.Equals(actual, projectRoot, StringComparison.OrdinalIgnoreCase)
+                    || AICodedbStrictJson.GetRequiredString(record, "owner_epoch", label) != epoch
+                    || AICodedbStrictJson.GetRequiredString(record, "generation_id", label) != generationId
+                    || AICodedbStrictJson.GetRequiredString(record, "project_identity", label) != CreateProjectIdentityFromCanonicalPath(projectRoot.Replace('\\', '/').TrimEnd('/')))
+                    throw new InvalidOperationException(label + " context conflicts.");
+                instanceId = id;
+                if (classification == "NOT_STARTED")
+                {
+                    foreach (var field in new[] { "pid", "process_start_identity", "executable_path", "normalized_argv", "argv_sha256", "command_line_sha256" })
+                        if (!record.ContainsKey(field) || record[field] != null) throw new InvalidOperationException(label + " absence conflicts.");
+                    continue;
+                }
+                if ((classification != "OWNED" && classification != "EXITED")
+                    || AICodedbStrictJson.GetRequiredInt32(record, "pid", label) <= 0
+                    || !long.TryParse(AICodedbStrictJson.GetRequiredString(record, "process_start_identity", label), out var ticks) || ticks <= 0
+                    || !Path.IsPathRooted(AICodedbStrictJson.GetRequiredString(record, "executable_path", label)))
+                    throw new InvalidOperationException(label + " original execution is Unknown.");
+                var argv = AICodedbStrictJson.GetRequiredStringArray(record, "normalized_argv", label);
+                if (argv.Length == 0 || argv.Length > 256) throw new InvalidOperationException(label + " invocation is invalid.");
+                foreach (var field in new[] { "argv_sha256", "command_line_sha256" })
+                    if (!System.Text.RegularExpressions.Regex.IsMatch(AICodedbStrictJson.GetRequiredString(record, field, label), "^[0-9a-f]{64}$"))
+                        throw new InvalidOperationException(label + " invocation hash is invalid.");
             }
         }
 

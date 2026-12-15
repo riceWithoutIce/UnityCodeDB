@@ -2,6 +2,7 @@
 
 [CmdletBinding()]
 param(
+    [switch]$S31SuccessorOnly,
     [switch]$ManagerActionWriterOnly,
     [switch]$PathProvenanceOnly
 )
@@ -369,6 +370,47 @@ function Assert-SafeRelativePath {
 }
 
 $packageRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot ".."))
+if ($S31SuccessorOnly) {
+    $payload=Join-Path $packageRoot 'Payload~'
+    $manifest=Get-Content -LiteralPath (Join-Path $payload 'payload-manifest.json') -Raw|ConvertFrom-Json
+    $metadata=Get-Content -LiteralPath (Join-Path $packageRoot 'package.json') -Raw|ConvertFrom-Json
+    $pointer=Get-Content -LiteralPath (Join-Path $payload 'host-current.json') -Raw|ConvertFrom-Json
+    $generationRoot=Join-Path $payload ('Generations/'+$manifest.generation_id)
+    $generation=Get-Content -LiteralPath (Join-Path $generationRoot 'generation-manifest.json') -Raw|ConvertFrom-Json
+    foreach($field in @('package_version','payload_version','payload_sequence','generation_id','bootstrap_protocol')){
+        Assert-Equal $pointer.$field $manifest.$field ('Pointer '+$field)
+        Assert-Equal $generation.$field $manifest.$field ('Generation '+$field)
+    }
+    Assert-Equal $metadata.version $manifest.package_version 'Package canonical version'
+    Assert-Equal $generation.files.Count 29 'Successor implementation count'
+    Assert-Equal $pointer.generation_manifest_sha256 (Get-FileHash -LiteralPath (Join-Path $generationRoot 'generation-manifest.json') -Algorithm SHA256).Hash.ToLowerInvariant() 'Generation actual hash'
+    $allowed=@('coordinator/codedb-watch-coordinator.mjs','scripts/manage-codedb-project-watch.ps1','scripts/codedb-project-common.ps1','shared/codedb-host-use-gate.mjs','wrapper/codedb-project-instance-worker.mjs')
+    if(-not $env:RICE_CODEDB_S31_ACCEPTED_PACKAGE_ROOT){throw 'The task must supply its accepted exact Package witness.'}
+    $witness=Join-Path $env:RICE_CODEDB_S31_ACCEPTED_PACKAGE_ROOT 'Payload~'
+    $priorManifest=Get-Content -LiteralPath (Join-Path $witness 'payload-manifest.json') -Raw|ConvertFrom-Json
+    Assert-Equal $manifest.payload_sequence ($priorManifest.payload_sequence+1) 'Successor sequence'
+    Assert-Equal @($manifest.bootstrap_transitions|Where-Object{$null -ne $_.PSObject.Properties['source_runtime_contract_sha256'] -and $_.source_runtime_contract_sha256 -ceq (Get-FileHash -LiteralPath (Join-Path $witness 'payload-manifest.json') -Algorithm SHA256).Hash.ToLowerInvariant()}).Count 1 'Exact predecessor transition'
+    $oldRoot=Join-Path $witness ('Generations/'+$priorManifest.generation_id)
+    $old=Get-Content -LiteralPath (Join-Path $oldRoot 'generation-manifest.json') -Raw|ConvertFrom-Json
+    foreach($file in $generation.files){
+        $actual=(Get-FileHash -LiteralPath (Join-Path $generationRoot $file.path) -Algorithm SHA256).Hash.ToLowerInvariant()
+        Assert-Equal $actual $file.sha256 ('Actual successor '+$file.path)
+        $predecessor=@($old.files|Where-Object{$_.path -ceq $file.path})
+        Assert-Equal $predecessor.Count 1 ('Exact copy path '+$file.path)
+        if($file.path -cnotin $allowed){Assert-Equal $actual $predecessor[0].sha256 ('Protected copied implementation '+$file.path)}
+    }
+    foreach($file in $priorManifest.files){
+        if($file.source -ceq 'host-current.json'){continue}
+        Assert-Equal (Get-FileHash -LiteralPath (Join-Path $payload $file.source) -Algorithm SHA256).Hash.ToLowerInvariant() $file.sha256 ('Protected predecessor/flat '+$file.source)
+    }
+    $targets=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    foreach($file in $manifest.files){
+        Assert-True ($targets.Add([string]$file.target)) ('Duplicate projected target '+$file.target)
+        Assert-Equal (Get-FileHash -LiteralPath (Join-Path $payload $file.source) -Algorithm SHA256).Hash.ToLowerInvariant() $file.sha256 ('Canonical inventory '+$file.source)
+    }
+    '[PASS] Canonical successor tuple/pointer/inventory; exact 29 implementation copy with only five admitted paths mutable; all predecessor and flat bytes equal accepted witness.'
+    return
+}
 if ($PathProvenanceOnly) {
     Assert-PackagePathProvenance -Root $packageRoot -Files @(Get-PackageTextFiles -Root $packageRoot)
     $payloadRoot = Join-Path $packageRoot 'Payload~'
@@ -392,7 +434,7 @@ if ($PathProvenanceOnly) {
 $packageManifestPath = Join-Path $packageRoot "package.json"
 $payloadRoot = Join-Path $packageRoot "Payload~"
 $payloadManifestPath = Join-Path $payloadRoot "payload-manifest.json"
-$expectedUpmPackageVersion = "0.3.0-preview.5"
+$expectedUpmPackageVersion = (Get-Content -LiteralPath (Join-Path $packageRoot 'Payload~/payload-manifest.json') -Raw|ConvertFrom-Json).package_version
 $expectedHostCompatibilityPackageVersion = $expectedUpmPackageVersion
 $expectedGenerationId = [string](Get-Content -LiteralPath (Join-Path $payloadRoot 'host-current.json') -Raw | ConvertFrom-Json).generation_id
 Assert-True -Condition ($expectedGenerationId -cmatch '^poc\.[0-9]+$') -Message 'Canonical generation identity is invalid.'

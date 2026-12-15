@@ -16,6 +16,55 @@ namespace Rice.AI.Codedb.Editor.Tests
     internal sealed class AICodedbProjectSettingsTests
     {
         [Test]
+        public void S31Uninstall_RequestProducerRoundTripsAndDuplicatesAttach()
+        {
+            var root = Environment.GetEnvironmentVariable("RICE_CODEDB_S31_FIXTURE_ROOT");
+            if (string.IsNullOrEmpty(root)) Assert.Ignore("Requires the isolated S31 production protocol fixture.");
+            root = Path.GetFullPath(root);
+            Assert.That(File.Exists(Path.Combine(root, ".s31-owner")), Is.True);
+            Assert.That(root.Replace('\\','/'), Does.Contain("/.artifacts/tests/s31-project-uninstall-workflow/"));
+            var saved = Environment.GetEnvironmentVariable("LOCALAPPDATA");
+            try {
+                Environment.SetEnvironmentVariable("LOCALAPPDATA", Path.Combine(root,"local"));
+                var context = new AICodedbEditorExecutionContext(RuntimePlatform.WindowsEditor,
+                    Path.Combine(root,"project"), Path.Combine(root,"package"), "S31 protocol fixture");
+                Directory.CreateDirectory(context.ProjectRoot);
+                Directory.CreateDirectory(context.PackageRoot);
+                var index = new AICodedbManagerActionIndex(Guid.NewGuid().ToString("N"),
+                    "Uninstall CodeDB from Project", "ConfirmedProjectMutation",
+                    AICodedbManagerActionSession.ClassifyAuthority("Uninstall CodeDB from Project"), context);
+                Assert.That(AICodedbManagerActionJournal.TryAdmit(index,out var detail), Is.True, detail);
+                var accepted = AICodedbManagerActionJournal.ReadUninstallRequest(context);
+                Assert.That(accepted.Unknown, Is.False);
+                Assert.That(accepted.ActionId, Is.EqualTo(index.ActionId));
+                Assert.That(accepted.Phase, Is.EqualTo("EXECUTING"));
+                Assert.That(accepted.Fences, Is.True);
+                Assert.That(AICodedbManagerActionJournal.TryAttachUninstall(context,Guid.NewGuid().ToString("N"),out var attached,out detail),Is.True,detail);
+                Assert.That(attached.ActionId, Is.EqualTo(accepted.ActionId));
+                var other = new AICodedbEditorExecutionContext(context.Platform,context.ProjectRoot,Path.Combine(root,"second-package"),"Other window");
+                Assert.That(AICodedbManagerActionJournal.ReadUninstallRequest(other).ActionId,Is.EqualTo(accepted.ActionId));
+                var blocked = new AICodedbManagerActionIndex(Guid.NewGuid().ToString("N"),"Install CodeDB","ConfirmedProjectMutation",
+                    AICodedbManagerActionSession.ClassifyAuthority("Install CodeDB"),context);
+                Assert.That(AICodedbManagerActionJournal.TryAdmit(blocked,out detail),Is.False);
+                Assert.That(AICodedbManagerActionJournal.TryRelease(index,AICodedbManagerActionEvidenceKind.CommandTerminal,out detail),Is.False);
+                Assert.That(AICodedbManagerActionJournal.ReadUninstallRequest(context).ActionId,Is.EqualTo(accepted.ActionId));
+                File.WriteAllText(Path.Combine(root,"request-action-id.txt"),accepted.ActionId);
+                File.WriteAllText(Path.Combine(root,"csharp-clock-ns.txt"),AICodedbManagerActionJournal.HostMonotonicNanoseconds());
+            } finally { Environment.SetEnvironmentVariable("LOCALAPPDATA",saved); }
+        }
+
+        [Test]
+        public void S31Uninstall_StaleUnknownAndBusyPresentationRemainCallable()
+        {
+            foreach (AICodedbProductState state in Enum.GetValues(typeof(AICodedbProductState))) {
+                var status = new AICodedbProductStatus(state,AICodedbProductLayerState.Blocked,
+                    AICodedbProductLayerState.Unavailable,AICodedbProductLayerState.Unavailable,"stale fixture");
+                Assert.That(AICodedbManagerWindow.IsUninstallAvailable(status,true),Is.True);
+                Assert.That(AICodedbManagerWindow.IsUninstallAvailable(status,false),Is.True);
+                Assert.That(AICodedbManagerWindow.IsRemovalActionEnabled(status,true,true),Is.True);
+            }
+        }
+        [Test]
         public void ManagerActionJournal_SuccessWithCleanupPendingReleasesExactIndexAndRetainsTrace()
         {
             AICodedbTestWorkspace.Run(workspace => {
@@ -449,7 +498,7 @@ namespace Rice.AI.Codedb.Editor.Tests
                     "", command, AICodedbProductAttentionReason.None, "", safe);
                 Assert.That(AICodedbManagerWindow.IsUninstallAvailable(
                     AICodedbManagerWindow.ResolveRemovalPresentationStatus(Status(false), Status(true), true), false), Is.True);
-                Assert.That(AICodedbManagerWindow.IsUninstallAvailable(Status(false), false), Is.False);
+                Assert.That(AICodedbManagerWindow.IsUninstallAvailable(Status(false), false), Is.True);
                 var dispatched = false;
                 Assert.That(AICodedbManagerWindow.ConfirmAndRunUninstallCodeDB(() => false, () => dispatched = true), Is.False);
                 Assert.That(dispatched, Is.False);
@@ -6792,12 +6841,12 @@ namespace Rice.AI.Codedb.Editor.Tests
         {
             Assert.That(AICodedbManagerWindow.IsRemovalActionVisible(status), Is.True);
             Assert.That(AICodedbManagerWindow.GetRemovalActionLabel(status), Is.EqualTo("Uninstall CodeDB from Project"));
-            Assert.That(AICodedbManagerWindow.IsRemovalActionEnabled(status, false, busy), Is.EqualTo(enabled));
+            Assert.That(AICodedbManagerWindow.IsRemovalActionEnabled(status, false, busy), Is.True);
             if (busy) Assert.That(AICodedbManagerWindow.GetRemovalActionDisabledReason(status, true), Does.Contain("Wait"));
         }
 
         [Test]
-        public void RemovalMenu_KeepsKnownIntegrationVisibleWithoutGrantingAdmission()
+        public void RemovalMenu_AllowsRequestIndependentlyOfCachedAdmission()
         {
             Assert.That(AICodedbManagerWindow.IsRemovalActionBusy(true, false, false), Is.True);
             Assert.That(AICodedbManagerWindow.IsRemovalActionBusy(true, false, true), Is.False);
@@ -6819,8 +6868,8 @@ namespace Rice.AI.Codedb.Editor.Tests
                 new AICodedbProductStatus(AICodedbProductState.Uninstalled, AICodedbProductLayerState.Missing,
                     AICodedbProductLayerState.Missing, AICodedbProductLayerState.Unavailable, "uninstalled") })
             {
-                Assert.That(AICodedbManagerWindow.IsRemovalActionVisible(status), Is.False);
-                Assert.That(AICodedbManagerWindow.IsRemovalActionEnabled(status, true, false), Is.False);
+                Assert.That(AICodedbManagerWindow.IsRemovalActionVisible(status), Is.True);
+                Assert.That(AICodedbManagerWindow.IsRemovalActionEnabled(status, true, false), Is.True);
             }
             var recovery = new AICodedbProductStatus(AICodedbProductState.NeedsAttention,
                 AICodedbProductLayerState.Current, AICodedbProductLayerState.Blocked,
@@ -6828,7 +6877,7 @@ namespace Rice.AI.Codedb.Editor.Tests
                 attentionReason: AICodedbProductAttentionReason.InstanceIdentityReinstallRequired);
             Assert.That(AICodedbManagerWindow.IsRemovalActionVisible(recovery), Is.True);
             Assert.That(AICodedbManagerWindow.GetRemovalActionLabel(recovery), Is.EqualTo("Remove CodeDB Integration"));
-            Assert.That(AICodedbManagerWindow.IsRemovalActionEnabled(recovery, false, false), Is.False);
+            Assert.That(AICodedbManagerWindow.IsRemovalActionEnabled(recovery, false, false), Is.True);
             var retainedCandidate = new AICodedbProductStatus(AICodedbProductState.Uninstalled,
                 AICodedbProductLayerState.Missing, AICodedbProductLayerState.Missing,
                 AICodedbProductLayerState.Unavailable, "retained candidate", removalPreflightPassed: true);
@@ -6837,10 +6886,10 @@ namespace Rice.AI.Codedb.Editor.Tests
         }
 
         [Test]
-        public void MissingRemovalStatus_DoesNotOfferProjectMutation()
+        public void MissingRemovalStatus_AllowsConfirmedBackendClassification()
         {
             var status = default(AICodedbProductStatus);
-            Assert.That(AICodedbManagerWindow.IsUninstallAvailable(status, false), Is.False);
+            Assert.That(AICodedbManagerWindow.IsUninstallAvailable(status, false), Is.True);
             Assert.That(AICodedbManagerWindow.IsRemoveIntegrationMenuAvailable(status), Is.False);
             Assert.That(AICodedbManagerWindow.ResolvePrimaryAction(status, false, false), Is.False);
         }
@@ -6863,7 +6912,7 @@ namespace Rice.AI.Codedb.Editor.Tests
         }
 
         [Test]
-        public void UninstallPreflight_UsesReadOnlyActionAndGatesIndependentAdmission()
+        public void UninstallPreflight_RemainsReadOnlyWithoutGatingRequest()
         {
             var projectRoot = Path.Combine(Path.GetTempPath(), "codedb-preflight-" + Guid.NewGuid().ToString("N"));
             var arguments = AICodedbHostPayloadMaterializer.BuildScriptArguments(
@@ -6881,8 +6930,8 @@ namespace Rice.AI.Codedb.Editor.Tests
                 string.Empty,
                 available);
             Assert.That(AICodedbManagerWindow.IsUninstallAvailable(Status(true), false), Is.True);
-            Assert.That(AICodedbManagerWindow.IsUninstallAvailable(Status(false), false), Is.False);
-            Assert.That(AICodedbManagerWindow.IsUninstallAvailable(Status(true), true), Is.False);
+            Assert.That(AICodedbManagerWindow.IsUninstallAvailable(Status(false), false), Is.True);
+            Assert.That(AICodedbManagerWindow.IsUninstallAvailable(Status(true), true), Is.True);
             Assert.That(AICodedbManagerWindow.IsRemoveIntegrationMenuAvailable(Status(true)), Is.False);
             Assert.That(AICodedbManagerWindow.ResolvePrimaryAction(Status(true), true, false), Is.False);
 
@@ -6910,7 +6959,7 @@ namespace Rice.AI.Codedb.Editor.Tests
                 AICodedbProductAttentionReason.InstanceIdentityReinstallRequired,
                 string.Empty,
                 true);
-            Assert.That(AICodedbManagerWindow.IsUninstallAvailable(needsReinstall, false), Is.False);
+            Assert.That(AICodedbManagerWindow.IsUninstallAvailable(needsReinstall, false), Is.True);
             Assert.That(AICodedbManagerWindow.IsRemoveIntegrationMenuAvailable(needsReinstall), Is.True);
             Assert.That(AICodedbManagerWindow.ResolvePrimaryAction(needsReinstall, true, false), Is.True);
 
@@ -6924,11 +6973,11 @@ namespace Rice.AI.Codedb.Editor.Tests
                 AICodedbProductAttentionReason.ControlContractInvalidOrAmbiguous,
                 string.Empty,
                 true);
-            Assert.That(AICodedbManagerWindow.IsUninstallAvailable(ambiguous, false), Is.False);
+            Assert.That(AICodedbManagerWindow.IsUninstallAvailable(ambiguous, false), Is.True);
             Assert.That(AICodedbManagerWindow.IsUninstallAvailable(
                 AICodedbManagerWindow.ResolveRemovalPresentationStatus(Status(false), Status(true), true), false), Is.True);
             Assert.That(AICodedbManagerWindow.IsUninstallAvailable(
-                AICodedbManagerWindow.ResolveRemovalPresentationStatus(Status(false), Status(true), false), false), Is.False);
+                AICodedbManagerWindow.ResolveRemovalPresentationStatus(Status(false), Status(true), false), false), Is.True);
         }
 
         [TestCase(AICodedbHostGenerationState.Unavailable, AICodedbHostPayloadState.SetupRequired, AICodedbHostUpgradePhase.Unavailable)]

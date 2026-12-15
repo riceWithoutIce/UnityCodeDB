@@ -263,6 +263,10 @@ function Write-MaterializerCommandResult {
     }
 
     $succeeded = $ExitCode -eq 0
+    if ($succeeded -and $script:CooperativeInTransaction) {
+        $script:CooperativeInTransaction = $false
+        $script:CooperativeSettledPhase = 'SETTLED_COMMIT'
+    }
     $outcome = $script:CommandOutcome
     if ([string]::IsNullOrWhiteSpace($outcome)) {
         if (-not $succeeded) {
@@ -2686,6 +2690,132 @@ function New-MarkerJson {
     return $json.Replace("`r`n", "`n").Replace("`r", "`n").TrimEnd([char]10) + "`n"
 }
 
+$script:CooperativeStage = $null
+$script:CooperativeInTransaction = $false
+$script:CooperativeSettledPhase = 'PREPARING'
+
+function Get-CodedbHostMonotonicNanoseconds {
+    $ticks = [decimal][Diagnostics.Stopwatch]::GetTimestamp()
+    return ([decimal]::Truncate($ticks * 1000000000 / [decimal][Diagnostics.Stopwatch]::Frequency)).ToString('0', [Globalization.CultureInfo]::InvariantCulture)
+}
+
+function Read-ProjectUninstallRequest {
+    param([Parameter(Mandatory=$true)][string]$ProjectRoot)
+    try {
+        $root=[IO.Path]::GetFullPath($ProjectRoot).Replace('\','/').TrimEnd('/')
+        $key=Get-TextSha256 -Text $root.ToLowerInvariant()
+        $local=[Environment]::GetEnvironmentVariable('LOCALAPPDATA')
+        if([string]::IsNullOrEmpty($local)){throw 'Manager receipt environment is unavailable.'}
+        $directory=Join-Path $local ('Rice/CodeDB/manager-actions/'+$key.Substring(0,24))
+        if(!(Test-Path -LiteralPath $directory)){return $null}
+        Assert-NoReparsePoint -Path $directory -Root $local -Label 'Manager request index'
+        $files=@(Get-ChildItem -LiteralPath $directory -Force)
+        if($files.Count -gt 4098){throw 'Manager index exceeds its bound.'}
+        $requests=@{};$rank=@{REQUESTED=1;EXECUTING=2;UNKNOWN=3;TERMINAL=4;SUPERSEDED=5}
+        foreach($file in $files){
+            if($file.Name -ceq 'index.lock' -or $file.Name -cmatch '^resolved-action-[0-9a-f]{32}\.pending\.json$'){continue}
+            if($file.Name -cnotmatch '^(current|resolved)-action-[0-9a-f]{32}\.json$'){throw 'Unexpected Manager index entry.'}
+            Assert-NoReparsePoint -Path $file.FullName -Root $local -Label 'Manager request record'
+            $record=(Read-BoundedJsonDocument -Path $file.FullName -Label 'Manager request record' -MaximumBytes 16384).Document
+            if($null -eq $record.PSObject.Properties['uninstall_request']){continue}
+            $request=$record.uninstall_request
+            if($record.cooperative_protocol -ne 1 -or $request.schema_version -ne 1 -or $request.protocol -ne 1 -or
+                @($request.PSObject.Properties).Count -ne 19 -or $request.project_key -cne $key -or
+                -not [string]::Equals([string]$request.project_root,$root,[StringComparison]::OrdinalIgnoreCase) -or
+                $request.clock_kind -cne 'WINDOWS_QPC_NS' -or $request.request_kind -cne 'PROJECT_UNINSTALL' -or
+                $request.deadline_policy -cne 'NO_EXPIRY_RELEASE' -or !$rank.ContainsKey([string]$request.phase) -or
+                ($request.owner_pid -isnot [int] -and $request.owner_pid -isnot [int64]) -or $request.owner_pid -le 0 -or $request.owner_pid -gt [int]::MaxValue -or $request.owner_start_utc_ticks -cnotmatch '^[0-9]+$' -or
+                $request.accepted_monotonic_ns -isnot [string] -or $request.accepted_monotonic_ns -cnotmatch '^[0-9]+$' -or
+                $request.deadline_monotonic_ns -isnot [string] -or $request.deadline_monotonic_ns -cnotmatch '^[0-9]+$' -or
+                [decimal]$request.deadline_monotonic_ns -lt [decimal]$request.accepted_monotonic_ns -or
+                $request.request_package_root -isnot [string] -or
+                ($null -ne $request.outcome -and $request.outcome -isnot [string]) -or
+                ($null -ne $request.reason -and $request.reason -isnot [string])){throw 'Invalid uninstall request envelope.'}
+            foreach($name in @('request_action_id','confirmation_id','owner_action_id','owner_epoch')){if($request.$name -isnot [string] -or $request.$name -cnotmatch '^[0-9a-f]{32}$'){throw 'Invalid uninstall request id.'}}
+            $previous=$requests[$request.request_action_id]
+            if($null -ne $previous){foreach($field in @('confirmation_id','request_package_root','owner_action_id','accepted_monotonic_ns','deadline_monotonic_ns','owner_pid','owner_start_utc_ticks','owner_epoch')){if($previous.$field -cne $request.$field){throw 'The original Uninstall request identity conflicts across records.'}}}
+            if($null -eq $previous -or $rank[$request.phase] -gt $rank[$previous.phase]){$requests[$request.request_action_id]=$request}
+        }
+        $active=@($requests.Values|Where-Object{$_.phase -cne 'SUPERSEDED'})
+        if($active.Count -gt 1){throw 'Conflicting uninstall requests.'}
+        if($active.Count -eq 1){return $active[0]}
+        return $null
+    }catch{return [pscustomobject]@{phase='UNKNOWN';unknown=$true;reason=$_.Exception.Message}}
+}
+
+function Initialize-CooperativeStage {
+    if ([string]::IsNullOrEmpty($env:RICE_CODEDB_ADMISSION_PATH)) { return }
+    $path = [IO.Path]::GetFullPath($env:RICE_CODEDB_ADMISSION_PATH)
+    $local = [Environment]::GetEnvironmentVariable('LOCALAPPDATA')
+    if ([string]::IsNullOrEmpty($local)) { throw 'Cooperative receipt environment is missing.' }
+    $root = [IO.Path]::GetFullPath((Join-Path $local 'Rice/CodeDB/manager-actions'))
+    if (-not $path.StartsWith($root.TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)) { throw 'Cooperative admission escapes receipt root.' }
+    Assert-NoReparsePoint -Path $path -Root $root -Label 'cooperative admission'
+    if ((Get-FileSha256 -Path $path) -cne $env:RICE_CODEDB_ADMISSION_SHA256) { throw 'Cooperative admission bytes changed.' }
+    $admission = (Read-BoundedJsonDocument -Path $path -Label 'cooperative admission' -MaximumBytes 262144).Document
+    $prefix = [IO.Path]::GetFileName($path)
+    if ($prefix -cnotmatch '^[0-9a-f]{16}\.admitted\.json$' -or $admission.cooperative_protocol -ne 1 -or
+        $admission.action_id -cnotmatch '^[0-9a-f]{32}$' -or $admission.stage_id -cnotmatch '^[0-9a-f]{64}$' -or
+        $prefix.Substring(0,16) -cne $admission.stage_id.Substring(0,16) -or
+        -not [string]::Equals([IO.Path]::GetFullPath($admission.project_root),[IO.Path]::GetFullPath($ProjectRoot),[StringComparison]::OrdinalIgnoreCase) -or
+        -not [string]::Equals([IO.Path]::GetFullPath($admission.command.script_path),[IO.Path]::GetFullPath($PSCommandPath),[StringComparison]::OrdinalIgnoreCase) -or
+        (Get-FileSha256 -Path $PSCommandPath) -cne $admission.command.script_sha256) { throw 'Cooperative stage binding is invalid.' }
+    $sibling = $path.Substring(0,$path.Length-'admitted.json'.Length)
+    $claim = (Read-BoundedJsonDocument -Path ($sibling+'claim.json') -Label 'cooperative claim' -MaximumBytes 262144).Document
+    foreach ($name in @('action_id','stage_id','project_key','package_key')) { if ($claim.$name -cne $admission.$name) { throw 'Cooperative claim identity differs.' } }
+    $acceptedNs = Get-CodedbHostMonotonicNanoseconds
+    $script:CooperativeStage = [pscustomobject]@{Admission=$admission;Claim=$claim;Prefix=$sibling;OperationId=$null;AcceptedNs=$acceptedNs;DeadlineNs=([decimal]$acceptedNs+[decimal]30000000000).ToString('0',[Globalization.CultureInfo]::InvariantCulture)}
+    Assert-CooperativeSafeBoundary
+    Write-CooperativeCheckpoint -Phase 'PREPARING'
+}
+
+function Write-CooperativeCheckpoint {
+    param([string]$Phase,[bool]$NoMoreMutations=$false)
+    if ($null -eq $script:CooperativeStage) { return }
+    $stage=$script:CooperativeStage; $self=[Diagnostics.Process]::GetCurrentProcess()
+    $record=[ordered]@{schema_version=1;cooperative_protocol=1;action_id=$stage.Admission.action_id;stage_id=$stage.Admission.stage_id;
+        command_identity_sha256=$stage.Admission.command_identity_sha256;project_key=$stage.Admission.project_key;package_key=$stage.Admission.package_key;
+        writer_pid=$stage.Claim.writer_pid;writer_start_utc_ticks=$stage.Claim.writer_start_utc_ticks;
+        child_pid=$self.Id;child_start_utc_ticks=$self.StartTime.ToUniversalTime().Ticks.ToString();phase=$Phase;
+        no_more_mutations=$NoMoreMutations;journal_operation_id=$stage.OperationId;clock_kind='WINDOWS_QPC_NS';
+        accepted_monotonic_ns=$stage.AcceptedNs;deadline_monotonic_ns=$stage.DeadlineNs;
+        observed_monotonic_ns=(Get-CodedbHostMonotonicNanoseconds)}
+    $path=$stage.Prefix+'checkpoint.json';$directory=Split-Path -Parent $path
+    $temp=Join-Path $directory ('r.'+[guid]::NewGuid().ToString('N')+'.tmp')
+    $backup=Join-Path $directory ('r.'+[guid]::NewGuid().ToString('N')+'.tmp')
+    try {
+        $bytes=[Text.UTF8Encoding]::new($false).GetBytes(($record|ConvertTo-Json -Depth 8 -Compress)+"`n")
+        $stream=[IO.File]::Open($temp,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+        try {$stream.Write($bytes,0,$bytes.Length);$stream.Flush($true)}finally{$stream.Dispose()}
+        if([IO.File]::Exists($path)){[IO.File]::Replace($temp,$path,$backup,$true)}else{[IO.File]::Move($temp,$path)}
+    }finally{if([IO.File]::Exists($temp)){[IO.File]::Delete($temp)};if([IO.File]::Exists($backup)){[IO.File]::Delete($backup)}}
+}
+
+function Assert-CooperativeSafeBoundary {
+    if ($null -eq $script:CooperativeStage -or $script:CooperativeInTransaction) { return }
+    $stage=$script:CooperativeStage;$cancelled=$false
+    if($Action -cne 'Uninstall' -and $null -ne (Read-ProjectUninstallRequest -ProjectRoot $ProjectRoot)){$cancelled=$true}
+    try {
+        $owner=[Diagnostics.Process]::GetProcessById([int]$stage.Claim.writer_pid)
+        if($owner.StartTime.ToUniversalTime().Ticks.ToString() -cne $stage.Claim.writer_start_utc_ticks){$cancelled=$true}
+        $owner.Dispose()
+    }catch{$cancelled=$true}
+    if (Test-Path -LiteralPath ($stage.Prefix+'cancel.json')) {
+        $cancel=(Read-BoundedJsonDocument -Path ($stage.Prefix+'cancel.json') -Label 'cooperative cancellation' -MaximumBytes 16384).Document
+        foreach($name in @('action_id','stage_id','project_key','package_key','command_identity_sha256')) {if($cancel.$name -cne $stage.Admission.$name){throw 'Cancellation command binding is invalid.'}}
+        $self=[Diagnostics.Process]::GetCurrentProcess()
+        if($cancel.schema_version -ne 1 -or $cancel.cooperative_protocol -ne 1 -or
+            $cancel.writer_pid -ne $stage.Claim.writer_pid -or $cancel.writer_start_utc_ticks -cne $stage.Claim.writer_start_utc_ticks -or
+            $cancel.child_pid -ne $PID -or $cancel.child_start_utc_ticks -cne $self.StartTime.ToUniversalTime().Ticks.ToString() -or
+            $cancel.reason -cnotin @('TIMEOUT','OUTPUT_OVERFLOW','OWNER_LOST','UNINSTALL') -or $cancel.clock_kind -cne 'WINDOWS_QPC_NS' -or
+            $cancel.accepted_monotonic_ns -cnotmatch '^[0-9]+$' -or $cancel.deadline_monotonic_ns -cnotmatch '^[0-9]+$' -or
+            [decimal]$cancel.deadline_monotonic_ns -lt [decimal]$cancel.accepted_monotonic_ns -or
+            [decimal](Get-CodedbHostMonotonicNanoseconds) -lt [decimal]$cancel.accepted_monotonic_ns) {throw 'Cancellation identity or monotonic clock is invalid.'}
+        $cancelled=$true
+    }
+    if($cancelled){$script:CooperativeSettledPhase='CANCELLED_SAFE';Write-CooperativeCheckpoint -Phase 'CANCELLED_SAFE' -NoMoreMutations $true;throw 'The original command was cooperatively cancelled at a safe boundary.'}
+}
+
 function Enter-MaterializerLock {
     param(
         [Parameter(Mandatory = $true)][string]$ProjectRoot,
@@ -2703,12 +2833,13 @@ function Enter-MaterializerLock {
         Throw-MaterializerError -Message "Materializer lock path is not a regular file: $lockPath" -ExitCode 7
     }
     $stream = $null
-    $deadline = [DateTime]::UtcNow.AddMilliseconds($WaitTimeoutMilliseconds)
+    $waitClock = [Diagnostics.Stopwatch]::StartNew()
     while ($null -eq $stream) {
+        Assert-CooperativeSafeBoundary
         try {
             $stream = [System.IO.File]::Open($lockPath, [System.IO.FileMode]::OpenOrCreate, [System.IO.FileAccess]::ReadWrite, [System.IO.FileShare]::None)
         } catch {
-            if (-not $WaitForExisting -or [DateTime]::UtcNow -ge $deadline) {
+            if (-not $WaitForExisting -or $waitClock.ElapsedMilliseconds -ge $WaitTimeoutMilliseconds) {
                 Throw-MaterializerError -Message "Another payload materialization is active: $lockPath" -ExitCode 4
             }
             if (-not (Test-Path -LiteralPath $lockRoot -PathType Container)) {
@@ -3342,7 +3473,10 @@ function Test-MaterializerCoordinatorStatusIdentity {
             }
         }
         $adapterState = Get-RequiredJsonString -Object $Status -Name "adapter_state" -Label "authenticated coordinator status"
-        if ((Get-RequiredJsonInt32 -Object $Status -Name "schema_version" -Label "authenticated coordinator status") -ne 2) {
+        Assert-CoordinatorExecutionEnvelope -State $State -ProjectRoot ([string]$State.root)
+        Assert-CoordinatorExecutionEnvelope -State $Status -ProjectRoot ([string]$State.root)
+        if ($State.schema_version -eq 3 -and (($State.execution_evidence | ConvertTo-Json -Depth 12 -Compress) -cne ($Status.execution_evidence | ConvertTo-Json -Depth 12 -Compress))) { throw 'Coordinator original execution evidence changed during status observation.' }
+        if ((Get-RequiredJsonInt32 -Object $Status -Name "schema_version" -Label "authenticated coordinator status") -notin @(2,3)) {
             if ($null -ne $Failure) { $Failure.Value = "unsupported status schema" }
             return $false
         }
@@ -3362,6 +3496,41 @@ function Test-MaterializerCoordinatorStatusIdentity {
     } catch {
         if ($null -ne $Failure) { $Failure.Value = $_.Exception.Message }
         return $false
+    }
+}
+
+function Assert-CoordinatorExecutionEnvelope {
+    param($State,[string]$ProjectRoot)
+    if ((Get-RequiredJsonInt32 -Object $State -Name 'schema_version' -Label 'coordinator state') -ne 3) { return }
+    $epoch=Get-RequiredJsonString -Object $State -Name 'owner_epoch' -Label 'coordinator execution'
+    if ((Get-RequiredJsonInt32 -Object $State -Name 'uninstall_protocol' -Label 'coordinator execution') -ne 1 -or $epoch -cnotmatch '^[0-9a-f]{32}$') { throw 'Coordinator execution protocol is invalid.' }
+    $records=$State.execution_evidence
+    if($null -eq $records -or @($records.PSObject.Properties).Count -ne 4){throw 'Coordinator execution roles are incomplete.'}
+    $instance=$null
+    foreach($role in @('coordinator','provider','adapter_worker','adapter_builder')) {
+        $record=$records.$role
+        if($null -eq $record -or @($record.PSObject.Properties).Count -ne 13){throw 'Coordinator execution record shape is invalid.'}
+        $id=Get-RequiredJsonString -Object $record -Name 'instance_id' -Label 'coordinator execution'
+        if((Get-RequiredJsonInt32 -Object $record -Name 'schema_version' -Label 'coordinator execution') -ne 1 -or
+            $id -cnotmatch '^[0-9a-f]{32}$' -or ($null -ne $instance -and $instance -cne $id) -or
+            -not [string]::Equals([IO.Path]::GetFullPath((Get-RequiredJsonString -Object $record -Name 'project_root' -Label 'coordinator execution')),[IO.Path]::GetFullPath($ProjectRoot),[StringComparison]::OrdinalIgnoreCase) -or
+            (Get-RequiredJsonString -Object $record -Name 'project_identity' -Label 'coordinator execution') -cne ('sha256:'+(Get-TextSha256 -Text $ProjectRoot.Replace('\','/').TrimEnd('/').ToLowerInvariant())) -or
+            (Get-RequiredJsonString -Object $record -Name 'owner_epoch' -Label 'coordinator execution') -cne $epoch -or
+            (Get-RequiredJsonString -Object $record -Name 'generation_id' -Label 'coordinator execution') -cne $State.generation_id){throw 'Coordinator execution context conflicts.'}
+        $instance=$id
+        $classification=Get-RequiredJsonString -Object $record -Name 'classification' -Label 'coordinator execution'
+        if($classification -ceq 'NOT_STARTED') {
+            foreach($field in @('pid','process_start_identity','executable_path','normalized_argv','argv_sha256','command_line_sha256')){
+                if($null -eq $record.PSObject.Properties[$field] -or $null -ne $record.$field){throw 'Coordinator absence conflicts with an execution.'}
+            }
+            continue
+        }
+        if($classification -cnotin @('OWNED','EXITED') -or (Get-RequiredJsonInt32 -Object $record -Name 'pid' -Label 'coordinator execution') -le 0 -or
+            (Get-RequiredJsonString -Object $record -Name 'process_start_identity' -Label 'coordinator execution') -cnotmatch '^[0-9]{1,19}$' -or
+            -not [IO.Path]::IsPathRooted((Get-RequiredJsonString -Object $record -Name 'executable_path' -Label 'coordinator execution'))){throw 'Original coordinator execution is Unknown.'}
+        if($record.normalized_argv -isnot [array] -or $record.normalized_argv.Count -lt 1 -or $record.normalized_argv.Count -gt 256){throw 'Coordinator invocation is invalid.'}
+        foreach($arg in $record.normalized_argv){if($arg -isnot [string]){throw 'Coordinator invocation must contain strings.'}}
+        foreach($field in @('argv_sha256','command_line_sha256')){if((Get-RequiredJsonString -Object $record -Name $field -Label 'coordinator execution') -cnotmatch '^[0-9a-f]{64}$'){throw 'Coordinator invocation hash is invalid.'}}
     }
 }
 
@@ -5625,6 +5794,7 @@ function Get-ValidatedGenerationWatcherCoordinatorState {
     try {
         Assert-NoReparsePoint -Path $StatePath -Root $ProjectRoot -Label "generation coordinator state"
         $state = (Read-BoundedJsonDocument -Path $StatePath -Label "generation coordinator state" -MaximumBytes (64 * 1024)).Document
+        Assert-CoordinatorExecutionEnvelope -State $state -ProjectRoot $ProjectRoot
         $generationId = Get-RequiredJsonString -Object $state -Name "generation_id" -Label "generation coordinator state"
         $coordinatorProcessId = Get-RequiredJsonInt32 -Object $state -Name "coordinator_pid" -Label "generation coordinator state"
         $stateRoot = [System.IO.Path]::GetFullPath((Get-RequiredJsonString -Object $state -Name "root" -Label "generation coordinator state"))
@@ -5647,7 +5817,7 @@ function Get-ValidatedGenerationWatcherCoordinatorState {
             $stateRoot.Replace('\', '/').ToLowerInvariant().TrimEnd('/') + "`n" +
             $stateRuntime.Replace('\', '/').ToLowerInvariant()))
         $expectedPipeName = "\\.\pipe\codedb-watch-$($expectedPipeHash.Substring(0, 20))"
-        if ((Get-RequiredJsonInt32 -Object $state -Name "schema_version" -Label "generation coordinator state") -ne 2 -or
+        if ((Get-RequiredJsonInt32 -Object $state -Name "schema_version" -Label "generation coordinator state") -notin @(2,3) -or
             $generationId -notmatch '^[A-Za-z0-9._-]{1,64}$' -or
             $coordinatorProcessId -le 0 -or
             $providerProcessId -le 0 -or
@@ -6876,7 +7046,11 @@ function Write-TransactionJournal {
         [AllowNull()][string]$ProjectRoot
     )
 
+    Assert-CooperativeSafeBoundary
+    $script:CooperativeInTransaction = $true
     $transactionId = Split-Path -Leaf $TransactionRoot
+    if ($null -ne $script:CooperativeStage) { $script:CooperativeStage.OperationId = $transactionId }
+    Write-CooperativeCheckpoint -Phase 'TRANSACTION'
     $journalEntries = @($Entries | ForEach-Object {
         [ordered]@{
             target = $_.Target
@@ -7452,6 +7626,8 @@ function Restore-Transaction {
     }
 
     if ($errors.Count -eq 0) {
+        $script:CooperativeInTransaction = $false
+        $script:CooperativeSettledPhase = 'SETTLED_ROLLBACK'
         $createdPaths = @($Entries | Where-Object { -not $_.ExistedBefore } | ForEach-Object { $_.TargetPath })
         if ($createdPaths.Count -gt 0) {
             Remove-EmptyManagedParents -Paths $createdPaths -TargetRoot $TargetRoot
@@ -12218,6 +12394,9 @@ function Invoke-Remove {
 . (Join-Path $PSScriptRoot "codedb-instance-engine.ps1")
 
 try {
+    Initialize-CooperativeStage
+    if($Action -notin @('ValidatePayload','DryRun','Probe','Verify','RemoveIntegrationPreflight','UninstallPreflight','Uninstall') -and
+        $null -ne (Read-ProjectUninstallRequest -ProjectRoot $ProjectRoot)){throw 'An accepted project uninstall fences this mutation.'}
     # Package admission uses a caller-owned logical projection only. It returns
     # before Unity markers, project state, prerequisites, locks or runtime work.
     if ($Action -eq "ValidatePayload") {
@@ -12570,4 +12749,9 @@ try {
     Write-MaterializerCommandResult -ExitCode $exitCode -ErrorDetail $_.Exception.Message
     [Console]::Error.WriteLine($_.Exception.Message)
     exit $exitCode
+} finally {
+    if($null -ne $script:CooperativeStage){
+        $phase=if($script:CooperativeInTransaction){'UNKNOWN'}elseif($script:CooperativeSettledPhase -eq 'PREPARING'){'CANCELLED_SAFE'}else{$script:CooperativeSettledPhase}
+        Write-CooperativeCheckpoint -Phase $phase -NoMoreMutations $true
+    }
 }

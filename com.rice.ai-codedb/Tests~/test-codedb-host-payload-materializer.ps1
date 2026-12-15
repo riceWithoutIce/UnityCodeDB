@@ -2,6 +2,8 @@
 
 [CmdletBinding()]
 param(
+    [switch]$S31UninstallWorkflowOnly,
+    [switch]$S31UninstallTransactionOnly,
     [switch]$CommandResultSemanticsOnly,
 
     [switch]$RepairOnly,
@@ -75,6 +77,189 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
+
+if ($S31UninstallWorkflowOnly -or $S31UninstallTransactionOnly) {
+    $fixtureRoot=$env:RICE_CODEDB_S31_FIXTURE_ROOT
+    if (-not $fixtureRoot -or -not (Test-Path -LiteralPath (Join-Path $fixtureRoot '.s31-owner'))) { throw 'Explicit original C# protocol fixture is required.' }
+    $sourcePath=Join-Path (Split-Path -Parent $PSScriptRoot) 'Tools~/materialize-codedb-host-payload.ps1'
+    $tokens=$null;$errors=$null
+    $ast=[Management.Automation.Language.Parser]::ParseFile($sourcePath,[ref]$tokens,[ref]$errors)
+    if($errors.Count){throw 'Original materializer parse failed.'}
+    $names=@('Read-ProjectUninstallRequest','Get-CodedbHostMonotonicNanoseconds','Get-TextSha256','Get-BytesSha256','Get-FileSha256',
+        'Read-BoundedJsonDocument','Assert-NoReparsePoint','Assert-PathInside','Throw-MaterializerError',
+        'Initialize-CooperativeStage','Write-CooperativeCheckpoint','Assert-CooperativeSafeBoundary')
+    $definitions=@($ast.EndBlock.Statements|Where-Object{$_ -is [Management.Automation.Language.FunctionDefinitionAst] -and $_.Name -cin $names})
+    if($definitions.Count -ne $names.Count){throw 'Original cooperative function closure changed.'}
+    $definitionText=($definitions|ForEach-Object{$_.Extent.Text}) -join "`n"
+    . (Join-Path (Split-Path -Parent $PSScriptRoot) 'Payload~/AIWork/codedb/shared/codedb-strict-json.ps1')
+    foreach($definition in $definitions){. ([scriptblock]::Create($definition.Extent.Text))}
+    $script:RequestedExitCode=0
+    $savedLocal=$env:LOCALAPPDATA
+    try {
+        $env:LOCALAPPDATA=Join-Path $fixtureRoot 'local'
+        $request=Read-ProjectUninstallRequest -ProjectRoot (Join-Path $fixtureRoot 'project')
+        if($request.phase -cne 'EXECUTING' -or $request.request_action_id -cne [IO.File]::ReadAllText((Join-Path $fixtureRoot 'request-action-id.txt'))){throw ('Original C# -> original PS request binding failed: '+($request|ConvertTo-Json -Compress))}
+        $before=[decimal](Get-CodedbHostMonotonicNanoseconds)
+        $runner=Join-Path (Split-Path -Parent $fixtureRoot) 'ProtocolRunner.exe'
+        if(-not $env:RICE_CODEDB_S31_MONO_PATH){throw 'The task must supply its reviewed Mono runner path.'}
+        $csharpClock=@(& $env:RICE_CODEDB_S31_MONO_PATH $runner --clock)
+        if($LASTEXITCODE -ne 0 -or $csharpClock.Count -ne 1){throw 'Original compiled C# QPC execution failed.'}
+        $nodeScript="import {codedbHostMonotonicNanoseconds as now} from '"+([uri](Join-Path (Split-Path -Parent $PSScriptRoot) 'Payload~/Generations/poc.44/shared/codedb-host-use-gate.mjs')).AbsoluteUri+"';console.log(now());"
+        $nodeClock=@(& node --input-type=module -e $nodeScript);if($LASTEXITCODE -ne 0){throw 'Original Node host clock execution failed.'}
+        $after=[decimal](Get-CodedbHostMonotonicNanoseconds)
+        foreach($observed in @($csharpClock[0],$nodeClock[0])){if([decimal]$observed -lt ($before-100) -or [decimal]$observed -gt ($after+100)){throw 'Original C#/PS/Node shared host origin is not proved.'}}
+        [IO.File]::WriteAllText((Join-Path $fixtureRoot 'host-clock-proof.json'),([ordered]@{clock='WINDOWS_QPC_NS';ps_before_ns=$before.ToString('0');csharp_ns=[string]$csharpClock[0];node_ns=[string]$nodeClock[0];ps_after_ns=$after.ToString('0');frequency=[Diagnostics.Stopwatch]::Frequency;resolution_tolerance_ns=100}|ConvertTo-Json))
+        '[PASS] Original C# request -> original PS bounded decoder; original compiled C#/PS/Node shared host monotonic bracket (100 ns tolerance).'
+    }finally{$env:LOCALAPPDATA=$savedLocal}
+
+    $nativeRoot=Join-Path $fixtureRoot ('native-writer-'+[guid]::NewGuid().ToString('N').Substring(0,8))
+    [void][IO.Directory]::CreateDirectory($nativeRoot)
+    $package=Join-Path $nativeRoot 'package';$project=Join-Path $nativeRoot 'project'
+    [void][IO.Directory]::CreateDirectory((Join-Path $package 'Tools~'));[void][IO.Directory]::CreateDirectory($project)
+    $writer=Join-Path $package 'Tools~/invoke-codedb-manager-action.ps1'
+    Copy-Item -LiteralPath (Join-Path (Split-Path -Parent $PSScriptRoot) 'Tools~/invoke-codedb-manager-action.ps1') -Destination $writer
+    $strict=Join-Path (Split-Path -Parent $PSScriptRoot) 'Payload~/AIWork/codedb/shared/codedb-strict-json.ps1'
+    $childScript=Join-Path $project 'cooperative-fixture.ps1'
+    $childBody=@'
+param([string]$ProjectRoot,[string]$Scenario,[string]$ResultPath)
+$ErrorActionPreference='Stop'
+$Action='Repair';$script:CooperativeStage=$null;$script:CooperativeInTransaction=$false;$script:CooperativeSettledPhase='PREPARING'
+'@
+    $childBody+="`n. '"+$strict.Replace("'","''")+"'`n"+$definitionText
+    $childBody+=@'
+
+try {
+    Initialize-CooperativeStage
+    $script:CooperativeInTransaction=$true
+    $script:CooperativeStage.OperationId='fixture-transaction'
+    Write-CooperativeCheckpoint -Phase 'TRANSACTION'
+    if($Scenario -ceq 'overflow'){[Console]::Out.Write(('x'*1100000));[Console]::Out.Flush()}
+    if($Scenario -ceq 'timeout'){Start-Sleep -Milliseconds 3500}elseif($Scenario -ceq 'caller-loss'){Start-Sleep -Milliseconds 3000}else{Start-Sleep -Milliseconds 1000}
+    # Synthetic transaction payload; original cooperation functions and writer
+    # surround it. The child must finish this payload after cancellation.
+    [IO.File]::WriteAllText($ResultPath,'settled-'+$Scenario)
+    $script:CooperativeInTransaction=$false;$script:CooperativeSettledPhase='SETTLED_COMMIT'
+    Write-CooperativeCheckpoint -Phase 'SETTLED_COMMIT' -NoMoreMutations $true
+    exit 0
+} catch { [Console]::Error.WriteLine($_.Exception.Message);exit 4 }
+finally {
+    if($null -ne $script:CooperativeStage){Write-CooperativeCheckpoint -Phase $(if($script:CooperativeInTransaction){'UNKNOWN'}else{$script:CooperativeSettledPhase}) -NoMoreMutations $true}
+}
+'@
+    [IO.File]::WriteAllText($childScript,$childBody,[Text.UTF8Encoding]::new($false))
+    function Hash-Text([string]$Text){$sha=[Security.Cryptography.SHA256]::Create();try{([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($Text)))).Replace('-','').ToLowerInvariant()}finally{$sha.Dispose()}}
+    $s31WriterScenarios=if($S31UninstallTransactionOnly){@()}else{@('timeout','overflow','caller-loss')}
+    foreach($scenario in $s31WriterScenarios) {
+        $local=Join-Path $nativeRoot $scenario
+        $action=[guid]::NewGuid().ToString('N');$stage=Hash-Text $action
+        $actionRoot=Join-Path $local ('Rice/CodeDB/manager-actions/'+$action);[void][IO.Directory]::CreateDirectory($actionRoot)
+        $projectKey=Hash-Text $project.Replace('\','/').ToLowerInvariant();$packageKey=Hash-Text $package.Replace('\','/').ToLowerInvariant()
+        $resultPath=Join-Path $actionRoot 'settled.txt';$arguments=@('-ProjectRoot',$project,'-Scenario',$scenario,'-ResultPath',$resultPath)
+        $scriptHash=(Get-FileHash -LiteralPath $childScript -Algorithm SHA256).Hash.ToLowerInvariant();$argumentsHash=Hash-Text ($arguments -join "`n")
+        $timeout=if($scenario -ceq 'timeout'){2500}else{20000}
+        $admission=[ordered]@{schema_version=1;cooperative_protocol=1;managed_by='com.rice.ai-codedb';state='admitted';storage_layout='compact-v1';action_id=$action;stage_id=$stage;
+            terminal_for_action=$true;project_key=$projectKey;package_key=$packageKey;project_identity=('sha256:'+$projectKey);package_identity=('sha256:'+$packageKey);
+            project_root=$project;package_root=$package;effect_class='ConfirmedProjectMutation';authorization_source='UserConfirmationAndBackendAdmission';writer_sha256=(Get-FileHash -LiteralPath $writer -Algorithm SHA256).Hash.ToLowerInvariant();
+            command_identity_sha256=(Hash-Text ($scriptHash+"`n"+$argumentsHash+"`n"+$timeout));command=[ordered]@{script_path=$childScript;script_sha256=$scriptHash;arguments_sha256=$argumentsHash;timeout_ms=$timeout;arguments=$arguments}}
+        $manifest=[ordered]@{schema_version=1;storage_layout='compact-v1';managed_by='com.rice.ai-codedb';action_id=$action;project_key=$projectKey;package_key=$packageKey;project_root=$project;package_root=$package}
+        $admittedPath=Join-Path $actionRoot ($stage.Substring(0,16)+'.admitted.json');$prefix=$admittedPath.Substring(0,$admittedPath.Length-'admitted.json'.Length)
+        [IO.File]::WriteAllText((Join-Path $actionRoot 'action.json'),($manifest|ConvertTo-Json),[Text.UTF8Encoding]::new($false))
+        [IO.File]::WriteAllText($admittedPath,($admission|ConvertTo-Json -Depth 10),[Text.UTF8Encoding]::new($false))
+        $info=[Diagnostics.ProcessStartInfo]::new('powershell.exe',('-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "'+$writer+'" -ReceiptPath "'+$admittedPath+'"'))
+        $info.UseShellExecute=$false;$info.CreateNoWindow=$true;$info.RedirectStandardOutput=$true;$info.RedirectStandardError=$true;$info.EnvironmentVariables['LOCALAPPDATA']=$local
+        $process=[Diagnostics.Process]::new();$process.StartInfo=$info;$null=$process.Start();$out=$process.StandardOutput.ReadToEndAsync();$err=$process.StandardError.ReadToEndAsync()
+        $clock=[Diagnostics.Stopwatch]::StartNew()
+        if($scenario -ceq 'caller-loss'){
+            while(-not (Test-Path -LiteralPath ($prefix+'checkpoint.json')) -and $clock.ElapsedMilliseconds -lt 25000 -and -not $process.HasExited){Start-Sleep -Milliseconds 30}
+            if(-not (Test-Path -LiteralPath ($prefix+'checkpoint.json'))){throw ('Original producer readiness was not observed: '+$(if($process.HasExited){$err.Result}else{'bounded readiness expired'}))}
+            $checkpoint=Get-Content -LiteralPath ($prefix+'checkpoint.json') -Raw|ConvertFrom-Json
+            while($checkpoint.phase -cne 'TRANSACTION' -and $clock.ElapsedMilliseconds -lt 25000){Start-Sleep -Milliseconds 20;$checkpoint=Get-Content -LiteralPath ($prefix+'checkpoint.json') -Raw|ConvertFrom-Json}
+            if($checkpoint.phase -cne 'TRANSACTION'){throw 'Original producer never reached the declared transaction boundary.'}
+            # This exact helper process was created above, never a live runtime.
+            $process.Kill();$null=$process.WaitForExit(5000)
+            while(-not (Test-Path -LiteralPath $resultPath) -and $clock.ElapsedMilliseconds -lt 30000){Start-Sleep -Milliseconds 50}
+            if(Test-Path -LiteralPath ($prefix+'terminal.json')){throw 'Lost writer fabricated a terminal.'}
+        }else{
+            if(-not $process.WaitForExit(15000)){throw 'Task-owned cooperative writer did not finish in its fixture bound.'}
+            if($process.ExitCode -ne 0){throw ('Original writer failed: '+$err.Result)}
+            $terminal=Get-Content -LiteralPath ($prefix+'terminal.json') -Raw|ConvertFrom-Json
+            if($scenario -ceq 'timeout' -and -not $terminal.timed_out){throw 'Timeout was not observed.'}
+            if($scenario -ceq 'overflow' -and -not $terminal.output_overflow){throw 'Output overflow was not observed.'}
+            $cancel=Get-Content -LiteralPath ($prefix+'cancel.json') -Raw|ConvertFrom-Json
+            if($cancel.reason -cne $(if($scenario -ceq 'timeout'){'TIMEOUT'}else{'OUTPUT_OVERFLOW'})){throw 'Original cancellation reason differs.'}
+        }
+        $checkpoint=Get-Content -LiteralPath ($prefix+'checkpoint.json') -Raw|ConvertFrom-Json
+        if(-not (Test-Path -LiteralPath $resultPath) -or $checkpoint.phase -cne 'SETTLED_COMMIT' -or -not $checkpoint.no_more_mutations){throw 'Transaction was interrupted before its original safe completion.'}
+        $childAlive=$false
+        try{$child=[Diagnostics.Process]::GetProcessById([int]$checkpoint.child_pid);$childAlive=$child.StartTime.ToUniversalTime().Ticks.ToString() -ceq $checkpoint.child_start_utc_ticks -and -not $child.HasExited;$child.Dispose()}catch [ArgumentException]{}
+        if($childAlive){Start-Sleep -Milliseconds 100;try{$child=[Diagnostics.Process]::GetProcessById([int]$checkpoint.child_pid);$childAlive=$child.StartTime.ToUniversalTime().Ticks.ToString() -ceq $checkpoint.child_start_utc_ticks -and -not $child.HasExited;$child.Dispose()}catch [ArgumentException]{$childAlive=$false}}
+        if($childAlive){throw 'Original producer exit is not proved.'}
+        $process.Dispose()
+        "[PASS] Native original durable writer + original cooperative producer functions, synthetic transaction payload: $scenario; safe commit and actual child exit."
+    }
+    function Invoke-S31RemovalTransactionFixture {
+        # Whole original definitions and constants, no original CLI execution.
+        # Authentication/owned-runtime/retention are explicit synthetic seams;
+        # deactivation planning, MCP merge, journal and atomic publication are real.
+        foreach($source in @($sourcePath,(Join-Path (Split-Path -Parent $sourcePath) 'codedb-instance-engine.ps1'))) {
+            $t=$null;$e=$null;$a=[Management.Automation.Language.Parser]::ParseFile($source,[ref]$t,[ref]$e)
+            if($e.Count){throw 'Original transaction closure parse failed.'}
+            $before=$true
+            foreach($statement in $a.EndBlock.Statements){
+                if($statement -is [Management.Automation.Language.FunctionDefinitionAst]){$before=$false;$body=$statement.Body.Extent.Text;Set-Item -Path ('Function:global:'+$statement.Name) -Value ([scriptblock]::Create($body.Substring(1,$body.Length-2)))}
+                elseif($before -and (($statement -is [Management.Automation.Language.AssignmentStatementAst] -and $statement.Left.Extent.Text.StartsWith('$script:')) -or $statement -is [Management.Automation.Language.ForEachStatementAst])){. ([scriptblock]::Create($statement.Extent.Text))}
+            }
+        }
+        $script:CooperativeStage=$null;$script:CooperativeInTransaction=$false;$script:CooperativeSettledPhase='PREPARING'
+        $PocFixture=$true;$TestFailAfterMutation=0;$TestCrashAfterMutation=0
+        $TestUninstallMcpPublishedEventName='';$TestUninstallContinueEventName=''
+        $RetainedCandidateActionId='';$Action='Uninstall'
+        $caseRoot=Join-Path $fixtureRoot ('removal-'+[guid]::NewGuid().ToString('N').Substring(0,8))
+        [void][IO.Directory]::CreateDirectory($caseRoot)
+        $script:S31Authority=$null;$script:S31Stops=0;$script:S31Recovery=0;$script:S31Cleanup=0
+        $script:S31Events=[Collections.Generic.List[string]]::new()
+        function global:Get-CurrentProjectRemovalAuthority {param($Manifest,$ProjectRoot,[switch]$AllowNoNewCandidate);return $script:S31Authority}
+        function global:Assert-InstanceNextChangeAdmission {param($Manifest,$ProjectRoot,$ExpectedFingerprint,$FailedPreparationAuthority);return 'synthetic-authenticated-admission'}
+        function global:Invoke-InstanceOperationRecovery {param($ProjectRoot,$StageRoot,$Manifest);$script:S31Recovery++;return $null}
+        function global:Invoke-ProjectUninstallOwnedRuntimeStop {
+            param($Manifest,$ProjectRoot)
+            $path=Join-Path $ProjectRoot ($script:RuntimeRelativePath+'/materialize.lock')
+            [void][IO.Directory]::CreateDirectory((Split-Path -Parent $path))
+            $proof=[IO.File]::Open($path,[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
+            $proof.Dispose();$script:S31Stops++;$script:S31Events.Add('owned-stop-with-lock-released');return ('c'*32)
+        }
+        function global:Read-ProjectUninstallRequest {param($ProjectRoot);return [pscustomobject]@{phase='EXECUTING';request_action_id=('c'*32)}}
+        function global:Get-InstanceUninstallCleanupState {param($ProjectRoot,$Manifest,$Lock,$MarkerPath,[switch]$PerformCleanup);$script:S31Cleanup++;return 'PENDING'}
+        $manifest=[pscustomobject]@{}
+        $marker=Join-Path $caseRoot 'AIWork/codedb/.rice-ai-codedb-payload.json'
+        Invoke-InstanceUninstall -Manifest $manifest -ProjectRoot $caseRoot -MarkerPath $marker
+        if($script:CommandOutcome -cne 'UNINSTALLED' -or $script:CommandReasonCode -cne 'NO_PROJECT_INTEGRATION' -or $script:S31Recovery -ne 0 -or $script:S31Stops -ne 0 -or $script:S31Cleanup -ne 0){throw 'Original absent no-op performed recovery/stop/cleanup.'}
+        '[PASS] Original Uninstall proved-absent branch returns before recovery, runtime stop and cleanup (synthetic absence authority boundary).'
+        $instance=('a'*32);$selection='original-selection-fixture'
+        $script:S31Authority=[pscustomobject]@{Kind='INSTALLED';Selection=[pscustomobject]@{SelectionText=$selection;InstanceId=$instance;ManifestSha256=('1'*64);Manifest=[pscustomobject]@{generation_id='poc.fixture';generation_manifest_sha256=('2'*64)};Generation=[pscustomobject]@{StableWrapperSha256=('3'*64)}};ActivationState=[pscustomobject]@{Activation=[pscustomobject]@{Sha256=('4'*64)};Operation=[pscustomobject]@{Sha256=('5'*64)}}}
+        foreach($relative in @($script:InstanceControlRelativePath,'.codex',('AIWork/.runtime/codedb/instances/'+$instance+'/index'))){[void][IO.Directory]::CreateDirectory((Join-Path $caseRoot $relative))}
+        $desired=New-InstanceDesiredStateDocument -ProjectRoot $caseRoot -DesiredState INSTALLED -StateId ('b'*32) -CleanupState COMPLETE
+        [IO.File]::WriteAllText((Join-Path $caseRoot $script:InstanceDesiredStateRelativePath),(ConvertTo-InstanceJsonText -Value $desired),[Text.UTF8Encoding]::new($false))
+        foreach($relative in @($script:InstanceCurrentRelativePath,$script:InstanceLastKnownGoodRelativePath)){[IO.File]::WriteAllText((Join-Path $caseRoot $relative),$selection)}
+        $mcp=Join-Path $caseRoot '.codex/config.toml'
+        [IO.File]::WriteAllText($mcp,((Get-RepairMcpRegistrationContent -ProjectRoot $caseRoot)+"`n[editor]`ntheme = 'preserve'`n"),[Text.UTF8Encoding]::new($false))
+        $retained=Join-Path $caseRoot ('AIWork/.runtime/codedb/instances/'+$instance+'/index/user-content.txt');[IO.File]::WriteAllText($retained,'retained external-holder fixture')
+        Invoke-InstanceUninstall -Manifest $manifest -ProjectRoot $caseRoot -MarkerPath $marker
+        if($script:CommandOutcome -cne 'UNINSTALLED' -or $script:S31Stops -ne 1 -or $script:S31Cleanup -ne 1 -or
+            (Test-Path -LiteralPath (Join-Path $caseRoot $script:InstanceCurrentRelativePath)) -or
+            (Test-Path -LiteralPath (Join-Path $caseRoot $script:InstanceLastKnownGoodRelativePath)) -or
+            (Get-InstanceDesiredState -ProjectRoot $caseRoot).DesiredState -cne 'UNINSTALLED' -or
+            -not (Get-RepairMcpConfigPlan -ProjectRoot $caseRoot -RemoveManagedKeys -UninstallStateId ('b'*32)).Current -or
+            [IO.File]::ReadAllText($retained) -cne 'retained external-holder fixture' -or
+            -not [IO.File]::ReadAllText($mcp).Contains("theme = 'preserve'")){throw 'Original logical deactivation postconditions or retention failed.'}
+        $script:S31Authority=$null;$recoveryBefore=$script:S31Recovery;$mcpBefore=Get-FileSha256 -Path $mcp
+        Invoke-InstanceUninstall -Manifest $manifest -ProjectRoot $caseRoot -MarkerPath $marker
+        if($script:CommandReasonCode -cne 'LOGICAL_UNINSTALL_CURRENT' -or $script:S31Stops -ne 1 -or $script:S31Cleanup -ne 1 -or $script:S31Recovery -ne $recoveryBefore -or (Get-FileSha256 -Path $mcp) -cne $mcpBefore){throw 'Repeated logical uninstall replayed effects.'}
+        '[PASS] Original Uninstall -> original deactivation entries/MCP merge/journal/atomic transaction/postconditions; lock released for synthetic owned stop; retained content and repeat-before-recovery preserved.'
+    }
+    Invoke-S31RemovalTransactionFixture
+    return
+}
 
 if ($HistoricalProbeOnly) {
     if (-not $CanonicalPayloadRoot -or -not $RetainedFixtureRoot) { throw 'Historical Probe requires explicit immutable Payload and owned output roots.' }
