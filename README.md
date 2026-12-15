@@ -1,5 +1,9 @@
 # UnityCodeDB
 
+> **Branch archived on 2026-12-15.** Development on `codex/v0.3.0-legacy-workflow`
+> has ended. The installation and release information below is historical.
+> See the [archive record](.ai/tasks/v0.3.0/cdb-v0.3.0-legacy-workflow-closure/ARCHIVE-DECISION-2026-12-15.md) for the preserved snapshot and validation limits.
+
 <p align="center">
   <img src="com.rice.ai-codedb/Documentation~/images/codedb-icon.svg" width="96" alt="Rice AI CodeDB icon">
 </p>

@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { canonical } from '../Tools~/codedb-session-contract.mjs';
+import { createMaintenanceOwner } from '../Tools~/codedb-session-maintenance-owner.mjs';
+
+const identity = 'sha256:' + 'a'.repeat(64);
+const binding = Object.freeze({ owner_epoch: 'b'.repeat(32) });
+const journalRef = Object.freeze({ relative_path: 'journal/install.json', revision: 1, sha256: 'c'.repeat(64) });
+const base = (action = 'install', operation_id = 'd'.repeat(32)) => Object.freeze({ operation_id, project_identity: identity,
+  binding, challenge: Object.freeze({}), action, journal_ref: journalRef, deadline: performance.now() + 1000,
+  payload_json: canonical({ input_root: 'Assets' }) });
+const preflight = (state = 'Allowed') => ({ check: async () => ({ state, observed_at: '2026-11-09T00:00:00Z', valid_until: '2026-11-09T00:01:00Z', reason_code: state === 'Allowed' ? 'PREFLIGHT_ALLOWED' : 'PREFLIGHT_BLOCKED' }) });
+const fixture = ({ preflightState = 'Allowed', effect = async () => ({ outcome: 'Completed', result: { changed: true } }) } = {}) => {
+  const events = [], calls = { admission: 0, effect: 0, settle: 0, stage: 0 };
+  const journal = { append: async fact => { events.push({ type: 'journal', fact }); return journalRef; } };
+  const admission = { admit: async () => { calls.admission++; return { beginStage() { calls.stage++; return { complete() { events.push({ type: 'stage_complete' }); } }; }, async settle() { calls.settle++; } }; } };
+  const owner = createMaintenanceOwner({ preflight: preflight(preflightState), journal, admission, effect: { run: async input => { calls.effect++; return effect(input); } } });
+  return { owner, events, calls };
+};
+
+test('blocked preflight produces no admission or side effect', async () => {
+  const f = fixture({ preflightState: 'Blocked' });
+  const result = await f.owner.execute(base());
+  assert.equal(result.outcome, 'Failed'); assert.equal(result.result_json, '{"code":"PREFLIGHT_BLOCKED"}');
+  assert.equal(f.calls.admission, 0); assert.equal(f.calls.effect, 0); assert.equal(f.events[0].fact.reason_code, 'PREFLIGHT_BLOCKED');
+});
+
+test('journal precedes stage and stage precedes side effect', async () => {
+  const f = fixture({ effect: async () => { f.events.push({ type: 'effect' }); return { outcome: 'Completed', result: { ok: true } }; } });
+  const result = await f.owner.execute(base('repair'));
+  assert.equal(result.outcome, 'Completed'); assert.deepEqual(f.events.map(e => e.type), ['journal', 'journal', 'effect', 'stage_complete', 'journal']);
+  assert.equal(f.calls.settle, 1); assert.equal(result.operation_id, base('repair').operation_id); assert.deepEqual(result.journal_ref, journalRef);
+});
+
+test('same operation is coalesced and conflicting operation is rejected', async () => {
+  let release; const gate = new Promise(resolve => { release = resolve; });
+  const f = fixture({ effect: async () => { await gate; return { outcome: 'Completed', result: {} }; } });
+  const a = f.owner.execute(base()); const b = f.owner.execute(base()); assert.strictEqual(a, b);
+  await assert.rejects(f.owner.execute(base('upgrade')), e => e.code === 'BINDING_CONFLICT'); release(); await a;
+  assert.equal(f.calls.effect, 1);
+});
+
+test('unknown side effect does not settle admission', async () => {
+  const f = fixture({ effect: async () => ({ outcome: 'Unknown', detail: 'child close not observed' }) });
+  const result = await f.owner.execute(base('uninstall'));
+  assert.equal(result.settlement, 'Unknown'); assert.equal(result.result_json, '{"code":"SETTLEMENT_UNCONFIRMED"}'); assert.equal(f.calls.settle, 0);
+});
+
+test('effect failure keeps journal and original error', async () => {
+  const f = fixture({ effect: async () => { throw new Error('original side effect error'); } });
+  await assert.rejects(f.owner.execute(base('upgrade')), /original side effect error/);
+  assert.equal(f.events.at(-1).fact.reason_code, 'OPERATION_FAILED'); assert.match(f.events.at(-1).fact.detail, /original side effect error/);
+});
