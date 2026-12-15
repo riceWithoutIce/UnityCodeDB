@@ -1,0 +1,153 @@
+{
+  "upstream": "https://github.com/killop/codedb-mcp",
+  "commit": "28e3912d5cd67ff3499734984f3e3d626a204796",
+  "version": "0.5.0",
+  "sourceManifest": ".artifacts/codedb/slice-d1/service-stop-build-input-completion-02/manifests/provider-baseline.json",
+  "sourceManifestSha256": "f5f0d514eb03c0fafa09decd7d2aab5b5fb189a4c870a585d0bab22f934ff2de",
+  "treeSha256": "4077749c17f62c2a69d970010283041ab71f900e446b9b66132e8377d7362c56",
+  "files": [
+    {
+      "path": "Cargo.lock",
+      "bytes": 70315,
+      "sha256": "a194baf7148e504a74c4b3e951b13cd9ed16d2c89de19bcf0f1e542be41bc323",
+      "git_blob_sha1": "b21a1b09af74c6f5e2665fc9fc8efc92f7776ee3"
+    },
+    {
+      "path": "Cargo.toml",
+      "bytes": 820,
+      "sha256": "5ca0e61e6cea62f8fe237845a423f3c862c2c36814a9fd352b7163818769fff6",
+      "git_blob_sha1": "c19ccebf943d0a6aad453eb9fa6c6188b8fd55fb"
+    },
+    {
+      "path": "src/bm25.rs",
+      "bytes": 31184,
+      "sha256": "3d4a600ec67305fd1e818e6005cb4524a410be44afec54395b6f3015bf4d2277",
+      "git_blob_sha1": "e044bf483307538af5e78f7bfd0b7a999d65864b"
+    },
+    {
+      "path": "src/cache.rs",
+      "bytes": 37883,
+      "sha256": "7f4b85619accb4fdec570d9ae9601cda754335a6fa2a84ebc2856e7e05433700",
+      "git_blob_sha1": "667ce3a8936facbca6bb6efe407bff25657f5460"
+    },
+    {
+      "path": "src/config.rs",
+      "bytes": 10169,
+      "sha256": "653312518221cdd24a941bdec8007c86df6c9f999b825694b4202594c35b7d59",
+      "git_blob_sha1": "6be3b636754442f554198fcfcddb1a19cd04444e"
+    },
+    {
+      "path": "src/config_watcher.rs",
+      "bytes": 3569,
+      "sha256": "73ab6d40de0e3db7300128e51ff40549910fd8490b3f67c5945e4a95a4de3cbb",
+      "git_blob_sha1": "4201ee74b02abf6b8e4f0fce43166e81abd4ad6a"
+    },
+    {
+      "path": "src/embedding.rs",
+      "bytes": 932,
+      "sha256": "28ec7720cc0d202d9c5e229fdbd54e5e09355aa92fc2704bc0b580adde64e5fe",
+      "git_blob_sha1": "1bed87a02d8901388c260cf8375fcf16e0853534"
+    },
+    {
+      "path": "src/event_log.rs",
+      "bytes": 12648,
+      "sha256": "a599cf65aa4f19916a32d1b3597fe7a305b549c247a6fed27789c96dd3e643f9",
+      "git_blob_sha1": "d644ddb31135d64130d556db70c87d49e22ad11b"
+    },
+    {
+      "path": "src/graph.rs",
+      "bytes": 88088,
+      "sha256": "de74206581aaa368e5ce42b33bc5806a0a05eb19a621dc8705c4d2e4ea8bb4e0",
+      "git_blob_sha1": "7935d7848cae681eda9970d00e4efa8bcd2a1baf"
+    },
+    {
+      "path": "src/indexer.rs",
+      "bytes": 147309,
+      "sha256": "eec2ccd2907b4b01672427263e9cd0a53cad45ef21b6033dea7926625e29dfcc",
+      "git_blob_sha1": "6aad1634bca62c13abd06c310bd7273adf272aef"
+    },
+    {
+      "path": "src/language.rs",
+      "bytes": 9829,
+      "sha256": "5ef9352cde4fcfa51000724bbf04242a3e0d966a6b029ff0d198754253fbaf65",
+      "git_blob_sha1": "9cb1164ebbebe1de9211d6c055d2621f446795d6"
+    },
+    {
+      "path": "src/main.rs",
+      "bytes": 11228,
+      "sha256": "8f74958d1bb733dddbc9934e3a8d37dc4f707dcd884b3bbb656c79dc8a7a61ca",
+      "git_blob_sha1": "f271175ad075d726159918b9c0a419a7d02b57d7"
+    },
+    {
+      "path": "src/mcp.rs",
+      "bytes": 23176,
+      "sha256": "ffff9e131bb5f7d9ec9989ba39c60f0f0f2b04598f66e00e1c7763413a27d3f3",
+      "git_blob_sha1": "1e28431ea0bac8c402825da24ea7a0659e7e6007"
+    },
+    {
+      "path": "src/search.rs",
+      "bytes": 17075,
+      "sha256": "814d6d3c2adced749b0c6b2e9910c14c58546c7c819cb627f62b20bea297a46c",
+      "git_blob_sha1": "65ac47e8dd015eb29638e6acb921121fd5cd0a58"
+    },
+    {
+      "path": "src/source.rs",
+      "bytes": 5977,
+      "sha256": "dd44ca08d8e405f6fcf9b8f2b5a48e442b7c9dde9263469825c7ca6d770e1447",
+      "git_blob_sha1": "10842df3cc53bdd04b1330781c26fa240ee46414"
+    },
+    {
+      "path": "src/text_search.rs",
+      "bytes": 20990,
+      "sha256": "41372500c4f93258f9c85241680b32bc0eac5cb7b549ae01ff68d841349c2bbd",
+      "git_blob_sha1": "13aebcc9b874f5062997755930dd84869c9587cf"
+    },
+    {
+      "path": "src/tokens.rs",
+      "bytes": 3001,
+      "sha256": "da67699c80c956a09f75135036488195066496377825d26f2e686b82d94df3a3",
+      "git_blob_sha1": "437dc463693ca18f9ade5aa0949cc89b83142300"
+    },
+    {
+      "path": "src/tools.rs",
+      "bytes": 173644,
+      "sha256": "16f7f5d3174b20f0457eedd46851131f782af46c8d158ff9ce64705295303cfc",
+      "git_blob_sha1": "c4bdee9164d552e333b890237d4294351343911c"
+    },
+    {
+      "path": "src/tree_sitter_lang.rs",
+      "bytes": 23433,
+      "sha256": "d48cf308ceb4864038193604f890383f0b523cb57cdd85f466d9119a4107fb3e",
+      "git_blob_sha1": "1f9cf9966bd4485c1bac1dc597882e3f73c7f83c"
+    },
+    {
+      "path": "src/types.rs",
+      "bytes": 10301,
+      "sha256": "683bc7f134b2a5f4773f83624a1f6a1df2c05d8c2c0155dc876e3104bb686793",
+      "git_blob_sha1": "e4a5d3cae30a599a80732b2136508e65b724f0b3"
+    },
+    {
+      "path": "src/vector_store.rs",
+      "bytes": 2661,
+      "sha256": "035eabb63ca50cfcfecb52f61fd5c4cb11ec1262383ec99bb33c3c8fd9b15dce",
+      "git_blob_sha1": "5cb4e3d320335e5acf4982a568684c7b5837bcfb"
+    },
+    {
+      "path": "src/watcher.rs",
+      "bytes": 11190,
+      "sha256": "7893badd9b0bb86af5453e3eb3c26ab986a9f76b8a5f519969acd9eef06a3f94",
+      "git_blob_sha1": "dbf1b846e601cea259b4c977e03374f5b3d86939"
+    }
+  ],
+  "license": {
+    "status": "UNKNOWN_NOT_CLEARED_FOR_REDISTRIBUTION",
+    "basis": "Pinned complete upstream tree has no LICENSE/COPYING/NOTICE; pinned Cargo.toml/README contain no license grant",
+    "localUse": "local development copy only; no license inferred from public visibility or Rice Package MIT"
+  },
+  "riceAdditions": [
+    "src/lib.rs",
+    "src/qpc.rs"
+  ],
+  "upstreamModifications": [],
+  "distribution": "NOT_AUTHORIZED; no release/Package inclusion approval"
+}
